@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Site en ligne</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:#0F172A;background:#F5F6F2;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+a{color:#0E7C66;text-decoration:none}a:hover{color:#0A5C4C}
+.d{font-family:'Bricolage Grotesque','Figtree',sans-serif;letter-spacing:-0.02em}
+.card{background:#fff;border:1px solid #E4E6E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:0 16px;height:42px;font:600 14px 'Figtree',sans-serif;cursor:pointer;white-space:nowrap}
+.sm{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+.lg{height:54px;padding:0 24px;font-size:16px;border-radius:12px}
+.bp{background:#0E7C66;color:#fff}.bp:hover{background:#0A5C4C;color:#fff}
+.bs{background:#fff;color:#0F172A;border:1px solid #D9DCD6}.bs:hover{background:#F8FAF7;color:#0F172A}
+.bd{background:#0F172A;color:#fff}.bd:hover{background:#1E293B;color:#fff}
+.ba{background:#F59E0B;color:#0F172A}.ba:hover{background:#D97706;color:#0F172A}
+.bg{background:transparent;color:#334155}.bg:hover{background:#F1F5F9;color:#0F172A}
+.bx{background:#FEE2E2;color:#B91C1C}.bx:hover{color:#991B1B}
+.bw{background:#fff;color:#0A5C4C}.bw:hover{color:#0A5C4C;background:#F0FDF9}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-g{background:#E2F3EE;color:#0A5C4C}.b-b{background:#DBEAFE;color:#1D4ED8}.b-a{background:#FEF3C7;color:#92400E}.b-v{background:#EDE9FE;color:#6D28D9}.b-r{background:#FEE2E2;color:#B91C1C}.b-n{background:#EEF0EC;color:#475569}.b-k{background:#0F172A;color:#fff}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex-shrink:0}
+.mut{color:#5B6472}.fnt{color:#737C88}
+.in{display:flex;align-items:center;width:100%;height:44px;padding:0 14px;background:#fff;border:1px solid #D9DCD6;border-radius:10px;font:15px 'Figtree',sans-serif;color:#0F172A}
+.in:focus{outline:2px solid #0E7C66;outline-offset:1px}
+.lb{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px}
+.col{display:flex;flex-direction:column}
+.tog{width:40px;height:22px;border-radius:11px;background:#0E7C66;position:relative;flex-shrink:0;border:0;padding:0;cursor:pointer}
+.tog::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:8px;background:#fff}
+.tog.off{background:#CBD5E1}.tog.off::after{right:auto;left:3px}
+.dot{display:inline-block;border-radius:50%;flex-shrink:0}
+.sb{width:256px;flex-shrink:0;background:#fff;border-right:1px solid #E4E6E1;padding:24px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#334155;font-weight:500;font-size:14px}
+.ni:hover{background:#F1F5F9;color:#0F172A}
+.ni.on{background:#E2F3EE;color:#0A5C4C;font-weight:600}
+.main{flex:1;min-width:0;padding:24px 36px 48px;display:flex;flex-direction:column;gap:22px}
+.ct{font-size:16px;font-weight:600}
+.tr{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #EEF0EC}
+.th{font-size:12px;font-weight:600;color:#737C88}
+.seg{display:inline-flex;background:#EAECE7;border-radius:9px;padding:3px;gap:2px}
+.seg span{padding:6px 12px;border-radius:7px;font-size:12px;font-weight:500;color:#5B6472}
+.seg span.on{background:#fff;color:#0F172A;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.bar{height:8px;border-radius:4px;background:#EEF0EC;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;border-radius:4px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D9DCD6;background:#fff;font-size:14px;font-weight:600;color:#334155}
+.chip.on{background:#0F172A;border-color:#0F172A;color:#fff}
+.sh{box-shadow:0 18px 40px rgba(15,23,42,.14)}
+</style>
+</helmet>
+<div style="width: 1440px; height: 960px; overflow: hidden; background: #F5F6F2; font-family: Figtree, system-ui, sans-serif; color: #0F172A; ">
+<div class="col" style="height: 100%; align-items: center; justify-content: center; gap: 28px; padding: 40px"><a href="Main.dc.html"><span class="row" style="gap: 10px"><span class="row d" style="width: 30px; height: 30px; border-radius: 8px; background: #0E7C66; justify-content: center; color: #fff; font-size: 17px; font-weight: 800">V</span><span class="d" style="font-size: 19px; font-weight: 700; color: #0F172A">Vitrio</span></span></a><span class="row" style="width: 76px; height: 76px; border-radius: 38px; background: #0E7C66; justify-content: center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 6 9 17l-5-5"></path></svg></span><div class="col" style="gap: 10px; align-items: center; text-align: center"><h1 class="d" style="font-size: 44px; font-weight: 800">Votre site est en ligne</h1><a href="https://plomberie-martin.fr" class="row" style="gap: 8px; background: #fff; border: 1px solid #D9DCD6; border-radius: 999px; padding: 10px 18px; font-size: 16px; font-weight: 600"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg>plomberie-martin.fr<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg></a></div>
+<div class="card" style="width: 640px; gap: 0"><div class="row" style="gap: 12px; padding: 10px 0"><span class="row" style="width: 24px; height: 24px; border-radius: 12px; background: #0E7C66; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; font-size: 15px; color: #0F172A">Site généré et publié</span><span class="fnt" style="font-size: 13px">Terminé</span></div><div class="row" style="gap: 12px; padding: 10px 0"><span class="row" style="width: 24px; height: 24px; border-radius: 12px; background: #0E7C66; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; font-size: 15px; color: #0F172A">Nom de domaine réservé</span><span class="fnt" style="font-size: 13px">Terminé</span></div><div class="row" style="gap: 12px; padding: 10px 0"><span class="row" style="width: 24px; height: 24px; border-radius: 12px; background: #0E7C66; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; font-size: 15px; color: #0F172A">Certificat SSL activé</span><span class="fnt" style="font-size: 13px">Terminé</span></div><div class="row" style="gap: 12px; padding: 10px 0"><span class="row" style="width: 24px; height: 24px; border-radius: 12px; background: #0E7C66; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 6 9 17l-5-5"></path></svg></span><span style="flex: 1; font-size: 15px; color: #0F172A">Mentions légales et page RGPD créées</span><span class="fnt" style="font-size: 13px">Terminé</span></div><div class="row" style="gap: 12px; padding: 10px 0"><span style="width: 24px; height: 24px; border-radius: 12px; border: 3px solid #E4E6E1; border-top-color: #0E7C66"></span><span style="flex: 1; font-size: 15px; color: #5B6472">Site signalé à Google</span><span class="fnt" style="font-size: 13px">En cours, jusqu’à 48 h</span></div></div>
+<div class="row" style="width: 900px; gap: 14px; align-items: stretch"><a href="AppVisibilite.dc.html" class="card" style="flex: 1; gap: 10px; color: #0F172A"><span class="row" style="width: 38px; height: 38px; border-radius: 11px; background: #E2F3EE; justify-content: center; flex-shrink: 0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0A5C4C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span style="font-size: 15px; font-weight: 600">Reliez votre fiche Google</span><span class="mut" style="font-size: 13px; line-height: 1.45">Vos avis s’afficheront sur votre site.</span></a><a href="AppMonSite.dc.html" class="card" style="flex: 1; gap: 10px; color: #0F172A"><span class="row" style="width: 38px; height: 38px; border-radius: 11px; background: #E2F3EE; justify-content: center; flex-shrink: 0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0A5C4C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg></span><span style="font-size: 15px; font-weight: 600">Ajoutez vos photos</span><span class="mut" style="font-size: 13px; line-height: 1.45">Les chantiers récents rassurent vos visiteurs.</span></a><a href="MobileAccueil.dc.html" class="card" style="flex: 1; gap: 10px; color: #0F172A"><span class="row" style="width: 38px; height: 38px; border-radius: 11px; background: #E2F3EE; justify-content: center; flex-shrink: 0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0A5C4C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg></span><span style="font-size: 15px; font-weight: 600">Installez l’application</span><span class="mut" style="font-size: 13px; line-height: 1.45">Soyez prévenu à chaque nouvelle demande.</span></a></div><a class="btn bp lg" href="AppAccueil.dc.html">Aller à mon tableau de bord</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

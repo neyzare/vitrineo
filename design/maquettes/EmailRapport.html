@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>E-mail rapport mensuel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:#0F172A;background:#F5F6F2;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+a{color:#0E7C66;text-decoration:none}a:hover{color:#0A5C4C}
+.d{font-family:'Bricolage Grotesque','Figtree',sans-serif;letter-spacing:-0.02em}
+.card{background:#fff;border:1px solid #E4E6E1;border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:0 16px;height:42px;font:600 14px 'Figtree',sans-serif;cursor:pointer;white-space:nowrap}
+.sm{height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+.lg{height:54px;padding:0 24px;font-size:16px;border-radius:12px}
+.bp{background:#0E7C66;color:#fff}.bp:hover{background:#0A5C4C;color:#fff}
+.bs{background:#fff;color:#0F172A;border:1px solid #D9DCD6}.bs:hover{background:#F8FAF7;color:#0F172A}
+.bd{background:#0F172A;color:#fff}.bd:hover{background:#1E293B;color:#fff}
+.ba{background:#F59E0B;color:#0F172A}.ba:hover{background:#D97706;color:#0F172A}
+.bg{background:transparent;color:#334155}.bg:hover{background:#F1F5F9;color:#0F172A}
+.bx{background:#FEE2E2;color:#B91C1C}.bx:hover{color:#991B1B}
+.bw{background:#fff;color:#0A5C4C}.bw:hover{color:#0A5C4C;background:#F0FDF9}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-g{background:#E2F3EE;color:#0A5C4C}.b-b{background:#DBEAFE;color:#1D4ED8}.b-a{background:#FEF3C7;color:#92400E}.b-v{background:#EDE9FE;color:#6D28D9}.b-r{background:#FEE2E2;color:#B91C1C}.b-n{background:#EEF0EC;color:#475569}.b-k{background:#0F172A;color:#fff}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex-shrink:0}
+.mut{color:#5B6472}.fnt{color:#737C88}
+.in{display:flex;align-items:center;width:100%;height:44px;padding:0 14px;background:#fff;border:1px solid #D9DCD6;border-radius:10px;font:15px 'Figtree',sans-serif;color:#0F172A}
+.in:focus{outline:2px solid #0E7C66;outline-offset:1px}
+.lb{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px}
+.col{display:flex;flex-direction:column}
+.tog{width:40px;height:22px;border-radius:11px;background:#0E7C66;position:relative;flex-shrink:0;border:0;padding:0;cursor:pointer}
+.tog::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:8px;background:#fff}
+.tog.off{background:#CBD5E1}.tog.off::after{right:auto;left:3px}
+.dot{display:inline-block;border-radius:50%;flex-shrink:0}
+.sb{width:256px;flex-shrink:0;background:#fff;border-right:1px solid #E4E6E1;padding:24px 16px;display:flex;flex-direction:column;justify-content:space-between}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:#334155;font-weight:500;font-size:14px}
+.ni:hover{background:#F1F5F9;color:#0F172A}
+.ni.on{background:#E2F3EE;color:#0A5C4C;font-weight:600}
+.main{flex:1;min-width:0;padding:24px 36px 48px;display:flex;flex-direction:column;gap:22px}
+.ct{font-size:16px;font-weight:600}
+.tr{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #EEF0EC}
+.th{font-size:12px;font-weight:600;color:#737C88}
+.seg{display:inline-flex;background:#EAECE7;border-radius:9px;padding:3px;gap:2px}
+.seg span{padding:6px 12px;border-radius:7px;font-size:12px;font-weight:500;color:#5B6472}
+.seg span.on{background:#fff;color:#0F172A;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.bar{height:8px;border-radius:4px;background:#EEF0EC;overflow:hidden;display:flex}
+.bar i{display:block;height:100%;border-radius:4px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid #D9DCD6;background:#fff;font-size:14px;font-weight:600;color:#334155}
+.chip.on{background:#0F172A;border-color:#0F172A;color:#fff}
+.sh{box-shadow:0 18px 40px rgba(15,23,42,.14)}
+</style>
+</helmet>
+<div style="width: 680px; height: 1320px; overflow: hidden; background: #F5F6F2; font-family: Figtree, system-ui, sans-serif; color: #0F172A; ">
+<div class="col" style="align-items: center; padding: 32px 0; height: 100%"><div class="col" style="width: 600px; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid #E4E6E1"><div class="col" style="background: #0A5C4C; padding: 32px 36px; gap: 14px"><span class="row" style="gap: 10px"><span class="row d" style="width: 28px; height: 28px; border-radius: 8px; background: #0E7C66; justify-content: center; color: #fff; font-size: 16px; font-weight: 800">V</span><span class="d" style="font-size: 17px; font-weight: 700; color: #fff">Vitrio</span></span><span style="font-size: 14px; font-weight: 600; color: #A7F3D0">Rapport de septembre 2026</span><h1 class="d" style="font-size: 32px; font-weight: 800; color: #fff; line-height: 1.12">Votre meilleur mois depuis l’ouverture du site, Julien.</h1></div>
+<div class="col" style="padding: 32px 36px; gap: 26px"><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><div class="col" style="background: #F5F6F2; border-radius: 12px; padding: 16px; gap: 4px"><span class="mut" style="font-size: 13px">Demandes reçues</span><span class="d" style="font-size: 30px; font-weight: 800">14</span><span style="font-size: 13px; font-weight: 600; color: #0A5C4C">+3 par rapport à août</span></div><div class="col" style="background: #F5F6F2; border-radius: 12px; padding: 16px; gap: 4px"><span class="mut" style="font-size: 13px">Appels depuis le site</span><span class="d" style="font-size: 30px; font-weight: 800">23</span><span style="font-size: 13px; font-weight: 600; color: #0A5C4C">+12 %</span></div><div class="col" style="background: #F5F6F2; border-radius: 12px; padding: 16px; gap: 4px"><span class="mut" style="font-size: 13px">Visites</span><span class="d" style="font-size: 30px; font-weight: 800">1 284</span><span style="font-size: 13px; font-weight: 600; color: #0A5C4C">+8 %</span></div><div class="col" style="background: #F5F6F2; border-radius: 12px; padding: 16px; gap: 4px"><span class="mut" style="font-size: 13px">Position moyenne Google</span><span class="d" style="font-size: 30px; font-weight: 800">7,4</span><span style="font-size: 13px; font-weight: 600; color: #0A5C4C">gagne 1,2 place</span></div></div>
+<div class="col" style="gap: 10px"><h2 class="d" style="font-size: 20px; font-weight: 700">Ce qui a marché</h2><p style="font-size: 15px; color: #334155; line-height: 1.6">La page Chauffe-eau a attiré 176 visites et 4 demandes, dont Camille Moreau (devis de 1 450 €). Votre délai moyen de rappel est passé de 4 h à 2 h 40.</p></div>
+<div class="col" style="gap: 12px"><h2 class="d" style="font-size: 20px; font-weight: 700">Trois actions pour octobre</h2><div class="row" style="gap: 14px; align-items: flex-start; background: #F5F6F2; border-radius: 12px; padding: 14px"><span class="row d" style="width: 30px; height: 30px; border-radius: 15px; background: #0E7C66; color: #fff; justify-content: center; font-weight: 800; flex-shrink: 0">1</span><span class="col" style="gap: 3px"><span style="font-size: 15px; font-weight: 600">Ajoutez une section Urgences 7j/7</span><span class="mut" style="font-size: 14px; line-height: 1.5">31 visiteurs l’ont cherchée sans la trouver.</span></span></div><div class="row" style="gap: 14px; align-items: flex-start; background: #F5F6F2; border-radius: 12px; padding: 14px"><span class="row d" style="width: 30px; height: 30px; border-radius: 15px; background: #0E7C66; color: #fff; justify-content: center; font-weight: 800; flex-shrink: 0">2</span><span class="col" style="gap: 3px"><span style="font-size: 15px; font-weight: 600">Répondez à vos 2 derniers avis Google</span><span class="mut" style="font-size: 14px; line-height: 1.5">Un brouillon de réponse vous attend dans votre espace.</span></span></div><div class="row" style="gap: 14px; align-items: flex-start; background: #F5F6F2; border-radius: 12px; padding: 14px"><span class="row d" style="width: 30px; height: 30px; border-radius: 15px; background: #0E7C66; color: #fff; justify-content: center; font-weight: 800; flex-shrink: 0">3</span><span class="col" style="gap: 3px"><span style="font-size: 15px; font-weight: 600">Rappelez plus vite le vendredi</span><span class="mut" style="font-size: 14px; line-height: 1.5">Vos demandes attendent 9 h en moyenne ce jour-là.</span></span></div></div>
+<a class="btn bp lg" href="AppConseils.dc.html">Voir mes conseils</a></div></div><p class="fnt" style="font-size: 12px; margin-top: 18px; text-align: center; line-height: 1.6">Vous recevez cet e-mail car vous êtes client Vitrio.<br><a href="AppParametres.dc.html">Gérer mes notifications</a></p></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":680,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
