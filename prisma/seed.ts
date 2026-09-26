@@ -7,6 +7,7 @@
  * restent remplis quel que soit le jour du seed.
  */
 import 'dotenv/config';
+import { hash } from '@node-rs/argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
@@ -20,6 +21,8 @@ import { SITE_CONTENT_VERSION, siteContentSchema } from '../libs/shared/site-sch
 
 const DEMO_SLUG = 'plomberie-martin';
 const DEMO_EMAIL = 'julien@plomberie-martin.fr';
+/** Mot de passe du compte de démo (développement uniquement ; le seed est refusé en production). */
+const DEMO_PASSWORD = 'vitrio-demo-2026';
 const SUBDOMAIN_BASE = 'vitrio.fr';
 
 // ---------------------------------------------------------------------------
@@ -807,6 +810,12 @@ async function main(): Promise<void> {
             firstName: 'Julien',
             lastName: 'Martin',
             phone: '06 39 98 00 00',
+            // Mêmes paramètres Argon2id que l'API (apps/api/src/auth/password-hasher.service.ts).
+            passwordHash: await hash(DEMO_PASSWORD, {
+              memoryCost: 19_456,
+              timeCost: 2,
+              parallelism: 1,
+            }),
             emailVerifiedAt: at('2026-05-28T10:00:00'),
           },
         });
@@ -1031,6 +1040,7 @@ async function main(): Promise<void> {
     );
 
     console.log(`Seed : site de démo « Plomberie Martin » créé (${LEADS.length} prospects).`);
+    console.log(`Connexion : ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
     await prisma.$disconnect();
   }

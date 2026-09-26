@@ -27,16 +27,20 @@ model User {
   firstName       String
   lastName        String
   phone           String?
+  /// Identifiant Google (`sub`) quand le compte est lié à « Continuer avec Google ».
+  googleId        String?   @unique
   emailVerifiedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  sessions    Session[]
-  memberships SiteMember[]
-  leadEvents  LeadEvent[]
+  sessions           Session[]
+  memberships        SiteMember[]
+  leadEvents         LeadEvent[]
+  verificationTokens VerificationToken[]
 }
 
-/// Session de connexion (refresh token). Seul le hash du jeton est stocké.
+/// Session de connexion : jeton opaque du cookie de session, dont seul le SHA-256 est stocké.
+/// Durée glissante ; révoquée à la déconnexion et au changement de mot de passe.
 model Session {
   id         String    @id @default(uuid(7)) @db.Uuid
   userId     String    @db.Uuid
@@ -50,6 +54,30 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  /// Purge des sessions expirées (job du worker).
+  @@index([expiresAt])
+}
+
+enum VerificationTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFY
+}
+
+/// Jeton à usage unique envoyé par e-mail (réinitialisation, vérification). Seul le SHA-256
+/// est stocké ; le jeton en clair n'existe que dans l'e-mail.
+model VerificationToken {
+  id        String                   @id @default(uuid(7)) @db.Uuid
+  userId    String                   @db.Uuid
+  purpose   VerificationTokenPurpose
+  tokenHash String                   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime                 @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
 }
 
 // ---------------------------------------------------------------------------
