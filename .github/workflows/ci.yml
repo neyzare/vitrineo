@@ -39,3 +39,46 @@ jobs:
 
       - run: pnpm exec prettier --check .
       - run: pnpm exec nx affected -t lint typecheck test build
+
+  # Tests e2e de l'API sur de vrais services (authentification, isolation entre sites).
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vitrio
+          POSTGRES_PASSWORD: vitrio
+          POSTGRES_DB: vitrio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vitrio -d vitrio"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://vitrio:vitrio@localhost:5432/vitrio_test
+      E2E_REDIS_URL: redis://localhost:6379/15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        name: Installer pnpm
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx e2e api
