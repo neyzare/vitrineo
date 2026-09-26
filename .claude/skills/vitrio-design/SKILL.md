@@ -16,8 +16,10 @@ description: Design system et maquettes de Vitrio. À utiliser dès qu'on crée 
 ## Tokens (à définir dans Tailwind, jamais de hex en dur dans les composants)
 - primary #0E7C66, primary-dark #0A5C4C, primary-soft #E2F3EE
 - accent #F59E0B (boutons d'appel des sites clients), accent-soft #FEF3C7
-- ink #0F172A, ink-2 #334155, muted #5B6472, faint #737C88
+- ink #0F172A, ink-2 #334155, muted #5B6472, faint #66707C (maquettes : #737C88, foncé pour
+  le contraste AA des petits textes)
 - line #E4E6E1, surface #FFFFFF, background #F5F6F2
+- toggle-off #8A94A3 (maquettes : #CBD5E1, foncé pour que la piste reste visible)
 - Statuts prospects : nouveau #2563EB, à rappeler #D97706, devis envoyé #7C3AED,
   gagné #0E7C66, perdu #94A3B8 ; erreur #DC2626 ; succès #16A34A
 - Site client (template Moderne) : fond héros #0B3B33

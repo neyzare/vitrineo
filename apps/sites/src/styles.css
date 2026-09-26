@@ -2,4 +2,6 @@
 @import '../../../libs/ui/src/styles/theme.css';
 
 @source '../src';
-@source '../../../libs/ui/src';
+/* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal).
+   Ajouter ici les dossiers de libs/ui réellement utilisés par les templates (étape 06). */
+@source not '../../../libs/ui/src/lib';

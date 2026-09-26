@@ -1,34 +1,88 @@
 /*
  * Tokens du design system Vitrio (source : skill vitrio-design, maquette DesignSystem).
- * Importé par dashboard et sites après `@import 'tailwindcss'`.
+ * Importé par dashboard (via vitrio.css) et sites après `@import 'tailwindcss'`.
+ * Les composants n'utilisent que ces tokens : jamais de couleur en dur.
  */
 @theme {
+  /* Marque */
   --color-primary: #0e7c66;
   --color-primary-dark: #0a5c4c;
   --color-primary-soft: #e2f3ee;
   --color-accent: #f59e0b;
+  --color-accent-hover: #d97706;
   --color-accent-soft: #fef3c7;
+  --color-accent-border: #fcd34d;
+
+  /* Texte */
   --color-ink: #0f172a;
+  --color-ink-hover: #1e293b;
   --color-ink-2: #334155;
   --color-muted: #5b6472;
-  --color-faint: #737c88;
+  /* #737C88 dans les maquettes, foncé pour atteindre le contraste AA (4,5:1) sur blanc et sur le fond. */
+  --color-faint: #66707c;
+  --color-neutral: #94a3b8;
+
+  /* Surfaces et bordures */
   --color-line: #e4e6e1;
+  --color-line-soft: #eef0ec;
+  --color-field-border: #d9dcd6;
   --color-surface: #ffffff;
+  --color-surface-hover: #f8faf7;
   --color-background: #f5f6f2;
+  --color-panel: #f1f3ef;
+  --color-hover: #f1f5f9;
+  --color-segment: #eaece7;
+  /* #CBD5E1 dans les maquettes, foncé pour que la piste reste visible (contraste 3:1). */
+  --color-toggle-off: #8a94a3;
+  --color-kpi-bar: #cdebe2;
+
+  /* États */
   --color-error: #dc2626;
   --color-success: #16a34a;
+  --color-danger-soft: #fee2e2;
+  --color-danger-ink: #b91c1c;
+  --color-danger-ink-hover: #991b1b;
 
+  /* Statuts des prospects */
   --color-status-new: #2563eb;
   --color-status-callback: #d97706;
   --color-status-quote: #7c3aed;
   --color-status-won: #0e7c66;
   --color-status-lost: #94a3b8;
 
-  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  /* Badges : fond et texte par teinte */
+  --color-badge-green: #e2f3ee;
+  --color-badge-green-ink: #0a5c4c;
+  --color-badge-blue: #dbeafe;
+  --color-badge-blue-ink: #1d4ed8;
+  --color-badge-amber: #fef3c7;
+  --color-badge-amber-ink: #92400e;
+  --color-badge-violet: #ede9fe;
+  --color-badge-violet-ink: #6d28d9;
+  --color-badge-red: #fee2e2;
+  --color-badge-red-ink: #b91c1c;
+  --color-badge-neutral: #eef0ec;
+  --color-badge-neutral-ink: #475569;
 
+  /* Pastilles d'avatar (initiales) */
+  --color-avatar-amber: #b45309;
+
+  /* Site client, modèle Moderne */
+  --color-site-hero: #0b3b33;
+
+  --font-display:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-segment: 7px;
   --radius-control: 8px;
+  --radius-nav: 9px;
   --radius-field: 10px;
+  --radius-tile: 12px;
   --radius-card: 14px;
   --radius-block: 16px;
+
+  --shadow-segment: 0 1px 2px rgb(15 23 42 / 0.08);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05);
+  --shadow-overlay: 0 18px 40px rgb(15 23 42 / 0.14);
 }

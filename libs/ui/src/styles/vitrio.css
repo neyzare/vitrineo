@@ -1,0 +1,72 @@
+/*
+ * Point d'entrée des styles du dashboard, à importer après `@import 'tailwindcss'`.
+ * Les sites clients n'importent que theme.css (pas de spartan ni d'overlay : poids minimal).
+ */
+
+/* Polices auto-hébergées (aucun appel à Google Fonts). */
+@import '@fontsource-variable/figtree';
+/* Bricolage avec son axe de taille optique (opsz), comme dans les maquettes. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+
+/* spartan/ui : variantes (data-open, data-checked…), overlays CDK et animations. */
+@import '@spartan-ng/brain/hlm-tailwind-preset.css';
+
+/* Tokens Vitrio, importés après le preset : ils l'emportent sur les noms communs
+   (primary, accent, muted, background). */
+@import './theme.css';
+
+/* Dashboard : hauteur de ligne « normal » (environ 1,2) pour chaque taille, comme dans les
+   maquettes de l'application. Les sites clients gardent les interlignes de Tailwind,
+   plus lisibles pour de longs paragraphes. */
+@theme {
+  --text-xs--line-height: normal;
+  --text-sm--line-height: normal;
+  --text-base--line-height: normal;
+  --text-lg--line-height: normal;
+  --text-xl--line-height: normal;
+  --text-2xl--line-height: normal;
+}
+
+/*
+ * Pont entre les variables de thème de spartan et les tokens Vitrio. Attention : chez
+ * spartan, `muted` et `accent` sont des fonds neutres ; chez Vitrio, `muted` est une couleur
+ * de texte et `accent` l'ambre des boutons d'appel. Les composants de libs/ui n'utilisent
+ * que les noms Vitrio.
+ */
+:root {
+  --radius: 10px;
+  --background: var(--color-background);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-surface);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-line-soft);
+  --muted-foreground: var(--color-muted);
+  --accent: var(--color-hover);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-error);
+  --border: var(--color-line);
+  --input: var(--color-field-border);
+  --ring: var(--color-primary);
+}
+
+@layer base {
+  /* Hauteur de ligne « normal » (environ 1,2), comme dans toutes les maquettes. */
+  html,
+  body {
+    line-height: normal;
+  }
+
+  body {
+    @apply bg-background font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}

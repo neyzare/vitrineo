@@ -1,5 +1,5 @@
 @import 'tailwindcss' source(none);
-@import '../../../libs/ui/src/styles/theme.css';
+@import '../../../libs/ui/src/styles/vitrio.css';
 
 @source '../src';
 @source '../../../libs/ui/src';
