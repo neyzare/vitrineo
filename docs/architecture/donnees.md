@@ -1,0 +1,175 @@
+# Modèle de données
+
+Source de vérité : `prisma/schema.prisma`. Base PostgreSQL 16, client Prisma 7 généré dans
+`libs/server/prisma/src/generated`. Les types que partagent l'API et les fronts sont dans
+`libs/shared/types` (`enums.ts`, `models.ts`), avec un test qui vérifie que leurs enums
+restent identiques à ceux du schéma (`libs/server/prisma/src/lib/enum-parity.spec.ts`).
+
+## Principes
+
+- **Un tenant = un site.** Toute table métier porte `siteId` et ses index commencent par
+  `siteId`. Les seules tables sans `siteId` sont les comptes (`User`, `Session`) et `Site`.
+- **Isolation garantie par la base, pas seulement par le code.** Quand une table métier
+  référence une autre table métier, la clé étrangère est composite `(id, siteId)` :
+  un événement ne peut pas pointer vers le prospect d'un autre site, une facture vers
+  l'abonnement d'un autre site, etc. D'où les `@@unique([id, siteId])` sur les tables
+  référencées. Côté services, ces contraintes permettent aussi
+  `findUnique({ where: { id_siteId: { id, siteId } } })`.
+  Exception : `Site.publishedContentId` est une clé simple, et c'est un trigger
+  (`Site_publishedContent_same_site`) qui refuse une version appartenant à un autre site.
+  Une clé composite incluant `Site.id` empêcherait Prisma de générer l'id des sites. Un
+  second trigger interdit de changer le `siteId` d'une version de contenu.
+- **Suppressions bloquées volontairement** (`NO ACTION`) : on ne peut pas supprimer la
+  version en ligne d'un site, ni un abonnement qui a des factures, ni un rapport qui a des
+  conseils. La suppression du site entier, elle, passe (cascade).
+- **Identifiants** : UUID v7 (triables dans le temps), générés par le client Prisma.
+  La base n'a pas de valeur par défaut pour `id` : une insertion en SQL brut doit le fournir.
+- **Montants** en centimes entiers, **dates** en `timestamp(3)` UTC, jours calendaires
+  en `date` (jour de Paris pour les statistiques). Les bornes des partitions de
+  `AnalyticsEvent` sont en UTC : sans importance, elles ne servent qu'à la purge.
+- **Minuscules** pour `User.email` et `Domain.hostname` : garanties par l'application
+  (normalisation à l'écriture), pas par la base.
+
+## Tables
+
+### Comptes
+
+| Table     | Rôle                                                                                   |
+| --------- | -------------------------------------------------------------------------------------- |
+| `User`    | Compte d'un indépendant. E-mail unique en minuscules, mot de passe argon2id (nullable). |
+| `Session` | Session de connexion (refresh token). Seul le hash du jeton est stocké.                |
+
+### Site
+
+| Table         | Rôle                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Site`        | Le tenant : nom, sous-domaine (`slug`), métier, style, statut, durée de conservation des prospects, étape d'onboarding. `publishedContentId` désigne la version en ligne (clé composite : forcément une version de ce site). |
+| `SiteMember`  | Qui a accès à quel site, et avec quel rôle (`OWNER`, `EDITOR`). C'est la table que lira le `SiteAccessGuard`.                                                                                          |
+| `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`), versionné : `version` croissante par site, statut brouillon / publié / archivé, `schemaVersion` pour migrer le format. Un seul brouillon par site, garanti par le service d'édition. |
+| `Domain`      | Sous-domaine Vitrio ou domaine du client. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut de vérification, dates d'enregistrement et d'expiration. |
+
+### Prospects
+
+| Table       | Rôle                                                                                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Lead`      | Une demande reçue : coordonnées, message, canal (`QUOTE_FORM`, `MISSED_CALL`…), source du trafic, page d'arrivée, statut (`NEW` → `TO_CALL` → `QUOTE_SENT` → `WON` / `LOST`), montant, prochaine relance, note. `lastActivityAt` est le point de départ de la purge RGPD. |
+| `LeadEvent` | Historique d'un prospect : réception, appels, e-mails, devis envoyé ou consulté, changements de statut, notes. `data` dépend du type (voir `LeadEventDataByType` dans `libs/shared/types`).       |
+
+`Lead.searchQuery` n'est rempli que si la recherche est connue (paramètre UTM, lien de
+campagne) : Google ne la transmet pas dans le référent.
+
+### Statistiques
+
+Anonymes et sans cookies : ni IP, ni identifiant de visiteur, ni empreinte. La commune est
+estimée côté serveur au moment de la requête, puis l'IP est oubliée.
+
+| Table             | Rôle                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AnalyticsEvent`  | Événement brut (page vue, clic sur « Appeler », envoi de formulaire). `isEntry` marque la première page d'une visite (référent externe ou absent) : c'est ainsi qu'on compte les visites sans identifiant. Table partitionnée, voir plus bas. |
+| `DailyStat`       | Agrégats par site et par jour, calculés par le worker. Les écrans lisent ici, jamais les événements bruts. Les répartitions (source, page, commune) sont en JSON, limitées au top N à l'agrégation. L'agrégat réécrit la journée entière (idempotent). |
+| `SearchQueryStat` | Données Google Search Console par jour et par recherche (top N par jour).                                                                                                                  |
+
+### Abonnement et facturation
+
+| Table          | Rôle                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Subscription` | Reflet de l'abonnement Stripe du site (un par site) : formule, période, statut, résumé de la carte (marque, 4 derniers chiffres). Mis à jour par les webhooks.            |
+| `Invoice`      | Factures Stripe, pour l'écran Abonnement. Stripe reste la source légale des factures (conservation 10 ans) : la copie locale peut disparaître avec le site.               |
+
+### Conseils IA et rapports
+
+| Table           | Rôle                                                                                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Advice`        | Conseil de l'IA : texte, effet attendu, impact, statut (`TODO`, `APPLIED`, `IGNORED`), action du bouton principal. `key` évite de reproposer le même conseil. |
+| `MonthlyReport` | Rapport du mois (un par site et par mois) avec ses chiffres clés figés.                                                                               |
+
+Ni `Advice` ni `MonthlyReport` ne doivent contenir de données personnelles (noms de
+prospects) : ils ne sont pas purgés avec les prospects.
+
+### Réglages et intégrations
+
+| Table                  | Rôle                                                                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `NotificationSettings` | Préférences de notification du site (e-mail, SMS urgent, push, relance après délai, récapitulatifs).                                     |
+| `Integration`          | Connexions Google (Search Console, fiche Google Business). Jetons OAuth chiffrés en AES-256-GCM par l'application, `encryptionKeyVersion` permet de faire tourner la clé. |
+
+## Partitionnement de `AnalyticsEvent`
+
+C'est la seule table dont le volume grandit avec le trafic des sites clients (une ligne
+par page vue). Elle est partitionnée par mois sur `createdAt` :
+
+- **Purge bon marché** : supprimer un mois revient à détacher puis supprimer sa partition,
+  au lieu d'un `DELETE` massif qui gonfle la table et le WAL.
+- **Requêtes bornées** : l'agrégation quotidienne ne lit que la partition du jour.
+- **Pas de rendu par page vue** : les écrans lisent `DailyStat`, pas cette table.
+
+Prisma ne gère pas le partitionnement. La migration `20260926000000_init` a donc été
+générée par Prisma puis modifiée à la main (tout ajout manuel y est signalé en commentaire) :
+
+1. `CREATE TABLE "AnalyticsEvent" (...) PARTITION BY RANGE ("createdAt")`. Les noms de
+   contraintes et d'index générés par Prisma sont conservés, sinon Prisma verrait une dérive.
+   La clé primaire est `(id, createdAt)`, car la clé de partition doit en faire partie.
+2. Les partitions sont créées dans un schéma PostgreSQL à part, `analytics_partitions`.
+   Prisma n'introspecte que `public` : il ne voit que la table parente, et ne prend pas les
+   partitions pour des tables en trop à supprimer.
+3. Deux fonctions SQL dans ce schéma :
+   - `ensure_analytics_event_partitions(months_ahead)` crée les partitions du mois précédent
+     jusqu'à `months_ahead` mois à venir (3 par défaut). Idempotente, et sûre si plusieurs
+     workers l'appellent en même temps (verrou consultatif). Appelée par la migration, puis
+     chaque jour par un job du worker (étape 08).
+   - `expired_analytics_event_partitions(keep_months)` liste les partitions plus anciennes
+     que `keep_months` mois (13 par défaut, 2 au minimum). Elle ne supprime rien : le job
+     détache chaque partition avec `DETACH PARTITION ... CONCURRENTLY` (hors transaction,
+     sans bloquer l'ingestion), puis la supprime. Un `DROP TABLE` direct prendrait un verrou
+     exclusif sur la table parente.
+4. Rôles : les fonctions s'exécutent avec les droits de l'appelant. Le rôle du worker doit
+   donc pouvoir créer des tables dans `analytics_partitions` et être propriétaire de
+   `"AnalyticsEvent"` (en pratique : le même rôle que celui des migrations).
+
+Pas de partition `DEFAULT` : une ligne hors des partitions existantes est refusée. C'est
+voulu. Une partition par défaut qui se remplit silencieusement empêche ensuite de créer la
+partition du mois concerné et impose un parcours complet sous verrou. Avec 3 mois d'avance
+et un job quotidien, le cas ne se présente que si le job est arrêté depuis des semaines, et
+l'erreur d'insertion le signale.
+
+Contrôle de dérive (à lancer après toute nouvelle migration) :
+
+```bash
+pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+```
+
+## RGPD
+
+- Prospects supprimés automatiquement `Site.leadRetentionMonths` mois (36 par défaut) après
+  leur dernière activité (`Lead.lastActivityAt`, index `siteId, lastActivityAt`).
+- Suppression d'un site : cascade sur toutes les tables métier. À faire par un job BullMQ
+  (étape 14), pas dans une requête HTTP, à cause du volume des événements bruts.
+- Aucune IP stockée, nulle part.
+
+## Seed
+
+`pnpm prisma db seed` crée le site de démonstration « Plomberie Martin » des maquettes :
+26 prospects (dont l'historique complet de Camille Moreau), 60 jours de statistiques
+(1 284 visites et 14 demandes sur les 30 derniers jours), recherches Google, 12 conseils,
+3 rapports, abonnement Pro et 4 factures.
+
+- Les dates sont recalées pour que le 25 septembre 2026 des maquettes devienne le jour du
+  seed, sans jamais dater dans le futur ce qui a déjà eu lieu. Les signatures de septembre
+  restent dans le mois en cours (« 3 400 € signés ce mois-ci »).
+- Idempotent : le site de démo est recréé, mais seulement s'il appartient à l'utilisateur
+  de démo. Refusé en production sauf `ALLOW_DEMO_SEED=true`.
+- Téléphones dans la plage réservée à la fiction (06 39 98 xx xx), e-mails de prospects
+  en `example.com`, domaine de démo sans renouvellement automatique.
+- La maquette affiche « 42 contacts » mais la somme de ses colonnes fait 26 : le seed suit
+  les colonnes.
+
+## Prévu aux étapes suivantes
+
+- **03 (auth)** : table de jetons de vérification (e-mail, mot de passe, invitation) ;
+  rotation des refresh tokens (`familyId`) ; appareils pour les notifications push.
+- **03** : client Prisma restreint au `siteId` du contexte (extension qui refuse les
+  requêtes métier sans `siteId`) ; vérifier que `LeadEvent.authorId` est membre du site.
+- **11 (Stripe)** : `stripeCustomerId` porté par le site dès l'onboarding, table
+  d'idempotence des webhooks, `stripePriceId` et fin d'essai sur l'abonnement.
+- **12 (domaines)** : statut TLS, identifiant chez le fournisseur, libération des domaines
+  jamais vérifiés.
