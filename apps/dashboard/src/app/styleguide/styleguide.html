@@ -1,0 +1,431 @@
+<main class="mx-auto flex max-w-[1440px] flex-col gap-11 px-16 py-14">
+  <!-- En-tête -->
+  <div class="flex items-center gap-4">
+    <span class="flex items-center gap-2.5">
+      <span
+        class="flex size-10 items-center justify-center rounded-[11px] bg-primary font-display text-[22px] font-extrabold text-surface"
+        aria-hidden="true"
+        >V</span
+      >
+      <span class="font-display text-[25px] font-bold tracking-[-0.02em]">Vitrio</span>
+    </span>
+    <span class="text-base text-muted">Design system de l’application et des sites clients</span>
+  </div>
+
+  <!-- Couleurs -->
+  <section class="flex flex-col gap-4" aria-labelledby="sg-colors">
+    <h2 id="sg-colors" class="font-display text-[22px] font-bold tracking-[-0.02em]">Couleurs</h2>
+    @for (palette of [brandColors, stateColors]; track $index) {
+    <div class="grid grid-cols-8 gap-4">
+      @for (swatch of palette; track swatch.name) {
+      <div class="flex flex-col gap-2">
+        <span class="h-[72px] rounded-tile border border-line" [class]="swatch.className"></span>
+        <span class="text-[13px] font-semibold">{{ swatch.name }}</span>
+        <span class="text-xs text-faint">{{ swatch.hex }}</span>
+      </div>
+      }
+    </div>
+    }
+  </section>
+
+  <div class="flex items-start gap-14">
+    <!-- Typographie -->
+    <section class="flex flex-1 flex-col gap-4" aria-labelledby="sg-type">
+      <h2 id="sg-type" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+        Typographie
+      </h2>
+      <div class="flex flex-col gap-3.5">
+        @for (row of typeScale; track row.label) {
+        <div class="flex items-baseline gap-5 border-b border-line-soft pb-3">
+          <span class="w-[150px] shrink-0 text-xs text-faint">{{ row.label }}</span>
+          <span [class]="row.className">{{ row.text }}</span>
+        </div>
+        }
+      </div>
+    </section>
+
+    <div class="flex w-[520px] shrink-0 flex-col">
+      <!-- Boutons -->
+      <section class="flex flex-col gap-4" aria-labelledby="sg-buttons">
+        <h2 id="sg-buttons" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+          Boutons
+        </h2>
+        <div class="flex flex-wrap gap-2.5">
+          <button vtButton type="button">Principal</button>
+          <button vtButton variant="secondary" type="button">Secondaire</button>
+          <button vtButton variant="dark" type="button">Sombre</button>
+          <button vtButton variant="accent" type="button">Accent</button>
+          <button vtButton variant="ghost" type="button">Discret</button>
+          <button vtButton variant="danger" type="button">Danger</button>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <button vtButton size="sm" type="button">Petit</button>
+          <button vtButton type="button">
+            <ng-icon name="lucidePhone" size="16" aria-hidden="true" />Avec icône
+          </button>
+          <button vtButton size="lg" type="button">Grand</button>
+        </div>
+      </section>
+      <div class="h-8"></div>
+      <!-- Badges -->
+      <section class="flex flex-col gap-4" aria-labelledby="sg-badges">
+        <h2 id="sg-badges" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+          Badges de statut
+        </h2>
+        <div class="flex flex-wrap gap-2">
+          @for (status of statuses; track status) {
+          <vt-status-badge [status]="status" />
+          }
+          <vt-badge tone="red">Urgent</vt-badge>
+          <vt-badge tone="green">↑ 27 %</vt-badge>
+          <vt-badge>Formulaire devis</vt-badge>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="flex items-start gap-14">
+    <!-- Champs et contrôles -->
+    <section class="flex flex-1 flex-col gap-4" aria-labelledby="sg-fields">
+      <h2 id="sg-fields" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+        Champs et contrôles
+      </h2>
+      <div class="grid grid-cols-2 gap-4">
+        <vt-field label="Nom de votre entreprise" controlId="sg-company">
+          <input vtInput id="sg-company" value="Plomberie Martin" />
+        </vt-field>
+        <vt-field label="Recherche" controlId="sg-search">
+          <input vtInput id="sg-search" placeholder="Rechercher un prospect…" />
+        </vt-field>
+      </div>
+      <div class="flex flex-wrap items-center gap-6">
+        <span class="flex items-center gap-2.5">
+          <vt-toggle aria-labelledby="sg-toggle-on" [(checked)]="toggleOn" />
+          <span id="sg-toggle-on" class="text-sm">Activé</span>
+        </span>
+        <span class="flex items-center gap-2.5">
+          <vt-toggle aria-labelledby="sg-toggle-off" [(checked)]="toggleOff" />
+          <span id="sg-toggle-off" class="text-sm">Désactivé</span>
+        </span>
+        <vt-segmented-control
+          aria-label="Période du graphique"
+          [options]="periodOptions"
+          [(value)]="period"
+        />
+        <button vtChip selected>Filtre actif</button>
+        <button vtChip>Filtre</button>
+      </div>
+    </section>
+
+    <!-- Icônes -->
+    <section class="flex w-[520px] shrink-0 flex-col gap-4" aria-labelledby="sg-icons">
+      <h2 id="sg-icons" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+        Icônes (trait de 2 px, style Lucide)
+      </h2>
+      <div class="flex flex-wrap gap-[18px] text-ink-2">
+        @for (icon of icons; track icon) {
+        <ng-icon [name]="icon" size="24" aria-hidden="true" />
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Composants -->
+  <section class="flex flex-col gap-4" aria-labelledby="sg-components">
+    <h2 id="sg-components" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+      Composants
+    </h2>
+    <div class="flex items-start gap-5">
+      <vt-kpi-card
+        class="w-[300px]"
+        label="Demandes reçues"
+        value="14"
+        delta="27 %"
+        caption="contre 11 le mois dernier"
+        [bars]="[10, 17, 14, 20, 17, 24, 27, 34]"
+      />
+      <vt-lead-row
+        class="w-[380px]"
+        name="Sophie Lambert"
+        subject="Fuite sous l’évier"
+        receivedLabel="Hier 18:42"
+        sourceLabel="Formulaire devis"
+        avatarColor="bg-status-quote"
+        urgent
+        (view)="lastAction.set('Voir Sophie Lambert')"
+        (call)="lastAction.set('Appeler Sophie Lambert')"
+      />
+      <vt-card class="w-60 gap-0.5 p-2.5">
+        <vt-nav-list [items]="plateNav" label="Exemple de navigation" />
+      </vt-card>
+      <vt-prospect-card
+        class="flex-1"
+        name="Camille Moreau"
+        subject="Ballon thermodynamique"
+        status="QUOTE_SENT"
+        dateLabel="22/09"
+        sourceLabel="Devis"
+        amountLabel="1 450 €"
+        footer="Relance le 27 sept."
+        avatarColor="bg-avatar-amber"
+        (open)="lastAction.set('Ouvrir Camille Moreau')"
+      />
+    </div>
+  </section>
+
+  <p class="text-[13px] text-faint">
+    Rayons : 8 px (petits contrôles), 10 px (boutons, champs), 14 px (cartes), 16 à 18 px (grands
+    blocs). Espacements par pas de 4 px.
+  </p>
+
+  <!-- Au-delà de la planche -->
+  <section class="flex flex-col gap-8 border-t border-line pt-11" aria-labelledby="sg-more">
+    <h2 id="sg-more" class="font-display text-[22px] font-bold tracking-[-0.02em]">
+      Autres composants
+    </h2>
+    <p class="text-xs text-faint" aria-live="polite">Dernière action : {{ lastAction() }}</p>
+
+    <div class="grid grid-cols-3 gap-5">
+      <vt-card title="Boutons : tailles et icônes" subtitle="Bouton icône, lien, sur fond sombre">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button vtButton variant="secondary" size="icon-sm" type="button" aria-label="Précédent">
+            <ng-icon name="lucideChevronLeft" size="16" aria-hidden="true" />
+          </button>
+          <button
+            vtButton
+            variant="secondary"
+            size="icon"
+            type="button"
+            aria-label="Notifications, 3 non lues"
+          >
+            <ng-icon name="lucideBell" size="18" aria-hidden="true" />
+          </button>
+          <a vtButton variant="secondary" size="sm" href="/styleguide">
+            <ng-icon name="lucideExternalLink" size="16" aria-hidden="true" />Voir mon site
+          </a>
+          <button vtButton size="sm" type="button" disabled>Désactivé</button>
+        </div>
+        <div class="flex items-center gap-2.5 rounded-tile bg-primary p-3">
+          <button vtButton variant="white" size="sm" type="button">Sur fond vert</button>
+        </div>
+      </vt-card>
+
+      <vt-card title="Champs" subtitle="Liste, zone de texte, aide et erreur">
+        <vt-field
+          label="Délai de relance"
+          controlId="sg-delay"
+          hint="Vitrio vous relance après ce délai."
+          #delay="vtField"
+        >
+          <select vtSelect id="sg-delay" [attr.aria-describedby]="delay.describedBy()">
+            <option>Après 2 heures</option>
+            <option>Après 4 heures</option>
+            <option>Le lendemain</option>
+          </select>
+        </vt-field>
+        <vt-field
+          label="Téléphone"
+          controlId="sg-phone"
+          error="Ce numéro semble incomplet."
+          #phone="vtField"
+        >
+          <input
+            vtInput
+            id="sg-phone"
+            value="06 39 98"
+            aria-invalid="true"
+            [attr.aria-describedby]="phone.describedBy()"
+          />
+        </vt-field>
+        <vt-field label="Note" controlId="sg-note">
+          <textarea vtTextarea id="sg-note">Préfère être appelée après 18h.</textarea>
+        </vt-field>
+      </vt-card>
+
+      <vt-card title="Avatars et tuiles d’icône">
+        <div class="flex items-center gap-2.5">
+          <vt-avatar name="Camille Moreau" size="xs" />
+          <vt-avatar name="Karim Benali" size="sm" />
+          <vt-avatar name="Julien Martin" size="md" />
+          <vt-avatar name="Sophie Lambert" size="lg" />
+          <vt-avatar name="Agence Riviera" size="xl" [decorative]="false" />
+        </div>
+        <div class="flex items-center gap-2.5">
+          <vt-icon-tile icon="lucideTriangleAlert" tone="amber" />
+          <vt-icon-tile icon="lucideSparkles" tone="primary-soft" />
+          <vt-icon-tile icon="lucideMail" tone="blue" />
+          <vt-icon-tile icon="lucideFileText" tone="violet" />
+          <vt-icon-tile icon="lucideZap" tone="dark" size="lg" />
+        </div>
+        <vt-segmented-control aria-label="Période" [options]="rangeOptions" [(value)]="range" />
+      </vt-card>
+    </div>
+
+    <div class="flex h-[640px] overflow-hidden rounded-block border border-line bg-background">
+      <vt-sidebar
+        [items]="sidebarNav"
+        siteName="Plomberie Martin"
+        siteDomain="plomberie-martin.fr"
+        userName="Julien Martin"
+        userEmail="julien@plomberie-martin.fr"
+      >
+        <a sidebarFooter href="/styleguide" class="flex flex-col gap-1.5 rounded-card bg-ink p-4">
+          <span class="text-[13px] font-semibold text-surface">Formule Pro</span>
+          <span class="text-[13px] leading-[1.45] text-surface/80"
+            >Votre rapport de septembre arrive le 1er octobre.</span
+          >
+        </a>
+      </vt-sidebar>
+      <div class="flex min-w-0 flex-1 flex-col gap-[22px] px-9 pt-6 pb-12">
+        <vt-top-bar [(query)]="search" [showMenuButton]="false">
+          <a vtButton variant="secondary" size="sm" href="/styleguide">
+            <ng-icon name="lucideExternalLink" size="16" aria-hidden="true" />Voir mon site
+          </a>
+          <button
+            vtButton
+            variant="secondary"
+            size="sm"
+            type="button"
+            aria-label="Notifications, 3 non lues"
+          >
+            <ng-icon name="lucideBell" size="16" aria-hidden="true" /><vt-badge
+              tone="red"
+              class="px-[7px] py-px"
+              >3</vt-badge
+            >
+          </button>
+        </vt-top-bar>
+        <vt-page-header
+          title="Bonjour Julien"
+          subtitle="Voici ce que votre site vous a apporté ces 30 derniers jours."
+        >
+          <vt-segmented-control
+            aria-label="Période du tableau de bord"
+            [options]="rangeOptions"
+            [(value)]="range"
+          />
+          <button vtButton variant="secondary" size="sm" type="button">
+            <ng-icon name="lucideDownload" size="16" aria-hidden="true" />Exporter le rapport
+          </button>
+        </vt-page-header>
+        <div
+          class="flex items-center gap-3.5 rounded-tile border border-accent-border bg-accent-soft px-[18px] py-3.5"
+        >
+          <vt-icon-tile icon="lucideTriangleAlert" tone="amber" />
+          <div class="flex flex-1 flex-col gap-[3px]">
+            <span class="text-sm font-semibold">3 demandes attendent votre réponse</span>
+            <span class="text-[13px] text-ink-2">La plus ancienne date d’hier, 18h42.</span>
+          </div>
+          <button vtButton variant="dark" size="sm" type="button">Les traiter</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-[1fr_400px] items-start gap-5">
+      <vt-data-table
+        caption="Exemple de liste de prospects"
+        [columns]="leadColumns"
+        [rows]="leads"
+        clickable
+        (rowClick)="lastAction.set('Ligne : ' + $event.name)"
+      >
+        <ng-template vtCell="lead" [vtCellRows]="leads" let-lead>
+          <span class="flex items-center gap-2.5">
+            <vt-avatar [name]="lead.name" size="sm" />
+            <span class="flex flex-col gap-0.5">
+              <span class="text-[13px] font-semibold">{{ lead.name }}</span>
+              <span class="text-xs text-muted">{{ lead.subject }}</span>
+            </span>
+          </span>
+        </ng-template>
+        <ng-template vtCell="status" [vtCellRows]="leads" let-lead>
+          <vt-status-badge [status]="lead.status" />
+        </ng-template>
+        <ng-template vtCell="amount" [vtCellRows]="leads" let-lead>
+          <span class="font-semibold" [class.text-faint]="lead.amount === '-'"
+            >{{ lead.amount }}</span
+          >
+        </ng-template>
+        <div tableFooter class="flex items-center gap-2 px-4 py-3">
+          <span class="flex-1 text-xs text-muted">1 à 3 sur 42 prospects</span>
+          <button vtButton variant="secondary" size="sm" type="button">Précédent</button>
+          <button vtButton variant="secondary" size="sm" type="button">Suivant</button>
+        </div>
+      </vt-data-table>
+
+      <vt-card title="Historique">
+        <vt-timeline [items]="history" />
+        <button vtButton variant="secondary" type="button" (click)="drawerOpen.set(true)">
+          Ouvrir la fiche (Drawer)
+        </button>
+      </vt-card>
+    </div>
+
+    <div class="grid grid-cols-3 gap-5">
+      <vt-card title="Ce que votre site vous rapporte">
+        <div class="flex flex-col gap-3">
+          <span class="flex justify-between text-[13px]"
+            ><span>Rappelés</span><strong>26 / 42</strong></span
+          >
+          <vt-progress-bar [value]="26" [max]="42" aria-label="Demandes rappelées" />
+          <span class="flex justify-between text-[13px]"
+            ><span>Devis envoyés</span><strong>14 / 42</strong></span
+          >
+          <vt-progress-bar [value]="14" [max]="42" tone="violet" aria-label="Devis envoyés" />
+          <span class="flex justify-between text-[13px]"
+            ><span>Gagnés</span><strong>8 / 42</strong></span
+          >
+          <vt-progress-bar [value]="8" [max]="42" aria-label="Prospects gagnés" />
+        </div>
+      </vt-card>
+      <vt-card title="Appareils utilisés">
+        <vt-stacked-bar [segments]="devices" />
+      </vt-card>
+      <vt-card flush>
+        <vt-empty-state
+          icon="lucideInbox"
+          title="Aucun prospect pour le moment"
+          description="Les demandes reçues via votre site apparaîtront ici."
+        >
+          <button vtButton variant="secondary" size="sm" type="button">
+            <ng-icon name="lucidePlus" size="16" aria-hidden="true" />Ajouter un prospect
+          </button>
+        </vt-empty-state>
+      </vt-card>
+    </div>
+  </section>
+</main>
+
+<vt-drawer title="Fiche prospect" [(open)]="drawerOpen">
+  <ng-template vtDrawerContent>
+    <div class="flex items-center gap-3.5">
+      <vt-avatar name="Camille Moreau" size="xl" color="bg-avatar-amber" />
+      <div class="flex flex-col gap-2">
+        <h3 class="font-display text-[22px] font-bold tracking-[-0.02em]">Camille Moreau</h3>
+        <div class="flex gap-1.5">
+          <vt-status-badge status="QUOTE_SENT" />
+          <vt-badge>Particulier</vt-badge>
+          <vt-badge tone="red">Prospect chaud</vt-badge>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <button vtButton size="sm" type="button">
+        <ng-icon name="lucidePhone" size="16" aria-hidden="true" />Appeler
+      </button>
+      <button vtButton variant="secondary" size="sm" type="button">
+        <ng-icon name="lucideMail" size="16" aria-hidden="true" />E-mail
+      </button>
+      <button vtButton variant="secondary" size="sm" type="button">
+        <ng-icon name="lucideMessageSquare" size="16" aria-hidden="true" />SMS
+      </button>
+      <button vtButton variant="dark" size="sm" type="button">
+        <ng-icon name="lucideCheck" size="16" aria-hidden="true" />Gagné
+      </button>
+    </div>
+    <section class="flex flex-col gap-2.5">
+      <h4 class="text-xs font-semibold text-faint">Historique</h4>
+      <vt-timeline [items]="history" />
+    </section>
+  </ng-template>
+</vt-drawer>
