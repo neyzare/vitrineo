@@ -1,0 +1,12 @@
+// Schéma Prisma de Vitrio. Les modèles arrivent à l'étape 01.
+// Toute table métier devra porter un `siteId` (voir CLAUDE.md, principe 1).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../libs/server/prisma/src/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
