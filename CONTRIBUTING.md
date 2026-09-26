@@ -26,7 +26,7 @@ git switch main && git pull
 git switch -c feat/05-prospects
 # ... commits ...
 git push -u origin feat/05-prospects
-gh pr create --fill
+# puis ouvrir la PR depuis le lien affiché par git ou depuis github.com
 ```
 
 1. Une branche = un sujet. Un bug trouvé en route va dans sa propre branche `fix/`.

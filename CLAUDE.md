@@ -57,5 +57,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
   `feat/NN-nom` pour une étape du plan, `fix/…`, `refactor/…`, `chore/…`, `docs/…`, `test/…`, `ci/…`.
 - Un bug découvert pendant une étape : le noter, et le corriger dans sa propre branche `fix/`
   (sauf s'il bloque l'étape en cours).
-- Fin de branche : pousser, ouvrir la PR avec `gh pr create` (modèle `.github/pull_request_template.md`,
-  titre en Conventional Commits). Fusion en squash seulement quand la CI est verte, et sur demande.
+- Fin de branche : pousser avec git, puis donner le lien de création de PR
+  (`https://github.com/neyzare/vitrineo/compare/main...<branche>?expand=1`) avec un titre en
+  Conventional Commits et un corps suivant `.github/pull_request_template.md`. Pas de CLI `gh`.
+  La PR s'ouvre et se fusionne (squash, CI verte) sur github.com.

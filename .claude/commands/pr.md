@@ -1,6 +1,5 @@
 ---
-description: Pousse la branche courante et ouvre (ou met à jour) sa pull request
-argument-hint: "[--draft]"
+description: Pousse la branche courante et prépare sa pull request
 ---
 
 1. Refuse si la branche courante est `main`.
@@ -10,8 +9,9 @@ argument-hint: "[--draft]"
 4. Lance `pnpm exec prettier --check .` et `pnpm nx affected -t lint typecheck test --base=origin/main` ;
    corrige ou signale les échecs avant de pousser.
 5. `git push -u origin HEAD` (avec `--force-with-lease` seulement après un rebase).
-6. Si une PR existe déjà (`gh pr view`), affiche son lien. Sinon `gh pr create $ARGUMENTS` avec :
+6. N'utilise pas la CLI `gh`. Donne à l'utilisateur :
+   - le lien `https://github.com/neyzare/vitrineo/compare/main...<branche>?expand=1` ;
    - un titre au format Conventional Commits (c'est le futur commit squash sur `main`) ;
-   - un corps qui suit `.github/pull_request_template.md`, cases cochées selon ce qui a
-     réellement été vérifié, avec `Closes #N` si une issue est liée.
-7. Ne fusionne pas : donne le lien de la PR et l'état de la CI (`gh pr checks`).
+   - un corps prêt à coller qui suit `.github/pull_request_template.md`, cases cochées selon
+     ce qui a réellement été vérifié, avec `Closes #N` si une issue est liée.
+7. Ne fusionne pas : la PR s'ouvre et se fusionne sur github.com.
