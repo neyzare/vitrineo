@@ -56,3 +56,6 @@ __screenshots__/
 vitest.config.*.timestamp*
 # Client Prisma généré (pnpm prisma generate)
 libs/server/prisma/src/generated
+
+# Captures des vérifications visuelles (agent ui-verifier)
+.playwright-mcp/
