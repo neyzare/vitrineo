@@ -263,12 +263,12 @@
 
     <div class="flex h-[640px] overflow-hidden rounded-block border border-line bg-background">
       <vt-sidebar
+        class="border-r border-line"
         [items]="sidebarNav"
-        siteName="Plomberie Martin"
-        siteDomain="plomberie-martin.fr"
         userName="Julien Martin"
         userEmail="julien@plomberie-martin.fr"
       >
+        <vt-site-switcher sidebarSite [sites]="demoSites" [(value)]="demoSite" />
         <a sidebarFooter href="/styleguide" class="flex flex-col gap-1.5 rounded-card bg-ink p-4">
           <span class="text-[13px] font-semibold text-surface">Formule Pro</span>
           <span class="text-[13px] leading-[1.45] text-surface/80"

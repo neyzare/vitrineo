@@ -1,12 +1,56 @@
 import { isDevMode } from '@angular/core';
 import { Route } from '@angular/router';
+import { authGuard, guestGuard, hasSiteGuard } from './core/auth/auth-guards';
 
 export const appRoutes: Route[] = [
-  { path: '', loadComponent: () => import('./home/home').then((m) => m.Home) },
+  {
+    path: 'connexion',
+    canActivate: [guestGuard],
+    title: 'Connexion - Vitrio',
+    loadComponent: () => import('./auth/login').then((m) => m.Login),
+  },
+  {
+    path: 'creer-mon-site',
+    canActivate: [guestGuard],
+    title: 'Créer mon compte - Vitrio',
+    loadComponent: () => import('./auth/signup').then((m) => m.Signup),
+  },
+  {
+    path: 'mot-de-passe-oublie',
+    canActivate: [guestGuard],
+    title: 'Mot de passe oublié - Vitrio',
+    loadComponent: () => import('./auth/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    // Sans guard : le lien de l'e-mail doit fonctionner même avec une session ouverte.
+    path: 'reinitialiser-mot-de-passe',
+    title: 'Nouveau mot de passe - Vitrio',
+    loadComponent: () => import('./auth/reset-password').then((m) => m.ResetPassword),
+  },
   {
     // Planche du design system : disponible en développement uniquement.
     path: 'styleguide',
     canMatch: [() => isDevMode()],
     loadComponent: () => import('./styleguide/styleguide').then((m) => m.Styleguide),
   },
+  {
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () => import('./shell/shell').then((m) => m.Shell),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [hasSiteGuard],
+        title: 'Accueil - Vitrio',
+        loadComponent: () => import('./home/home').then((m) => m.Home),
+      },
+      {
+        path: 'bienvenue',
+        title: 'Bienvenue - Vitrio',
+        loadComponent: () => import('./shell/no-site').then((m) => m.NoSite),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
 ];

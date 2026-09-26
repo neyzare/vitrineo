@@ -1,0 +1,61 @@
+import { TestBed } from '@angular/core/testing';
+import type { MeResponse } from '@vitrio/shared-types';
+import { of, throwError } from 'rxjs';
+import { AuthApi } from './auth-api';
+import { AuthStore } from './auth-store';
+
+const ME: MeResponse = {
+  user: {
+    id: 'u1',
+    email: 'julien@example.test',
+    firstName: 'Julien',
+    lastName: 'Martin',
+    hasPassword: true,
+  },
+  sites: [
+    {
+      id: 's1',
+      name: 'Plomberie Martin',
+      slug: 'plomberie-martin',
+      status: 'ACTIVE',
+      role: 'OWNER',
+      primaryDomain: null,
+    },
+    {
+      id: 's2',
+      name: 'Martin Chauffage',
+      slug: 'martin-chauffage',
+      status: 'ACTIVE',
+      role: 'EDITOR',
+      primaryDomain: null,
+    },
+  ],
+};
+
+function setup(me: () => ReturnType<AuthApi['me']>) {
+  localStorage.clear();
+  const api = { me: vi.fn(me) };
+  TestBed.configureTestingModule({ providers: [{ provide: AuthApi, useValue: api }] });
+  return { store: TestBed.inject(AuthStore), api };
+}
+
+describe('AuthStore', () => {
+  it('ne redemande pas la session une fois la réponse connue, même anonyme', async () => {
+    const { store, api } = setup(() => throwError(() => new Error('401')));
+
+    await expect(store.ensureLoaded()).resolves.toBe(false);
+    await expect(store.ensureLoaded()).resolves.toBe(false);
+    expect(api.me).toHaveBeenCalledOnce();
+  });
+
+  it('prend le premier site par défaut et n’accepte qu’un site de la liste', async () => {
+    const { store } = setup(() => of(ME));
+    await store.ensureLoaded();
+
+    expect(store.activeSite()?.id).toBe('s1');
+    store.selectSite('s2');
+    expect(store.activeSite()?.id).toBe('s2');
+    store.selectSite('site-d-un-autre');
+    expect(store.activeSite()?.id).toBe('s2');
+  });
+});

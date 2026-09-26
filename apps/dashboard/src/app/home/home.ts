@@ -1,13 +1,29 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Card, EmptyState, PageHeader } from '@vitrio/ui';
+import { AuthStore } from '../core/auth/auth-store';
 
-// Écran provisoire, remplacé par l'accueil (maquette AppAccueil) à l'étape 04.
+// Accueil provisoire : remplacé par l'accueil complet (maquette AppAccueil) à l'étape 04.
 @Component({
   selector: 'vt-home',
-  template: `
-    <main class="grid min-h-screen place-items-center bg-background font-sans text-ink">
-      <h1 class="font-display text-3xl font-semibold text-primary">Vitrio</h1>
-    </main>
-  `,
+  imports: [Card, EmptyState, PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-[22px]' },
+  template: `
+    <vt-page-header [title]="greeting()" [subtitle]="subtitle()" />
+    <vt-card flush>
+      <vt-empty-state
+        icon="lucideChartLine"
+        title="Votre tableau de bord arrive bientôt"
+        description="Vos demandes, vos visites et vos conseils apparaîtront ici."
+      />
+    </vt-card>
+  `,
 })
-export class Home {}
+export class Home {
+  private readonly store = inject(AuthStore);
+
+  protected readonly greeting = computed(() =>
+    `Bonjour ${this.store.user()?.firstName ?? ''}`.trim(),
+  );
+  protected readonly subtitle = computed(() => this.store.activeSite()?.name ?? '');
+}

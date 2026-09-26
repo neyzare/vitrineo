@@ -25,6 +25,8 @@ import {
   Select,
   Sidebar,
   type SidebarNavItem,
+  type SiteOption,
+  SiteSwitcher,
   StackedBar,
   StatusBadge,
   Textarea,
@@ -78,6 +80,7 @@ interface DemoLead {
     SegmentedControl,
     Select,
     Sidebar,
+    SiteSwitcher,
     StackedBar,
     StatusBadge,
     Textarea,
@@ -256,6 +259,17 @@ export class Styleguide {
     { label: 'Ordinateur', value: 24, tone: 'blue' as const },
     { label: 'Tablette', value: 5, tone: 'amber' as const },
   ];
+
+  protected readonly demoSites: readonly SiteOption[] = [
+    { id: 'martin', name: 'Plomberie Martin', domain: 'plomberie-martin.fr', online: true },
+    {
+      id: 'martin-chauffage',
+      name: 'Martin Chauffage',
+      domain: 'martin-chauffage.vitrio.fr',
+      online: false,
+    },
+  ];
+  protected readonly demoSite = signal<string | null>('martin');
 
   protected readonly drawerOpen = signal(false);
   protected readonly search = signal('');
