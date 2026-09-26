@@ -23,7 +23,9 @@
       "@vitrio/shared-types": ["./libs/shared/types/src/index.ts"],
       "@vitrio/site-schema": ["./libs/shared/site-schema/src/index.ts"],
       "@vitrio/server-prisma": ["./libs/server/prisma/src/index.ts"],
-      "@vitrio/ui": ["./libs/ui/src/index.ts"]
+      "@vitrio/server-queues": ["./libs/server/queues/src/index.ts"],
+      "@vitrio/ui": ["./libs/ui/src/index.ts"],
+      "@vitrio/ui/icons": ["./libs/ui/src/lib/core/icons.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

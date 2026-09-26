@@ -30,13 +30,16 @@ const PAIRS: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['IntegrationStatus', prisma.IntegrationStatus, shared.INTEGRATION_STATUSES],
   ];
 
+/** Enums internes au serveur, jamais exposés au front. */
+const SERVER_ONLY = ['VerificationTokenPurpose'];
+
 describe('parité des enums Prisma et libs/shared/types', () => {
   it.each(PAIRS)('%s a les mêmes valeurs des deux côtés', (_name, prismaEnum, sharedValues) => {
     expect([...sharedValues].sort()).toEqual(Object.values(prismaEnum).sort());
   });
 
   it('couvre tous les enums du schéma', () => {
-    const covered = new Set(PAIRS.map(([name]) => name));
+    const covered = new Set([...PAIRS.map(([name]) => name), ...SERVER_ONLY]);
     const missing = Object.keys(prisma).filter((name) => !covered.has(name));
     expect(missing).toEqual([]);
   });
