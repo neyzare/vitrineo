@@ -1,0 +1,34 @@
+/*
+ * Tokens du design system Vitrio (source : skill vitrio-design, maquette DesignSystem).
+ * Importé par dashboard et sites après `@import 'tailwindcss'`.
+ */
+@theme {
+  --color-primary: #0e7c66;
+  --color-primary-dark: #0a5c4c;
+  --color-primary-soft: #e2f3ee;
+  --color-accent: #f59e0b;
+  --color-accent-soft: #fef3c7;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #5b6472;
+  --color-faint: #737c88;
+  --color-line: #e4e6e1;
+  --color-surface: #ffffff;
+  --color-background: #f5f6f2;
+  --color-error: #dc2626;
+  --color-success: #16a34a;
+
+  --color-status-new: #2563eb;
+  --color-status-callback: #d97706;
+  --color-status-quote: #7c3aed;
+  --color-status-won: #0e7c66;
+  --color-status-lost: #94a3b8;
+
+  --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-control: 8px;
+  --radius-field: 10px;
+  --radius-card: 14px;
+  --radius-block: 16px;
+}
