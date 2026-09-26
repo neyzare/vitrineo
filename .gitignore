@@ -48,3 +48,11 @@ Thumbs.db
 .env.production
 node_modules/
 dist/
+
+.angular
+
+__screenshots__/
+
+vitest.config.*.timestamp*
+# Client Prisma généré (pnpm prisma generate)
+libs/server/prisma/src/generated
