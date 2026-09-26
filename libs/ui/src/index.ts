@@ -21,6 +21,7 @@ export * from './lib/progress-bar/progress-bar';
 export * from './lib/prospect-card/prospect-card';
 export * from './lib/segmented-control/segmented-control';
 export * from './lib/sidebar/sidebar';
+export * from './lib/site-switcher/site-switcher';
 export * from './lib/timeline/timeline';
 export * from './lib/toggle/toggle';
 export * from './lib/top-bar/top-bar';

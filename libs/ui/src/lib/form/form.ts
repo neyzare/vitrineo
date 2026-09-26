@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, Directive, input } from '
 import { cn } from '../core/cn';
 
 const FIELD =
-  'w-full rounded-field border border-field-border bg-surface px-3.5 font-sans text-[15px] text-ink ' +
+  // 16 px sur mobile : en dessous, Safari iOS zoome au focus.
+  'w-full rounded-field border border-field-border bg-surface px-3.5 font-sans text-base text-ink lg:text-[15px] ' +
   'placeholder:text-faint focus:outline-2 focus:outline-offset-1 focus:outline-primary ' +
   'disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-error';
 

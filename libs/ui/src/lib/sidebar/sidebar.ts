@@ -1,4 +1,4 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { Avatar } from '../avatar/avatar';
@@ -56,9 +56,10 @@ export class NavList {
 }
 
 /**
- * Navigation latérale du dashboard (maquettes App*) : logo, site courant, liens,
- * encart de formule projeté (`[sidebarFooter]`) et utilisateur. Sur mobile, la placer
- * dans un Drawer.
+ * Navigation latérale du dashboard (maquettes App*) : logo, site courant projeté
+ * (`[sidebarSite]`, en général un `vt-site-switcher`), liens, encart projeté
+ * (`[sidebarFooter]`) et utilisateur. Sur mobile, la placer
+ * dans un Drawer. La bordure droite est posée par le conteneur (inutile dans un panneau).
  */
 @Component({
   selector: 'vt-sidebar',
@@ -66,7 +67,7 @@ export class NavList {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'flex h-full w-64 shrink-0 flex-col justify-between gap-6 overflow-y-auto border-r border-line bg-surface px-4 py-6',
+      'flex h-full w-64 shrink-0 flex-col justify-between gap-6 overflow-y-auto bg-surface px-4 py-6',
   },
   template: `
     <div class="flex flex-col gap-6">
@@ -79,25 +80,7 @@ export class NavList {
         <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Vitrio</span>
       </span>
 
-      @if (siteName()) {
-        <div class="flex items-center gap-2.5 rounded-tile bg-panel p-3">
-          <vt-avatar [name]="siteName()!" color="bg-avatar-amber" />
-          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-[13px] font-semibold text-ink">{{ siteName() }}</span>
-            @if (siteDomain()) {
-              <span class="flex items-center gap-1.5 text-xs text-faint">
-                <span
-                  class="size-[7px] shrink-0 rounded-full"
-                  [class.bg-success]="siteOnline()"
-                  [class.bg-status-lost]="!siteOnline()"
-                ></span>
-                <span class="truncate">{{ siteDomain() }}</span>
-                <span class="sr-only">{{ siteOnline() ? '(en ligne)' : '(hors ligne)' }}</span>
-              </span>
-            }
-          </span>
-        </div>
-      }
+      <ng-content select="[sidebarSite]" />
 
       <vt-nav-list [items]="items()" [label]="navLabel()" />
     </div>
@@ -121,9 +104,6 @@ export class NavList {
 export class Sidebar {
   readonly items = input.required<readonly SidebarNavItem[]>();
   readonly navLabel = input('Navigation principale');
-  readonly siteName = input<string>();
-  readonly siteDomain = input<string>();
-  readonly siteOnline = input(true, { transform: booleanAttribute });
   readonly userName = input<string>();
   readonly userEmail = input<string>();
 }

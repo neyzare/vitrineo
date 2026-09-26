@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -59,7 +60,7 @@ export class DrawerActions {
     <brn-sheet [side]="side()" [state]="open() ? 'open' : 'closed'" (closed)="open.set(false)">
       <brn-sheet-overlay [class]="overlayClasses" />
       <section *brnSheetContent [class]="panelClasses()" [style.--drawer-width]="width()">
-        <header class="flex items-center gap-1.5">
+        <header class="flex items-center gap-1.5" [class.px-4]="!padded()" [class.pt-4]="!padded()">
           <h2 brnSheetTitle class="flex-1 text-[13px] font-semibold text-faint">{{ title() }}</h2>
           @if (actions(); as actions) {
             <ng-container [ngTemplateOutlet]="actions.template" />
@@ -81,6 +82,8 @@ export class Drawer {
   readonly side = input<'left' | 'right'>('right');
   /** Largeur sur grand écran (440 px pour la fiche prospect, 256 pour le menu). */
   readonly width = input('440px');
+  /** Marges intérieures ; à désactiver quand le contenu a les siennes (sidebar du menu mobile). */
+  readonly padded = input(true, { transform: booleanAttribute });
 
   protected readonly content = contentChild(DrawerContent);
   protected readonly actions = contentChild(DrawerActions);
@@ -95,12 +98,12 @@ export class Drawer {
 
   protected readonly panelClasses = computed(() =>
     cn(
-      'fixed inset-y-0 z-50 flex w-full flex-col gap-[22px] overflow-y-auto bg-surface p-6 shadow-overlay',
+      'fixed inset-y-0 z-50 flex w-full max-w-(--drawer-width) flex-col overflow-y-auto bg-surface shadow-overlay',
+      this.padded() ? 'gap-[22px] p-6' : 'gap-0 p-0',
       'animate-in duration-200',
       this.side() === 'right'
         ? 'right-0 slide-in-from-right border-l border-line'
         : 'left-0 slide-in-from-left border-r border-line',
-      'sm:max-w-(--drawer-width)',
     ),
   );
 }
