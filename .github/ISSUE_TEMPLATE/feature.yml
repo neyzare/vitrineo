@@ -1,0 +1,39 @@
+name: Fonctionnalité
+description: Proposer une nouvelle fonctionnalité ou une étape du plan
+labels: ['type: feature']
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objectif
+      description: Quel besoin de l'indépendant ou de Vitrio cette fonctionnalité couvre-t-elle ?
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Périmètre
+      multiple: true
+      options:
+        - api
+        - worker
+        - dashboard
+        - sites
+        - shared
+        - ui
+        - db
+        - infra
+  - type: textarea
+    id: done
+    attributes:
+      label: Terminé quand
+      description: Critères d'acceptation, sous forme de liste à cocher.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: mockup
+    attributes:
+      label: Maquette
+      description: Fichier dans design/maquettes/, si c'est un écran.
