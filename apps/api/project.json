@@ -66,6 +66,13 @@
       "options": {
         "reportsDirectory": "coverage/apps/api"
       }
+    },
+    "e2e": {
+      "executor": "@nx/vitest:test",
+      "cache": false,
+      "options": {
+        "configFile": "apps/api/vitest.e2e.config.mts"
+      }
     }
   }
 }

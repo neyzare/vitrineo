@@ -1,0 +1,16 @@
+/**
+ * Variables des tests e2e, partagées par vitest.e2e.config.mts (processus de test) et
+ * global-setup.ts (préparation). Surchargeables par E2E_DATABASE_URL et E2E_REDIS_URL (CI).
+ */
+export const E2E_ENV = {
+  NODE_ENV: 'test',
+  DATABASE_URL:
+    process.env['E2E_DATABASE_URL'] ?? 'postgresql://vitrio:vitrio@localhost:5433/vitrio_test',
+  REDIS_URL: process.env['E2E_REDIS_URL'] ?? 'redis://localhost:6379/15',
+  APP_URL: 'http://localhost:4200',
+  AUTH_RATE_LIMIT_PER_MINUTE: '1000',
+  LOGIN_FAILURES_LIMIT: '5',
+  GOOGLE_OAUTH_CLIENT_ID: '',
+  GOOGLE_OAUTH_CLIENT_SECRET: '',
+  GOOGLE_AUTH_REDIRECT_URI: '',
+} as const;
