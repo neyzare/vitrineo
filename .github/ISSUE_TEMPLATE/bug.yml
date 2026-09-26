@@ -1,0 +1,47 @@
+name: Bug
+description: Signaler un comportement incorrect
+labels: ['type: bug']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Ce qui se passe
+      description: Comportement observé, avec le message d'erreur exact si possible.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ce qui devrait se passer
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Étapes pour reproduire
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Périmètre
+      multiple: true
+      options:
+        - api
+        - worker
+        - dashboard
+        - sites
+        - shared
+        - ui
+        - db
+        - infra
+  - type: checkboxes
+    id: security
+    attributes:
+      label: Sécurité
+      options:
+        - label: Ce bug expose des données d'un client à un autre (fuite multi-tenant)
