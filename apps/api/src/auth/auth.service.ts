@@ -1,0 +1,255 @@
+import { InjectQueue } from '@nestjs/bullmq';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '@vitrio/server-prisma';
+import {
+  NOTIFICATION_JOBS,
+  type PasswordResetJob,
+  passwordResetDeduplication,
+  QUEUES,
+  sha256,
+} from '@vitrio/server-queues';
+import type { AuthUser, MeResponse, SiteSummary } from '@vitrio/shared-types';
+import type { Queue } from 'bullmq';
+import type Redis from 'ioredis';
+import { REDIS } from '../common/redis.module';
+import type { ApiEnv } from '../config/env';
+import type { LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto';
+import { PasswordHasher } from './password-hasher.service';
+import { SessionService } from './session.service';
+
+/** Fenêtre de comptage des échecs de connexion par e-mail. */
+const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
+
+export interface IssuedSession {
+  token: string;
+  expiresAt: Date;
+}
+
+@Injectable()
+export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  private readonly loginFailuresLimit: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sessions: SessionService,
+    private readonly passwords: PasswordHasher,
+    @Inject(REDIS) private readonly redis: Redis,
+    @InjectQueue(QUEUES.notifications) private readonly notifications: Queue<PasswordResetJob>,
+    config: ConfigService<ApiEnv, true>,
+  ) {
+    this.loginFailuresLimit = config.get('LOGIN_FAILURES_LIMIT', { infer: true });
+  }
+
+  /**
+   * Crée le compte et ouvre une session. La session éventuellement présente dans le
+   * navigateur est révoquée (pas de fixation de session).
+   */
+  async signup(dto: SignupDto, userAgent?: string, previousToken?: string): Promise<IssuedSession> {
+    const passwordHash = await this.passwords.hash(dto.password);
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            email: dto.email,
+            passwordHash,
+            firstName: dto.firstName,
+            lastName: dto.lastName,
+          },
+          select: { id: true },
+        });
+        if (previousToken) await this.sessions.revokeToken(previousToken, tx);
+        return this.sessions.create(user.id, userAgent, tx);
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Un compte existe déjà avec cette adresse e-mail.');
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Connexion par e-mail et mot de passe. Même message et même temps de réponse que le
+   * compte existe ou non. Au-delà de LOGIN_FAILURES_LIMIT échecs en 15 minutes pour un
+   * e-mail, les tentatives sont refusées (brute force réparti sur plusieurs IP).
+   */
+  async login(dto: LoginDto, userAgent?: string, previousToken?: string): Promise<IssuedSession> {
+    // Compte les tentatives avant la vérification, de façon atomique : des requêtes lancées en
+    // parallèle ne peuvent pas toutes passer le contrôle. Remis à zéro en cas de succès.
+    const failureKey = loginFailureKey(dto.email);
+    const [[, attempts]] = (await this.redis
+      .multi()
+      .incr(failureKey)
+      .expire(failureKey, LOGIN_FAILURE_WINDOW_SECONDS, 'NX')
+      .exec()) as [[Error | null, number], [Error | null, number]];
+    if (attempts > this.loginFailuresLimit) {
+      throw new HttpException(
+        'Trop de tentatives. Réessayez dans quelques minutes.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      select: { id: true, passwordHash: true },
+    });
+    const valid = await this.passwords.verifyOrWaste(user?.passwordHash, dto.password);
+    if (!user || !valid) {
+      throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
+    }
+
+    await this.redis.del(failureKey);
+    if (previousToken) await this.sessions.revokeToken(previousToken);
+    return this.sessions.create(user.id, userAgent);
+  }
+
+  logout(token: string | undefined): Promise<void> {
+    return token ? this.sessions.revokeToken(token) : Promise.resolve();
+  }
+
+  /** Utilisateur et sites accessibles (hors sites fermés), en une requête. */
+  async me(userId: string): Promise<MeResponse> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        passwordHash: true,
+        memberships: {
+          where: { site: { status: { not: 'CLOSED' } } },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            role: true,
+            site: {
+              select: {
+                id: true,
+                name: true,
+                slug: true,
+                status: true,
+                domains: {
+                  where: { isPrimary: true, status: { in: ['ACTIVE', 'VERIFIED'] } },
+                  select: { hostname: true },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const authUser: AuthUser = {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      hasPassword: user.passwordHash !== null,
+    };
+    const sites: SiteSummary[] = user.memberships.map(({ role, site }) => ({
+      id: site.id,
+      name: site.name,
+      slug: site.slug,
+      status: site.status,
+      role,
+      primaryDomain: site.domains[0]?.hostname ?? null,
+    }));
+    return { user: authUser, sites };
+  }
+
+  /**
+   * Demande de réinitialisation : met toujours en file l'e-mail seul, qu'un compte existe ou
+   * non (même temps de réponse, aucun jeton dans Redis). Au plus une demande par e-mail et
+   * par 5 minutes (dédoublonnement BullMQ). Un échec de mise en file est journalisé, jamais révélé.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    try {
+      await this.notifications.add(
+        NOTIFICATION_JOBS.passwordReset,
+        { email },
+        { deduplication: passwordResetDeduplication(sha256(email)) },
+      );
+    } catch (error) {
+      this.logger.error('Mise en file de la réinitialisation impossible', error as Error);
+    }
+  }
+
+  /**
+   * Réinitialise le mot de passe : consomme le jeton de façon atomique (usage unique), change
+   * le hash, confirme l'e-mail, révoque toutes les sessions et les autres jetons.
+   */
+  async resetPassword(dto: ResetPasswordDto): Promise<void> {
+    const tokenHash = sha256(dto.token);
+    const now = new Date();
+    const invalid = new BadRequestException(
+      'Ce lien est invalide ou a expiré. Faites une nouvelle demande.',
+    );
+
+    // Jeton vérifié avant le hachage Argon2 (coûteux) : un jeton bidon ne coûte qu'une requête.
+    const candidate = await this.prisma.verificationToken.findUnique({
+      where: { tokenHash },
+      select: { purpose: true, usedAt: true, expiresAt: true, user: { select: { email: true } } },
+    });
+    if (
+      !candidate ||
+      candidate.purpose !== 'PASSWORD_RESET' ||
+      candidate.usedAt ||
+      candidate.expiresAt <= now
+    ) {
+      throw invalid;
+    }
+    const passwordHash = await this.passwords.hash(dto.password);
+
+    await this.prisma.$transaction(async (tx) => {
+      const token = await tx.verificationToken.findUnique({
+        where: { tokenHash },
+        select: { id: true, userId: true, purpose: true },
+      });
+      const consumed = token
+        ? await tx.verificationToken.updateMany({
+            where: {
+              id: token.id,
+              purpose: 'PASSWORD_RESET',
+              usedAt: null,
+              expiresAt: { gt: now },
+            },
+            data: { usedAt: now },
+          })
+        : { count: 0 };
+      if (!token || consumed.count !== 1) {
+        throw invalid;
+      }
+
+      await tx.user.update({
+        where: { id: token.userId },
+        data: { passwordHash, emailVerifiedAt: now },
+      });
+      await this.sessions.revokeAllForUser(token.userId, tx);
+      await tx.verificationToken.deleteMany({
+        where: { userId: token.userId, purpose: 'PASSWORD_RESET', id: { not: token.id } },
+      });
+    });
+    // Le compte a prouvé la possession de l'adresse : on lève un éventuel blocage de connexion.
+    await this.redis.del(loginFailureKey(candidate.user.email));
+  }
+}
+
+function loginFailureKey(email: string): string {
+  return `login-fail:${sha256(email)}`;
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
+}

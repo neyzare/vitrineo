@@ -1,0 +1,20 @@
+import type { SiteMemberRole } from '@vitrio/shared-types';
+import type { Request } from 'express';
+
+/** Utilisateur de la session courante, posé par le SessionGuard. */
+export interface RequestUser {
+  id: string;
+  email: string;
+  sessionId: string;
+}
+
+/** Site résolu et vérifié par le SiteAccessGuard. */
+export interface RequestSite {
+  id: string;
+  role: SiteMemberRole;
+}
+
+export interface AppRequest extends Request {
+  user?: RequestUser;
+  site?: RequestSite;
+}
