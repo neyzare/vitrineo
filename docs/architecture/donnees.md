@@ -163,12 +163,45 @@ pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.pris
 - La maquette affiche « 42 contacts » mais la somme de ses colonnes fait 26 : le seed suit
   les colonnes.
 
+## Authentification (étape 03)
+
+- **Session opaque** plutôt que JWT : un jeton aléatoire de 256 bits dans un cookie
+  `httpOnly`, `SameSite=Lax` (`__Host-vitrio_session` en production, `Secure`, sans
+  `Domain`, donc impossible à poser depuis un sous-domaine client). La base ne garde que son
+  SHA-256 (`Session.tokenHash`). Avantages : révocation immédiate (déconnexion, changement de
+  mot de passe), aucune clé de signature à gérer ; coût : une requête indexée par appel.
+  Durée glissante de 30 jours, prolongée au plus une fois par jour.
+- **Jetons à usage unique** (`VerificationToken`) : seul le hash est stocké ; le jeton en
+  clair n'existe que dans l'e-mail. Le worker les crée (l'API n'enfile que l'adresse e-mail) ;
+  l'API les consomme de façon atomique.
+- **Google** : `User.googleId`. Un compte trouvé par e-mail qui n'a jamais prouvé la
+  possession de son adresse perd son mot de passe et ses sessions au rattachement.
+- **Isolation** : `SiteAccessGuard` sur tout contrôleur `sites/:siteId` (un test e2e échoue si
+  une route y échappe) ; un site inconnu, fermé ou d'un autre utilisateur répond 404.
+  L'extension Prisma qui refuserait toute requête métier sans `siteId` est reportée : le
+  guard, `@CurrentSite()` et ce test tiennent lieu de garde-fou en attendant.
+- **Purge** : sessions et jetons expirés supprimés chaque heure par le worker.
+- **Limites** : 10 requêtes par minute, par IP et par route d'authentification (compteurs
+  Redis) ; 10 tentatives de connexion par e-mail sur 15 minutes ; une demande de
+  réinitialisation par e-mail et par 5 minutes. Sessions de 90 jours au maximum.
+
+Compromis acceptés en attendant la vérification de l'adresse e-mail à l'inscription :
+
+- L'inscription répond « un compte existe déjà » (409) : elle révèle qu'une adresse est
+  inscrite, contrairement à la connexion et au mot de passe oublié. Le corriger suppose de
+  toujours répondre « vérifiez vos e-mails » et d'envoyer le message adapté.
+- Un compte créé par mot de passe n'a pas d'e-mail vérifié : s'il se connecte ensuite avec
+  Google, son mot de passe est désactivé (protection contre les comptes créés à l'avance
+  avec l'adresse d'autrui). Il peut le recréer par « mot de passe oublié ».
+- RGPD : une demande de réinitialisation en échec reste 24 h dans Redis avec l'adresse
+  e-mail (diagnostic), puis est supprimée.
+
 ## Prévu aux étapes suivantes
 
-- **03 (auth)** : table de jetons de vérification (e-mail, mot de passe, invitation) ;
-  rotation des refresh tokens (`familyId`) ; appareils pour les notifications push.
-- **03** : client Prisma restreint au `siteId` du contexte (extension qui refuse les
-  requêtes métier sans `siteId`) ; vérifier que `LeadEvent.authorId` est membre du site.
+- Vérification de l'adresse e-mail à l'inscription (`VerificationToken` de type
+  `EMAIL_VERIFY`), invitations de membres, appareils pour les notifications push.
+- Extension Prisma restreinte au `siteId` du contexte ; vérifier que `LeadEvent.authorId`
+  est membre du site (étape 05).
 - **11 (Stripe)** : `stripeCustomerId` porté par le site dès l'onboarding, table
   d'idempotence des webhooks, `stripePriceId` et fin d'essai sur l'abonnement.
 - **12 (domaines)** : statut TLS, identifiant chez le fournisseur, libération des domaines

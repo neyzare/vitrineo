@@ -13,7 +13,9 @@ et suit les prospects. Monorepo Nx (pnpm) : Angular, NestJS, Prisma, PostgreSQL,
 ```sh
 pnpm install              # installe les dépendances et génère le client Prisma
 cp .env.example .env      # puis compléter les secrets si besoin
-docker compose up -d      # PostgreSQL 16, Redis 7, Mailpit
+docker compose up -d      # PostgreSQL 16 (port 5433), Redis 7, Mailpit
+pnpm prisma migrate deploy
+pnpm prisma db seed       # site de démonstration « Plomberie Martin »
 ```
 
 Puis, chaque app dans son terminal :
@@ -25,10 +27,14 @@ Puis, chaque app dans son terminal :
 | `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200            |
 | `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://localhost:4300            |
 
-Mailpit (e-mails envoyés en local) : http://localhost:8025
+Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `vitrio-demo-2026`.
 
-Si PostgreSQL ou Redis tournent déjà sur la machine, changer `POSTGRES_PORT` / `REDIS_PORT` dans
-`.env` (par exemple 5433) et reporter le port dans `DATABASE_URL` / `REDIS_URL`. Idem pour l'API
+Mailpit (e-mails envoyés en local) : http://localhost:8025. Planche du design system :
+http://localhost:4200/styleguide. En local, le dashboard appelle l'API via un proxy (`/api`).
+
+Si un port est déjà pris sur la machine, changer `POSTGRES_PORT` / `REDIS_PORT` dans `.env` et
+reporter le port dans `DATABASE_URL` / `REDIS_URL`. PostgreSQL est publié sur 5433 par défaut :
+un PostgreSQL local (Postgres.app, Homebrew) occupe souvent 5432. Idem pour l'API
 avec `PORT` si le port 3000 est pris.
 
 L'API et le worker valident leurs variables d'environnement au démarrage et s'arrêtent avec un
@@ -46,6 +52,7 @@ libs/
   shared/types/       @vitrio/shared-types : DTO et types partagés front/back
   shared/site-schema/ @vitrio/site-schema : schéma zod du contenu d'un site
   server/prisma/      @vitrio/server-prisma : PrismaService et client généré (api, worker)
+  server/queues/      @vitrio/server-queues : contrats des files BullMQ, jetons (api, worker)
   ui/                 @vitrio/ui : design system Angular (spartan/ui + Tailwind, tokens)
 prisma/               schéma et migrations
 tools/nx/             plugin Nx local (cible typecheck)
@@ -59,6 +66,7 @@ Angular, et les libs partagées (`scope:shared`) restent sans framework.
 
 ```sh
 pnpm nx affected -t lint test typecheck   # qualité sur les projets modifiés
+pnpm nx e2e api                            # tests e2e de l'API (services Docker requis)
 pnpm nx run-many -t build                  # build complet
 pnpm format                                # Prettier
 
