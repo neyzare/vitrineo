@@ -16,6 +16,12 @@ export default [
           style: 'camelCase',
         },
       ],
+      // Alias habituels d'un design system : `class` fusionné avec les classes du composant,
+      // attributs ARIA et `checked` lisibles côté template.
+      '@angular-eslint/no-input-rename': [
+        'error',
+        { allowedNames: ['class', 'aria-label', 'aria-labelledby', 'checked', 'vtCellRows'] },
+      ],
       '@angular-eslint/component-selector': [
         'error',
         {

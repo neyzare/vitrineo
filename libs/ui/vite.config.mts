@@ -15,8 +15,6 @@ export default defineConfig(() => ({
   test: {
     name: 'ui',
     watch: false,
-    // Les composants (et leurs tests) arrivent à l'étape 02.
-    passWithNoTests: true,
     globals: true,
     environment: 'jsdom',
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
