@@ -19,6 +19,8 @@ const HOST_TTL_SECONDS = 10 * 60;
 const UNKNOWN_HOST_TTL_SECONDS = 60;
 /** Contenu publié : invalidé à chaque changement, la durée n'est qu'un filet. */
 const CONTENT_TTL_SECONDS = 60 * 60;
+/** Mise en file de la purge : au-delà, on abandonne (Redis indisponible). */
+const ENQUEUE_TIMEOUT_MS = 2_000;
 
 /**
  * Cache Redis du rendu des sites (skill multi-tenant-securite : une entrée par hôte ou par
@@ -28,9 +30,12 @@ const CONTENT_TTL_SECONDS = 60 * 60;
  * À appeler après chaque changement visible sur un site, APRÈS le commit de la transaction :
  * - publication d'une version du contenu (étape 09) ;
  * - nom, style ou couleur principale du site (étape 09 et paramètres) ;
- * - statut du site (suspension pour impayé à l'étape 11, fermeture) ;
+ * - statut du site (suspension pour impayé à l'étape 11, fermeture) et suppression du site
+ *   (étape 14, en passant ses hôtes dans `hostnames`, les domaines partant avec lui) ;
  * - ajout, activation, changement de domaine principal ou suppression d'un domaine (étape 12),
  *   en passant les hôtes retirés dans `hostnames`.
+ *
+ * Ne lève jamais d'erreur liée au cache : l'appelant a déjà enregistré son changement.
  */
 @Injectable()
 export class SiteCacheService {
@@ -60,9 +65,14 @@ export class SiteCacheService {
     );
   }
 
-  async getContent(siteId: string): Promise<SiteRenderResponse | undefined> {
+  /**
+   * Contenu publié en cache ; `none` : site à ne pas servir (non publié, suspendu) ;
+   * `invalid` : contenu illisible. Les deux marqueurs durent une minute.
+   */
+  async getContent(siteId: string): Promise<SiteRenderResponse | 'none' | 'invalid' | undefined> {
     const value = await this.safely(() => this.redis.get(SITE_CACHE_KEYS.content(siteId)));
     if (!value) return undefined;
+    if (value === 'none' || value === 'invalid') return value;
     try {
       const parsed = JSON.parse(value) as SiteRenderResponse;
       // Garde-fou : une entrée ne sert que le site dont elle porte l'identifiant.
@@ -83,6 +93,12 @@ export class SiteCacheService {
     );
   }
 
+  async markContent(siteId: string, marker: 'none' | 'invalid'): Promise<void> {
+    await this.safely(() =>
+      this.redis.set(SITE_CACHE_KEYS.content(siteId), marker, 'EX', UNKNOWN_HOST_TTL_SECONDS),
+    );
+  }
+
   /**
    * Invalide le cache d'un site. Suppression immédiate des clés Redis (au mieux), puis job
    * `purge-cache` qui la refait et purge le CDN : c'est lui qui garantit l'ordre et les
@@ -98,11 +114,22 @@ export class SiteCacheService {
       ...[...domains.map((domain) => domain.hostname), ...hostnames].map(SITE_CACHE_KEYS.host),
     ];
     await this.safely(() => this.redis.del(...keys));
-    await this.queue.add(
-      SITE_JOBS.purgeCache,
-      { siteId, hostnames },
-      purgeSiteCacheOptions(siteId),
-    );
+    // Hôtes retirés : dans un ensemble Redis que le worker vide après la purge. Le job étant
+    // regroupé (et remplacé) par site, ses données ne peuvent pas les transporter.
+    if (hostnames.length) {
+      await this.safely(() => this.redis.sadd(SITE_CACHE_KEYS.purgeHosts(siteId), ...hostnames));
+    }
+    // Ne bloque jamais l'appelant (le changement est déjà enregistré en base) : si Redis est
+    // indisponible, la purge est perdue et les caches expirent d'eux-mêmes (1 h côté Redis,
+    // 24 h côté CDN). Une file persistante en base (outbox) fiabilisera la publication (étape 09).
+    try {
+      await withTimeout(
+        this.queue.add(SITE_JOBS.purgeCache, { siteId }, purgeSiteCacheOptions(siteId)),
+        ENQUEUE_TIMEOUT_MS,
+      );
+    } catch (error) {
+      this.logger.error(`Purge du cache du site ${siteId} non planifiée : ${String(error)}`);
+    }
   }
 
   private async safely<T>(operation: () => Promise<T>): Promise<T | undefined> {
@@ -113,4 +140,20 @@ export class SiteCacheService {
       return undefined;
     }
   }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`délai de ${ms} ms dépassé`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
 }

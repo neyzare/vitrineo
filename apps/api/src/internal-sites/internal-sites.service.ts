@@ -1,16 +1,15 @@
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
-import { parseSiteContent } from '@vitrio/site-schema';
+import { mediaHostMatcher, parseSiteContent, withoutForeignMedia } from '@vitrio/site-schema';
 import {
-  HEX_COLOR,
   isServableDomain,
   normalizeHostname,
+  siteColor,
   type SiteRenderResponse,
 } from '@vitrio/shared-types';
+import type { ApiEnv } from '../config/env';
 import { SiteCacheService } from '../site-cache/site-cache.service';
-
-/** Couleur de repli si la couleur stockée n'est pas un `#RRGGBB` (jamais injectée telle quelle). */
-const FALLBACK_COLOR = '#0e7c66';
 
 /**
  * Résolution Host → site publié pour le SSR, avec cache Redis à deux niveaux (hôte → site,
@@ -23,10 +22,16 @@ const FALLBACK_COLOR = '#0e7c66';
 export class InternalSitesService {
   private readonly logger = new Logger(InternalSitesService.name);
 
+  /** Images servies : uniquement celles du stockage de médias Vitrio (S3_PUBLIC_URL). */
+  private readonly isMediaAllowed: (url: string) => boolean;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: SiteCacheService,
-  ) {}
+    config: ConfigService<ApiEnv, true>,
+  ) {
+    this.isMediaAllowed = mediaHostMatcher(config.get('S3_PUBLIC_URL', { infer: true }));
+  }
 
   async byHost(rawHost: string): Promise<SiteRenderResponse> {
     // En local, le sous-domaine du site est `<slug>.localhost` (SITES_BASE_DOMAIN) : il est
@@ -42,10 +47,23 @@ export class InternalSitesService {
     if (!siteId) throw new NotFoundException();
 
     const cached = await this.cache.getContent(siteId);
+    if (cached === 'none') throw new NotFoundException();
+    if (cached === 'invalid') throw new ServiceUnavailableException();
     if (cached) return cached;
 
-    const site = await this.loadSite(siteId);
-    if (!site) throw new NotFoundException();
+    let site: SiteRenderResponse | null;
+    try {
+      site = await this.loadSite(siteId);
+    } catch (error) {
+      // Contenu illisible : marqué un court instant, pour ne pas relire la base à chaque vue.
+      if (error instanceof ServiceUnavailableException)
+        await this.cache.markContent(siteId, 'invalid');
+      throw error;
+    }
+    if (!site) {
+      await this.cache.markContent(siteId, 'none');
+      throw new NotFoundException();
+    }
     await this.cache.setContent(site);
     return site;
   }
@@ -98,11 +116,11 @@ export class InternalSitesService {
       name: site.name,
       trade: site.trade,
       style: site.style,
-      primaryColor: HEX_COLOR.test(site.primaryColor) ? site.primaryColor : FALLBACK_COLOR,
+      primaryColor: siteColor(site.primaryColor),
       canonicalHost: canonical.hostname,
       publishedAt: site.publishedContent.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
-      content: content.data,
+      content: withoutForeignMedia(content.data, this.isMediaAllowed),
     };
   }
 }

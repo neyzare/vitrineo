@@ -145,9 +145,11 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
     }
   });
 
-  it('répond 503 sans mettre en cache un contenu publié illisible', async () => {
+  it('répond 503 à un contenu publié illisible, sans le servir', async () => {
     await byHost(host('casse')).expect(503);
-    expect(await redis.get(SITE_CACHE_KEYS.content(ids['casse'] ?? ''))).toBeNull();
+    // Marqué une minute (pas de lecture en base à chaque vue), jamais mis en cache comme valide.
+    expect(await redis.get(SITE_CACHE_KEYS.content(ids['casse'] ?? ''))).toBe('invalid');
+    await byHost(host('casse')).expect(503);
   });
 
   it('met en cache par hôte puis par site, sans requête en base ensuite', async () => {
@@ -169,7 +171,24 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
 
     const queue = e2e.app.get<Queue>(getQueueToken(QUEUES.sites));
     const jobs = await queue.getJobs(['delayed', 'waiting']);
-    expect(jobs.map((job) => job.data)).toContainEqual({ siteId: ids['b'], hostnames: [] });
+    expect(jobs.map((job) => job.data)).toContainEqual({ siteId: ids['b'] });
+  });
+
+  it('garde les hôtes retirés pour la purge, même si des purges se regroupent', async () => {
+    await cache.invalidate(ids['a'] ?? '', ['ancien-a.fr']);
+    await cache.invalidate(ids['a'] ?? '');
+    expect(await redis.smembers(SITE_CACHE_KEYS.purgeHosts(ids['a'] ?? ''))).toEqual([
+      'ancien-a.fr',
+    ]);
+  });
+
+  it('marque un court instant un site non publié, sans relire la base à chaque vue', async () => {
+    await byHost(host('brouillon')).expect(404);
+    expect(await redis.get(SITE_CACHE_KEYS.host(host('brouillon')))).toBe(ids['brouillon']);
+    expect(await redis.get(SITE_CACHE_KEYS.content(ids['brouillon'] ?? ''))).toBe('none');
+    expect(await redis.ttl(SITE_CACHE_KEYS.content(ids['brouillon'] ?? ''))).toBeLessThanOrEqual(
+      60,
+    );
   });
 
   it('oublie un hôte inconnu dès que son domaine est ajouté et le site invalidé', async () => {
@@ -194,5 +213,14 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
     } finally {
       await redis.connect();
     }
+  });
+
+  it('n’échoue ni ne bloque l’appelant quand la purge ne peut pas être planifiée', async () => {
+    const queue = e2e.app.get<Queue>(getQueueToken(QUEUES.sites));
+    const add = vi.spyOn(queue, 'add').mockReturnValue(new Promise<never>(() => undefined));
+    const started = Date.now();
+    await expect(cache.invalidate(ids['a'] ?? '')).resolves.toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(3_000);
+    add.mockRestore();
   });
 });

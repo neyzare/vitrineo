@@ -35,6 +35,8 @@ export const apiEnvSchema = z
      * Obligatoire en production ; valeur de développement sinon.
      */
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
+    /** URL publique du stockage des images : seules ses images sont servies sur les sites. */
+    S3_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
   })
   .transform((env) => ({
     ...env,
