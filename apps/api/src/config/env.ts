@@ -5,6 +5,9 @@ const optionalString = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
+/** Jeton interne de développement : jamais accepté en production (voir INTERNAL_API_TOKEN). */
+export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-vitrio-not-for-production';
+
 /** Variables d'environnement de l'API, validées au démarrage (fail fast). */
 export const apiEnvSchema = z
   .object({
@@ -28,8 +31,26 @@ export const apiEnvSchema = z
     GOOGLE_OAUTH_CLIENT_ID: optionalString,
     GOOGLE_OAUTH_CLIENT_SECRET: optionalString,
     GOOGLE_AUTH_REDIRECT_URI: optionalString.pipe(z.url().optional()),
+    /**
+     * Jeton partagé avec le SSR de apps/sites pour l'API interne (`/api/internal/*`).
+     * Défense en profondeur : ces routes ne sont de toute façon pas exposées par le proxy.
+     * Obligatoire en production ; valeur de développement sinon.
+     */
+    INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
   })
+  .transform((env) => ({
+    ...env,
+    INTERNAL_API_TOKEN:
+      env.INTERNAL_API_TOKEN ?? (env.NODE_ENV === 'production' ? '' : DEV_INTERNAL_API_TOKEN),
+  }))
   .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && !env.INTERNAL_API_TOKEN) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INTERNAL_API_TOKEN'],
+        message: 'INTERNAL_API_TOKEN est obligatoire en production (32 caractères au moins).',
+      });
+    }
     const google = [
       env.GOOGLE_OAUTH_CLIENT_ID,
       env.GOOGLE_OAUTH_CLIENT_SECRET,

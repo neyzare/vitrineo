@@ -1,4 +1,4 @@
-import { validateApiEnv } from './env';
+import { DEV_INTERNAL_API_TOKEN, validateApiEnv } from './env';
 
 const validEnv = {
   DATABASE_URL: 'postgresql://vitrio:vitrio@localhost:5433/vitrio',
@@ -36,5 +36,20 @@ describe('validateApiEnv', () => {
     expect(() => validateApiEnv({ ...validEnv, GOOGLE_OAUTH_CLIENT_ID: 'id' })).toThrow(
       /vont ensemble/,
     );
+  });
+
+  it('exige un jeton interne en production, et le fournit en développement', () => {
+    expect(validateApiEnv(validEnv).INTERNAL_API_TOKEN).toBe(DEV_INTERNAL_API_TOKEN);
+    expect(() => validateApiEnv({ ...validEnv, NODE_ENV: 'production' })).toThrow(
+      /INTERNAL_API_TOKEN est obligatoire/,
+    );
+    expect(() =>
+      validateApiEnv({ ...validEnv, NODE_ENV: 'production', INTERNAL_API_TOKEN: 'court' }),
+    ).toThrow(/Configuration invalide/);
+    const token = 'x'.repeat(32);
+    expect(
+      validateApiEnv({ ...validEnv, NODE_ENV: 'production', INTERNAL_API_TOKEN: token })
+        .INTERNAL_API_TOKEN,
+    ).toBe(token);
   });
 });
