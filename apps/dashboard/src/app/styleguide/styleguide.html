@@ -16,15 +16,18 @@
   <section class="flex flex-col gap-4" aria-labelledby="sg-colors">
     <h2 id="sg-colors" class="font-display text-[22px] font-bold tracking-[-0.02em]">Couleurs</h2>
     @for (palette of [brandColors, stateColors]; track $index) {
-    <div class="grid grid-cols-8 gap-4">
-      @for (swatch of palette; track swatch.name) {
-      <div class="flex flex-col gap-2">
-        <span class="h-[72px] rounded-tile border border-line" [class]="swatch.className"></span>
-        <span class="text-[13px] font-semibold">{{ swatch.name }}</span>
-        <span class="text-xs text-faint">{{ swatch.hex }}</span>
+      <div class="grid grid-cols-8 gap-4">
+        @for (swatch of palette; track swatch.name) {
+          <div class="flex flex-col gap-2">
+            <span
+              class="h-[72px] rounded-tile border border-line"
+              [class]="swatch.className"
+            ></span>
+            <span class="text-[13px] font-semibold">{{ swatch.name }}</span>
+            <span class="text-xs text-faint">{{ swatch.hex }}</span>
+          </div>
+        }
       </div>
-      }
-    </div>
     }
   </section>
 
@@ -36,10 +39,10 @@
       </h2>
       <div class="flex flex-col gap-3.5">
         @for (row of typeScale; track row.label) {
-        <div class="flex items-baseline gap-5 border-b border-line-soft pb-3">
-          <span class="w-[150px] shrink-0 text-xs text-faint">{{ row.label }}</span>
-          <span [class]="row.className">{{ row.text }}</span>
-        </div>
+          <div class="flex items-baseline gap-5 border-b border-line-soft pb-3">
+            <span class="w-[150px] shrink-0 text-xs text-faint">{{ row.label }}</span>
+            <span [class]="row.className">{{ row.text }}</span>
+          </div>
         }
       </div>
     </section>
@@ -74,7 +77,7 @@
         </h2>
         <div class="flex flex-wrap gap-2">
           @for (status of statuses; track status) {
-          <vt-status-badge [status]="status" />
+            <vt-status-badge [status]="status" />
           }
           <vt-badge tone="red">Urgent</vt-badge>
           <vt-badge tone="green">↑ 27 %</vt-badge>
@@ -124,7 +127,7 @@
       </h2>
       <div class="flex flex-wrap gap-[18px] text-ink-2">
         @for (icon of icons; track icon) {
-        <ng-icon [name]="icon" size="24" aria-hidden="true" />
+          <ng-icon [name]="icon" size="24" aria-hidden="true" />
         }
       </div>
     </section>
@@ -152,8 +155,8 @@
         sourceLabel="Formulaire devis"
         avatarColor="bg-status-quote"
         urgent
-        (view)="lastAction.set('Voir Sophie Lambert')"
-        (call)="lastAction.set('Appeler Sophie Lambert')"
+        phone="06 39 98 00 01"
+        viewLink="/styleguide"
       />
       <vt-card class="w-60 gap-0.5 p-2.5">
         <vt-nav-list [items]="plateNav" label="Exemple de navigation" />
@@ -248,7 +251,7 @@
           <vt-avatar name="Karim Benali" size="sm" />
           <vt-avatar name="Julien Martin" size="md" />
           <vt-avatar name="Sophie Lambert" size="lg" />
-          <vt-avatar name="Agence Riviera" size="xl" [decorative]="false" />
+          <vt-avatar name="Agence Riviera" size="2xl" [decorative]="false" />
         </div>
         <div class="flex items-center gap-2.5">
           <vt-icon-tile icon="lucideTriangleAlert" tone="amber" />
@@ -342,9 +345,9 @@
           <vt-status-badge [status]="lead.status" />
         </ng-template>
         <ng-template vtCell="amount" [vtCellRows]="leads" let-lead>
-          <span class="font-semibold" [class.text-faint]="lead.amount === '-'"
-            >{{ lead.amount }}</span
-          >
+          <span class="font-semibold" [class.text-faint]="lead.amount === '-'">{{
+            lead.amount
+          }}</span>
         </ng-template>
         <div tableFooter class="flex items-center gap-2 px-4 py-3">
           <span class="flex-1 text-xs text-muted">1 à 3 sur 42 prospects</span>
@@ -399,7 +402,7 @@
 <vt-drawer title="Fiche prospect" [(open)]="drawerOpen">
   <ng-template vtDrawerContent>
     <div class="flex items-center gap-3.5">
-      <vt-avatar name="Camille Moreau" size="xl" color="bg-avatar-amber" />
+      <vt-avatar name="Camille Moreau" size="2xl" color="bg-avatar-amber" />
       <div class="flex flex-col gap-2">
         <h3 class="font-display text-[22px] font-bold tracking-[-0.02em]">Camille Moreau</h3>
         <div class="flex gap-1.5">
