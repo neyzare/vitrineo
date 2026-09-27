@@ -1,0 +1,173 @@
+<!-- En-tête mobile : nom du site, salutation, avatar (maquette MobileAccueil). -->
+<div class="flex items-center gap-3 lg:hidden">
+  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <span class="truncate text-[13px] text-muted">{{ site.site()?.name }}</span>
+    <h1 class="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
+      Bonjour {{ firstName() }}
+    </h1>
+  </div>
+  <vt-avatar [name]="userName() || 'Vitrio'" size="xl" color="bg-ink-2" />
+</div>
+
+<!-- En-tête bureau : période et export (maquette AppAccueil). -->
+<div class="hidden lg:block">
+  <vt-page-header
+    [title]="'Bonjour ' + firstName()"
+    [subtitle]="'Voici ce que votre site vous a apporté ' + text().current + '.'"
+  >
+    <vt-segmented-control aria-label="Période" [options]="periods" [(value)]="period" />
+    <button vtButton variant="secondary" size="sm" aria-disabled="true" title="Bientôt disponible">
+      <ng-icon name="lucideDownload" size="16" aria-hidden="true" />Exporter le rapport
+    </button>
+  </vt-page-header>
+</div>
+
+@if (dashboard.error() && !data()) {
+  <vt-card>
+    <vt-empty-state
+      icon="lucideTriangleAlert"
+      title="Impossible de charger vos statistiques"
+      description="Vérifiez votre connexion, puis réessayez."
+    >
+      <button vtButton variant="secondary" size="sm" (click)="dashboard.reload()">Réessayer</button>
+    </vt-empty-state>
+  </vt-card>
+} @else if (!data()) {
+  <!-- Premier chargement : squelettes aux dimensions des blocs. -->
+  <div class="flex flex-col gap-4 lg:gap-[22px]" aria-busy="true">
+    <span class="sr-only" role="status">Chargement de vos statistiques…</span>
+    <vt-skeleton class="h-16 rounded-tile" />
+    <div class="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <vt-skeleton class="h-28 rounded-card lg:h-[132px]" />
+      }
+    </div>
+    <div class="flex flex-col gap-4 lg:flex-row">
+      <vt-skeleton class="h-72 flex-1 rounded-card" />
+      <vt-skeleton class="h-72 rounded-card lg:w-[400px]" />
+    </div>
+  </div>
+} @else if (isEmpty()) {
+  <!-- Site tout juste en ligne : rien à montrer encore. -->
+  <vt-card>
+    <vt-empty-state
+      icon="lucideChartLine"
+      title="Vos premières statistiques arrivent"
+      description="Dès que votre site recevra des visites, vous verrez ici vos visites, vos appels et vos demandes."
+    >
+      @if (site.site()?.primaryDomain; as domain) {
+        <a
+          vtButton
+          variant="secondary"
+          size="sm"
+          [href]="'https://' + domain"
+          target="_blank"
+          rel="noopener"
+        >
+          <ng-icon name="lucideExternalLink" size="16" aria-hidden="true" />Voir mon site
+        </a>
+      }
+    </vt-empty-state>
+  </vt-card>
+} @else {
+  <!-- Les données restent affichées pendant le chargement d'une autre période. -->
+  <div class="flex flex-col gap-4 lg:gap-[22px]" [attr.aria-busy]="reloading() || null">
+    @if (alert(); as alert) {
+      <!-- Bureau -->
+      <div
+        class="hidden items-center gap-3.5 rounded-tile border border-accent-border bg-accent-soft px-[18px] py-3.5 lg:flex"
+      >
+        <vt-icon-tile icon="lucideBell" tone="amber" />
+        <div class="flex flex-1 flex-col gap-[3px]">
+          <span class="text-sm font-semibold text-ink">{{ alert.title }}</span>
+          <span class="text-[13px] text-ink-2">
+            {{ alert.oldest }} Plus vous rappelez vite, plus vous avez de chances de signer.
+          </span>
+        </div>
+        <a vtButton variant="dark" size="sm" routerLink="/prospects">Les traiter</a>
+      </div>
+      <!-- Mobile -->
+      <a
+        routerLink="/prospects"
+        class="flex items-center gap-3 rounded-card border border-accent-border bg-accent-soft px-3.5 py-3 text-ink lg:hidden"
+      >
+        <vt-icon-tile icon="lucideBell" tone="amber" size="sm" />
+        <span class="flex flex-1 flex-col gap-0.5">
+          <span class="text-sm font-semibold">{{ alert.mobileTitle }}</span>
+          <span class="text-xs text-ink-2">{{ alert.oldest }}</span>
+        </span>
+        <ng-icon name="lucideChevronRight" size="18" class="text-muted" aria-hidden="true" />
+      </a>
+    }
+
+    <!-- Chiffres clés : mobile (compacts) -->
+    <div class="flex items-center justify-between lg:hidden">
+      <h2 class="text-[15px] font-semibold text-ink first-letter:uppercase">
+        {{ text().current }}
+      </h2>
+      <vt-segmented-control aria-label="Période" [options]="mobilePeriods()" [(value)]="period" />
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 lg:hidden">
+      @for (kpi of mobileKpis(); track kpi.label) {
+        <vt-kpi-card
+          compact
+          [label]="kpi.shortLabel"
+          [value]="kpi.value"
+          [delta]="kpi.delta"
+          [trend]="kpi.trend"
+          [positive]="kpi.positive"
+        />
+      }
+    </div>
+
+    <!-- Chiffres clés : bureau -->
+    <div class="hidden grid-cols-2 gap-4 lg:grid xl:grid-cols-4">
+      @for (kpi of kpis(); track kpi.label) {
+        <vt-kpi-card
+          [label]="kpi.label"
+          [value]="kpi.value"
+          [delta]="kpi.delta"
+          [trend]="kpi.trend"
+          [positive]="kpi.positive"
+          [caption]="kpi.caption"
+          [bars]="kpi.bars"
+          [tone]="kpi.tone"
+        />
+      }
+    </div>
+
+    <!-- À traiter : mobile -->
+    <div class="flex items-center justify-between lg:hidden">
+      <h2 class="text-[15px] font-semibold text-ink">À traiter</h2>
+      <a routerLink="/prospects" class="py-2 text-[13px] font-semibold text-primary">Tout voir</a>
+    </div>
+    <vt-pending-list-mobile class="lg:hidden" [leads]="data()!.pending.items" />
+
+    <!-- Graphique et demandes à traiter -->
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-stretch">
+      <vt-card class="min-w-0 flex-1">
+        <vt-visits-chart
+          [points]="data()!.daily"
+          [periodLabel]="text().current.replace('ces ', 'les ')"
+        />
+      </vt-card>
+      <vt-pending-card
+        class="hidden lg:block xl:w-[400px] xl:shrink-0"
+        [leads]="data()!.pending.items"
+        [total]="data()!.pending.total"
+      />
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <vt-sources-card [sources]="data()!.sources" />
+      <vt-searches-card [searches]="data()!.searches" />
+      <vt-funnel-card class="lg:col-span-2 xl:col-span-1" [funnel]="data()!.funnel" />
+    </div>
+
+    @if (data()!.advice; as advice) {
+      @if (!adviceDismissed()) {
+        <vt-advice-banner [advice]="advice" (later)="adviceDismissed.set(true)" />
+      }
+    }
+  </div>
+}
