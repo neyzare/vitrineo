@@ -1,7 +1,15 @@
 import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 
+/** Hébergeur des sites, obligatoire dans les mentions légales (LCEN, art. 6). */
+export interface HostingProvider {
+  name: string;
+  address: string;
+  phone: string;
+}
+
 export interface SitesEnv {
   production: boolean;
+  hosting: HostingProvider;
   /** API interne (`…/api`), jamais exposée publiquement en production. */
   internalApiUrl: string;
   internalApiToken: string;
@@ -26,7 +34,23 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
   if (internalApiToken.length < 32) {
     errors.push('INTERNAL_API_TOKEN est obligatoire (32 caractères au moins).');
   }
+  const placeholder = 'À renseigner (HOSTING_PROVIDER_*)';
+  const hosting: HostingProvider = {
+    name: env['HOSTING_PROVIDER_NAME'] || (production ? '' : placeholder),
+    address: env['HOSTING_PROVIDER_ADDRESS'] || (production ? '' : placeholder),
+    phone: env['HOSTING_PROVIDER_PHONE'] || (production ? '' : placeholder),
+  };
+  if (!hosting.name || !hosting.address || !hosting.phone) {
+    errors.push(
+      'HOSTING_PROVIDER_NAME, HOSTING_PROVIDER_ADDRESS et HOSTING_PROVIDER_PHONE sont obligatoires (mentions légales).',
+    );
+  }
   if (errors.length) throw new Error(`Configuration invalide :\n${errors.join('\n')}`);
 
-  return { production, internalApiUrl: internalApiUrl.replace(/\/$/, ''), internalApiToken };
+  return {
+    production,
+    hosting,
+    internalApiUrl: internalApiUrl.replace(/\/$/, ''),
+    internalApiToken,
+  };
 }

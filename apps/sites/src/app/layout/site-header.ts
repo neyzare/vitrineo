@@ -88,7 +88,7 @@ export class SiteHeader {
 /** Une section sans contenu n'est pas affichée (galerie vide, avis pas encore synchronisés). */
 export function hasContent(section: Section): boolean {
   if (section.type === 'gallery') return section.items.length > 0;
-  if (section.type === 'reviews') return section.count > 0 || section.items.length > 0;
+  if (section.type === 'reviews') return !!section.googleSummary || section.items.length > 0;
   if (section.type === 'area') return section.cities.length > 0 || !!section.text;
   return true;
 }

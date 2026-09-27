@@ -10,3 +10,12 @@ export type RenderedSite = SiteRenderResponse<SiteContent>;
  * jamais d'état global partagé entre deux requêtes, donc entre deux sites.
  */
 export const SITE = new InjectionToken<RenderedSite>('SITE');
+
+/** Hébergeur des sites (mentions légales), issu de la configuration du serveur. */
+export interface HostingProvider {
+  name: string;
+  address: string;
+  phone: string;
+}
+
+export const HOSTING = new InjectionToken<HostingProvider>('HOSTING');

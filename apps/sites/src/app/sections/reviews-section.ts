@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { SectionOf } from '@vitrio/site-schema';
 import { formatRating } from '../core/format';
 
-/** Avis : note moyenne et derniers avis (maquette AppMonSite, bandeau clair). */
+/**
+ * Avis (maquette AppMonSite, bandeau clair) : note Google si elle est synchronisée, puis les
+ * témoignages. Jamais de « avis vérifiés » : aucune procédure de vérification n'existe ici.
+ */
 @Component({
   selector: 'vs-reviews-section',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -16,14 +19,12 @@ import { formatRating } from '../core/format';
         {{ section().title }}
       </h2>
       <div class="flex flex-col gap-4 md:flex-row md:items-stretch">
-        @if (section().count > 0) {
+        @if (section().googleSummary; as summary) {
           <div class="flex items-center gap-4 md:w-64 md:shrink-0">
             <span class="font-display text-5xl font-extrabold text-ink">{{ rating() }}</span>
             <span class="flex flex-col gap-0.5">
-              <span class="text-[15px] font-semibold text-ink"
-                >Note moyenne sur {{ section().sourceLabel }}</span
-              >
-              <span class="text-sm text-muted">{{ section().count }} avis vérifiés</span>
+              <span class="text-[15px] font-semibold text-ink">Note moyenne sur Google</span>
+              <span class="text-sm text-muted">{{ summary.count }} avis sur Google</span>
             </span>
           </div>
         }
@@ -41,5 +42,7 @@ import { formatRating } from '../core/format';
 })
 export class ReviewsSection {
   readonly section = input.required<SectionOf<'reviews'>>();
-  protected readonly rating = computed(() => formatRating(this.section().rating));
+  protected readonly rating = computed(() =>
+    formatRating(this.section().googleSummary?.rating ?? 0),
+  );
 }

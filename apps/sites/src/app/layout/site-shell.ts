@@ -1,13 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { HEX_COLOR } from '@vitrio/shared-types';
+import { siteColor } from '@vitrio/shared-types';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
-
-/** Couleur de repli si la couleur reçue n'est pas un `#RRGGBB` (jamais injectée telle quelle). */
-const FALLBACK_COLOR = '#0b3b33';
 
 /** Gabarit commun aux pages d'un site : couleur principale, en-tête, contenu, pied de page. */
 @Component({
@@ -30,9 +27,8 @@ const FALLBACK_COLOR = '#0b3b33';
 })
 export class SiteShell {
   private readonly site = inject(SITE);
-  protected readonly color = HEX_COLOR.test(this.site.primaryColor)
-    ? this.site.primaryColor
-    : FALLBACK_COLOR;
+  /** Couleur sous le texte blanc : validée et assez contrastée, sinon celle par défaut. */
+  protected readonly color = siteColor(this.site.primaryColor);
 
   constructor() {
     inject(Seo).addStructuredData();

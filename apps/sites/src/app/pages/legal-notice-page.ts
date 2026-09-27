@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Seo } from '../core/seo';
-import { SITE } from '../core/site';
+import { HOSTING, SITE } from '../core/site';
 import { LegalPage } from './legal-page';
-import { PLATFORM_LEGAL } from './platform-legal';
 
 /**
  * Mentions légales (LCEN, art. 6), générées depuis les informations de l'entreprise : éditeur,
- * immatriculation, directeur de la publication, hébergeur, assurance professionnelle.
+ * immatriculation, directeur de la publication, assurance professionnelle, médiateur de la
+ * consommation (C. conso. L616-1) et hébergeur (configuration du serveur).
  */
 @Component({
   selector: 'vs-legal-notice-page',
@@ -55,10 +55,19 @@ import { PLATFORM_LEGAL } from './platform-legal';
           </p>
         </section>
       }
+      @if (legal.mediator; as mediator) {
+        <section>
+          <h2>Médiation de la consommation</h2>
+          <p>
+            En cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation :
+            {{ mediator.name }}, {{ mediator.url }}.
+          </p>
+        </section>
+      }
       <section>
         <h2>Hébergement</h2>
-        <p>{{ platform.host }}</p>
-        <p>Site conçu et maintenu avec {{ platform.name }}.</p>
+        <p>{{ hosting.name }}<br />{{ hosting.address }}<br />Téléphone : {{ hosting.phone }}</p>
+        <p>Site conçu et maintenu avec Vitrio.</p>
       </section>
       <section>
         <h2>Propriété intellectuelle</h2>
@@ -75,7 +84,7 @@ export class LegalNoticePage {
   private readonly site = inject(SITE);
   protected readonly business = this.site.content.business;
   protected readonly legal = this.business.legal;
-  protected readonly platform = PLATFORM_LEGAL;
+  protected readonly hosting = inject(HOSTING);
 
   constructor() {
     inject(Seo).apply({

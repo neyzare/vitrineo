@@ -98,9 +98,10 @@ export class HeroSection {
   protected readonly contactAnchor = contactHref(this.site.content, this.tel);
 }
 
+/** Note Google, seulement si elle vient de la synchronisation (jamais saisie à la main). */
 function ratingLabel(reviews: SectionOf<'reviews'> | undefined): string | null {
-  if (!reviews || reviews.count === 0) return null;
-  return `${formatRating(reviews.rating)} sur ${reviews.sourceLabel} (${reviews.count} avis)`;
+  const summary = reviews?.googleSummary;
+  return summary ? `${formatRating(summary.rating)} sur Google (${summary.count} avis)` : null;
 }
 
 function contactHref(content: SiteContent, tel: string): string {

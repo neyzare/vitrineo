@@ -1,4 +1,4 @@
-import { INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
+import { INTERNAL_TOKEN_HEADER, normalizeHostname } from '@vitrio/shared-types';
 import type { RenderedSite } from '../app/core/site';
 import type { SitesEnv } from './env';
 
@@ -22,8 +22,10 @@ export async function lookupSite(
   env: SitesEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<SiteLookup> {
-  if (!host) return { kind: 'unknown' };
-  const url = `${env.internalApiUrl}/internal/sites/by-host?host=${encodeURIComponent(host)}`;
+  // Host invalide : 404 sans appeler l'API (ni erreur 400 transformée en 503 journalisée).
+  const hostname = normalizeHostname(host);
+  if (!hostname) return { kind: 'unknown' };
+  const url = `${env.internalApiUrl}/internal/sites/by-host?host=${encodeURIComponent(hostname)}`;
   try {
     const response = await fetcher(url, {
       headers: { [INTERNAL_TOKEN_HEADER]: env.internalApiToken, accept: 'application/json' },

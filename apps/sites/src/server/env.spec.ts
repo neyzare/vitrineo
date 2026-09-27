@@ -3,7 +3,7 @@ import { readSitesEnv } from './env';
 
 describe('readSitesEnv', () => {
   it('fournit des valeurs locales hors production', () => {
-    expect(readSitesEnv({})).toEqual({
+    expect(readSitesEnv({})).toMatchObject({
       production: false,
       internalApiUrl: 'http://localhost:3000/api',
       internalApiToken: DEV_INTERNAL_API_TOKEN,
@@ -19,11 +19,18 @@ describe('readSitesEnv', () => {
         INTERNAL_API_TOKEN: 'court',
       }),
     ).toThrow(/INTERNAL_API_TOKEN/);
+    const production = {
+      NODE_ENV: 'production',
+      INTERNAL_API_URL: 'http://api:3000/api/',
+      INTERNAL_API_TOKEN: 'x'.repeat(32),
+    };
+    expect(() => readSitesEnv(production)).toThrow(/HOSTING_PROVIDER_NAME/);
     expect(
       readSitesEnv({
-        NODE_ENV: 'production',
-        INTERNAL_API_URL: 'http://api:3000/api/',
-        INTERNAL_API_TOKEN: 'x'.repeat(32),
+        ...production,
+        HOSTING_PROVIDER_NAME: 'OVH SAS',
+        HOSTING_PROVIDER_ADDRESS: '2 rue Kellermann, 59100 Roubaix',
+        HOSTING_PROVIDER_PHONE: '09 72 10 10 07',
       }).internalApiUrl,
     ).toBe('http://api:3000/api');
   });

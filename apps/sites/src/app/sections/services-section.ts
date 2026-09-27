@@ -32,7 +32,7 @@ import { SERVICE_ICONS } from '../core/icons';
               />
             } @else {
               <span
-                class="flex h-28 items-center justify-center bg-[#d9ded6] text-ink-2"
+                class="flex h-28 items-center justify-center bg-line text-ink-2"
                 aria-hidden="true"
               >
                 <ng-icon [name]="icon($index)" size="32" />

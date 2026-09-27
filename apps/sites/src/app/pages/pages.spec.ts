@@ -5,15 +5,29 @@ import { provideIcons } from '@ng-icons/core';
 import { TestBed } from '@angular/core/testing';
 import { siteFixture } from '../../testing/site-fixture';
 import { SITE_ICONS } from '../core/icons';
-import { type RenderedSite, SITE } from '../core/site';
+import { HOSTING, type RenderedSite, SITE } from '../core/site';
 import { SiteShell } from '../layout/site-shell';
 import { HomePage } from './home-page';
 import { LegalNoticePage } from './legal-notice-page';
+import { NotFoundPage } from './not-found-page';
+import { PrivacyPage } from './privacy-page';
 
 function render<T>(component: Type<T>, site: RenderedSite): HTMLElement {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideIcons(SITE_ICONS), { provide: SITE, useValue: site }],
+    providers: [
+      provideRouter([]),
+      provideIcons(SITE_ICONS),
+      { provide: SITE, useValue: site },
+      {
+        provide: HOSTING,
+        useValue: {
+          name: 'OVH SAS',
+          address: '2 rue Kellermann, Roubaix',
+          phone: '09 72 10 10 07',
+        },
+      },
+    ],
   });
   const fixture = TestBed.createComponent(component);
   fixture.detectChanges();
@@ -23,7 +37,8 @@ function render<T>(component: Type<T>, site: RenderedSite): HTMLElement {
 describe('Pages d’un site', () => {
   it('rend les sections activées et non vides, dans l’ordre', () => {
     const page = render(HomePage, siteFixture());
-    expect(page.querySelector('h1')?.textContent).toContain('Votre plombier de confiance');
+    // Aucune promesse par défaut (7j/7, RGE…) : le titre reste neutre.
+    expect(page.querySelector('h1')?.textContent).toContain('Votre plombier à Orléans');
     const ids = [...page.children].map((element) => element.id);
     // Urgences désactivées, réalisations et avis vides : absents.
     expect(ids).toEqual(['accueil', 'services', 'zone', 'contact']);
@@ -46,6 +61,23 @@ describe('Pages d’un site', () => {
     expect(text).toContain('SIRET : 81234567800019');
     expect(text).toContain('Directeur de la publication : Julien Martin');
     expect(text).toContain('MAAF Pro, contrat n° DEC-1');
+    expect(text).toContain('OVH SAS');
+    expect(text).toContain('Téléphone : 09 72 10 10 07');
+  });
+
+  it('présente la conservation, les destinataires et tous les droits RGPD', () => {
+    const text = (render(PrivacyPage, siteFixture()).textContent ?? '').replace(/\s+/g, ' ');
+    expect(text).toContain('conservées 3 ans');
+    expect(text).toContain('sous-traitant');
+    expect(text).toContain('limitation ou la portabilité');
+    expect(text).toContain('écrivant à contact@example.fr. Vous pouvez');
+  });
+
+  it('marque une page inconnue en 404, non indexée', () => {
+    render(NotFoundPage, siteFixture());
+    const document = TestBed.inject(DOCUMENT);
+    expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
+    expect(document.querySelector('link[rel="canonical"]')).toBeNull();
   });
 
   it('rend deux sites sans rien partager entre eux', () => {
@@ -53,6 +85,11 @@ describe('Pages d’un site', () => {
     const b = render(HomePage, siteFixture('Dupont Chauffage', 'b.fr')).textContent ?? '';
     expect(a).not.toContain('Dupont Chauffage');
     expect(b).not.toContain('Plomberie Martin');
+  });
+
+  it('refuse une couleur trop claire pour du texte blanc', () => {
+    const shell = render(SiteShell, { ...siteFixture(), primaryColor: '#FDE68A' });
+    expect(shell.style.getPropertyValue('--site-primary')).toBe('#0b3b33');
   });
 
   it('refuse une couleur principale qui n’est pas un #RRGGBB', () => {

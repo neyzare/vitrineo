@@ -113,7 +113,7 @@ app.get('/sitemap.xml', (_req, res) => {
 // un état global du serveur.
 app.use((req, res, next) => {
   angularApp
-    .handle(req, { site: res.locals['site'] as RenderedSite })
+    .handle(req, { site: res.locals['site'] as RenderedSite, hosting: env.hosting })
     .then(async (response) => {
       if (!response) {
         next();

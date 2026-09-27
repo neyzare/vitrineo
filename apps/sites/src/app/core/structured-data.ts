@@ -37,12 +37,13 @@ export function localBusinessJsonLd(site: RenderedSite): Record<string, unknown>
           })),
         }
       : {}),
-    ...(reviews && reviews.count > 0
+    // Note exposée seulement si elle vient de Google (synchronisée), jamais auto-déclarée.
+    ...(reviews?.googleSummary
       ? {
           aggregateRating: {
             '@type': 'AggregateRating',
-            ratingValue: reviews.rating,
-            reviewCount: reviews.count,
+            ratingValue: reviews.googleSummary.rating,
+            reviewCount: reviews.googleSummary.count,
           },
         }
       : {}),

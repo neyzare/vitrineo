@@ -37,6 +37,14 @@ import { LegalPage } from './legal-page';
         </p>
       </section>
       <section>
+        <h2>Destinataires</h2>
+        <p>
+          Vos informations sont réservées à {{ legal.legalName }}. Elles sont hébergées par Vitrio,
+          qui fournit ce site et agit comme sous-traitant, ainsi que par ses prestataires d’envoi
+          d’e-mails et de SMS pour vous répondre. Elles ne sont jamais vendues ni cédées.
+        </p>
+      </section>
+      <section>
         <h2>Durée de conservation</h2>
         <p>
           Vos demandes sont conservées {{ retention }} après notre dernier échange, puis supprimées.
@@ -53,9 +61,9 @@ import { LegalPage } from './legal-page';
       <section>
         <h2>Vos droits</h2>
         <p>
-          Vous pouvez accéder à vos données, les faire rectifier ou supprimer, et vous opposer à
-          leur traitement en nous écrivant {{ contactTarget }}. Vous pouvez aussi adresser une
-          réclamation à la CNIL (cnil.fr).
+          Vous pouvez accéder à vos données, les faire rectifier ou supprimer, en demander la
+          limitation ou la portabilité, et vous opposer à leur traitement en nous écrivant
+          {{ contactTarget }}. Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
         </p>
       </section>
     </vs-legal-page>

@@ -1,7 +1,12 @@
 import { siteFixture } from '../testing/site-fixture';
 import { lookupSite } from './site-api';
 
-const env = { production: false, internalApiUrl: 'http://api/api', internalApiToken: 'jeton' };
+const env = {
+  production: false,
+  hosting: { name: 'h', address: 'a', phone: 'p' },
+  internalApiUrl: 'http://api/api',
+  internalApiToken: 'jeton',
+};
 
 function fetcher(response: Response | Error) {
   return vi.fn(async () => {
@@ -11,7 +16,7 @@ function fetcher(response: Response | Error) {
 }
 
 describe('lookupSite', () => {
-  it('interroge l’API interne avec le jeton et l’hôte encodé', async () => {
+  it('interroge l’API interne avec le jeton et l’hôte normalisé', async () => {
     const site = siteFixture();
     const fetch = fetcher(new Response(JSON.stringify(site), { status: 200 }));
     expect(await lookupSite('plomberie-martin.localhost:4300', env, fetch as never)).toEqual({
@@ -19,9 +24,7 @@ describe('lookupSite', () => {
       site,
     });
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe(
-      'http://api/api/internal/sites/by-host?host=plomberie-martin.localhost%3A4300',
-    );
+    expect(url).toBe('http://api/api/internal/sites/by-host?host=plomberie-martin.localhost');
     expect((init.headers as Record<string, string>)['x-internal-token']).toBe('jeton');
   });
 
@@ -38,5 +41,11 @@ describe('lookupSite', () => {
       'unavailable',
     );
     expect(await lookupSite(undefined, env)).toEqual({ kind: 'unknown' });
+    // Host invalide ou démesuré : 404 sans appeler l'API.
+    const fetch = fetcher(new Response('', { status: 200 }));
+    expect(await lookupSite(`${'a'.repeat(300)}.fr`, env, fetch as never)).toEqual({
+      kind: 'unknown',
+    });
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
