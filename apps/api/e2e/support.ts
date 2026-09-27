@@ -17,20 +17,30 @@ export interface E2eApp {
 
 /**
  * Démarre l'API complète avec la même configuration HTTP que `main.ts`. `env` s'applique
- * avant le chargement du module (la configuration est lue à l'import).
+ * avant le chargement du module (la configuration est lue à l'import), puis l'environnement
+ * est rétabli : les fichiers de test peuvent partager un même processus, et une surcharge
+ * (limite de débit abaissée) ne doit pas fuir vers les suivants.
  */
 export async function createE2eApp(env: Record<string, string> = {}): Promise<E2eApp> {
+  const previous = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, env);
-  const { AppModule } = await import('../src/app/app.module');
-  const { configureApp } = await import('../src/app/configure-app');
+  try {
+    const { AppModule } = await import('../src/app/app.module');
+    const { configureApp } = await import('../src/app/configure-app');
 
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule, DiscoveryModule],
-  }).compile();
-  const app = moduleRef.createNestApplication();
-  configureApp(app);
-  await app.init();
-  return { app, prisma: app.get(PrismaService), http: () => request(app.getHttpServer()) };
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule, DiscoveryModule],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+    return { app, prisma: app.get(PrismaService), http: () => request(app.getHttpServer()) };
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 }
 
 let counter = 0;
