@@ -23,7 +23,7 @@ interface Bucket {
   imports: [NgxEchartsDirective, SegmentedControl],
   providers: [
     provideEchartsCore({
-      echarts: () => import('./echarts-setup').then((module) => module.default),
+      echarts: () => import('../core/echarts-setup').then((module) => module.default),
     }),
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

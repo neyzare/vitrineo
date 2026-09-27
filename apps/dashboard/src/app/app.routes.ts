@@ -59,6 +59,12 @@ export const appRoutes: Route[] = [
         ],
       },
       {
+        path: 'visibilite',
+        canActivate: [hasSiteGuard],
+        title: 'Visibilité - Vitrio',
+        loadComponent: () => import('./visibility/visibility').then((m) => m.Visibility),
+      },
+      {
         path: 'bienvenue',
         title: 'Bienvenue - Vitrio',
         loadComponent: () => import('./shell/no-site').then((m) => m.NoSite),

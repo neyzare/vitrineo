@@ -42,7 +42,8 @@ const BAR_TONES: Readonly<Record<KpiTone, { past: string; last: string }>> = {
         <vt-badge [tone]="positive() ? 'green' : 'red'">{{ arrow() }} {{ delta() }}</vt-badge>
       }
     } @else {
-      <div class="flex items-center justify-between gap-2">
+      <!-- Hauteur d'un badge : les valeurs restent alignées avec ou sans variation. -->
+      <div class="flex min-h-[22px] items-center justify-between gap-2">
         <span class="text-[13px] font-medium text-muted">{{ label() }}</span>
         @if (delta()) {
           <vt-badge [tone]="positive() ? 'green' : 'red'">{{ arrow() }} {{ delta() }}</vt-badge>

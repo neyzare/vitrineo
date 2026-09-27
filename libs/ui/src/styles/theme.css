@@ -8,6 +8,7 @@
   --color-primary: #0e7c66;
   --color-primary-dark: #0a5c4c;
   --color-primary-soft: #e2f3ee;
+  --color-primary-border: #a7dccd;
   --color-accent: #f59e0b;
   --color-accent-hover: #d97706;
   --color-accent-soft: #fef3c7;
@@ -37,6 +38,9 @@
   /* #CBD5E1 dans les maquettes, foncé pour que la piste reste visible (contraste 3:1). */
   --color-toggle-off: #8a94a3;
   --color-kpi-bar: #cdebe2;
+  /* Audience (écran Visibilité) : jours de semaine, week-ends en clair. */
+  --color-chart-violet: #8b5cf6;
+  --color-chart-violet-soft: #ddd6fe;
 
   /* États */
   --color-error: #dc2626;

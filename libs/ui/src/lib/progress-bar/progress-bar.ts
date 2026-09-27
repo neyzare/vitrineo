@@ -68,7 +68,7 @@ export interface StackedBarSegment {
         ></i>
       }
     </span>
-    <ul class="flex flex-col gap-2">
+    <ul class="flex flex-col gap-3.5">
       @for (segment of segments(); track segment.label) {
         <li class="flex items-center gap-2">
           <span
