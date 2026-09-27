@@ -29,8 +29,8 @@ const STATUS_DOT: Readonly<Record<LeadStatus, string>> = {
     >
       <span class="flex w-full items-center gap-2">
         <vt-avatar [name]="name()" size="xs" [color]="avatarColor()" />
-        <span class="flex-1 truncate text-[13px] font-semibold">{{ name() }}</span>
-        <span class="text-[11px] text-faint">{{ dateLabel() }}</span>
+        <span class="line-clamp-2 flex-1 text-[13px] font-semibold">{{ name() }}</span>
+        <span class="shrink-0 self-start pt-px text-[11px] text-faint">{{ dateLabel() }}</span>
       </span>
       <span class="text-[13px] leading-snug text-ink-2">{{ subject() }}</span>
       @if (sourceLabel() || amountLabel() || tag()) {
