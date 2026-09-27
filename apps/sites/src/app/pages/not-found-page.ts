@@ -10,7 +10,7 @@ import { SITE } from '../core/site';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'mx-auto flex max-w-xl flex-col items-center gap-4 px-5 py-20 text-center' },
   template: `
-    <h1 class="font-display text-3xl font-bold text-ink">Page introuvable</h1>
+    <h1 class="font-display text-3xl font-bold tracking-[-0.02em] text-ink">Page introuvable</h1>
     <p class="text-[17px] text-muted">Cette page n’existe pas ou a été déplacée.</p>
     <a
       routerLink="/"

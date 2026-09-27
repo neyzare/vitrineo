@@ -28,25 +28,67 @@ import { ServicesSection } from '../sections/services-section';
     @for (section of sections; track section.id) {
       @switch (section.type) {
         @case ('hero') {
-          <vs-hero-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-hero-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('services') {
-          <vs-services-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-services-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('emergency') {
-          <vs-emergency-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-emergency-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('gallery') {
-          <vs-gallery-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-gallery-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('reviews') {
-          <vs-reviews-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-reviews-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('area') {
-          <vs-area-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-area-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
         @case ('contact') {
-          <vs-contact-section class="scroll-mt-20" [id]="section.id" [section]="section" />
+          <vs-contact-section
+            class="scroll-mt-20"
+            role="region"
+            [id]="section.id"
+            [attr.aria-labelledby]="section.id + '-titre'"
+            [section]="section"
+          />
         }
       }
     }

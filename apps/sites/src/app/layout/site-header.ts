@@ -15,64 +15,63 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
 
 /**
  * En-tête (maquette AppMonSite) : nom, liens vers les sections, bouton d'appel toujours
- * visible. Sur mobile, le menu s'ouvre avec <details> : aucun JavaScript.
+ * visible (barre collante). Sur mobile, les liens des sections passent sur une ligne
+ * défilante sous la barre : aucun JavaScript.
  */
 @Component({
   selector: 'vs-site-header',
   imports: [RouterLink, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'sticky top-0 z-30 block border-b border-line bg-surface/95 backdrop-blur' },
+  host: { class: 'contents', role: 'banner' },
   template: `
-    <div class="mx-auto flex h-16 max-w-6xl items-center gap-5 px-5 sm:px-8 lg:h-[72px]">
-      <a
-        routerLink="/"
-        class="line-clamp-2 min-w-0 font-display text-base leading-tight font-bold text-ink sm:text-lg lg:text-xl"
+    <div class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
+      <div class="mx-auto flex h-16 max-w-6xl items-center gap-5 px-5 sm:px-8 lg:h-[72px]">
+        <a
+          routerLink="/"
+          class="line-clamp-2 flex min-h-11 min-w-0 items-center font-display text-base leading-tight font-bold text-ink sm:text-lg lg:text-xl"
+        >
+          {{ site.content.business.name }}
+        </a>
+        <span class="flex-1"></span>
+        <nav class="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
+          @for (link of links(); track link.id) {
+            <a
+              routerLink="/"
+              [fragment]="link.id"
+              class="py-2 text-sm font-medium text-ink-2 hover:text-ink"
+              >{{ link.label }}</a
+            >
+          }
+        </nav>
+        <a
+          [href]="tel"
+          class="inline-flex h-11 shrink-0 items-center gap-2 rounded-field bg-accent px-4 text-sm font-semibold text-ink hover:bg-accent-hover"
+        >
+          <ng-icon name="lucidePhone" size="16" aria-hidden="true" />
+          <span class="hidden sm:inline">{{ site.content.business.phone }}</span>
+          <span class="sm:hidden"
+            >Appeler<span class="sr-only"> le {{ site.content.business.phone }}</span></span
+          >
+        </a>
+      </div>
+    </div>
+    <!-- Mobile : liens des sections sur une ligne défilante, sous l'en-tête (aucun JavaScript,
+         rien ne reste ouvert par-dessus la page après un choix). -->
+    @if (links().length) {
+      <nav
+        class="flex [scrollbar-width:none] gap-2 overflow-x-auto border-b border-line bg-surface px-5 py-2 sm:px-8 lg:hidden"
+        aria-label="Navigation principale"
       >
-        {{ site.content.business.name }}
-      </a>
-      <span class="flex-1"></span>
-      <nav class="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
         @for (link of links(); track link.id) {
           <a
             routerLink="/"
             [fragment]="link.id"
-            class="text-sm font-medium text-ink-2 hover:text-ink"
+            class="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-medium text-ink-2"
             >{{ link.label }}</a
           >
         }
       </nav>
-      <a
-        [href]="tel"
-        class="inline-flex h-11 shrink-0 items-center gap-2 rounded-field bg-accent px-4 text-sm font-semibold text-ink hover:bg-accent-hover"
-      >
-        <ng-icon name="lucidePhone" size="16" aria-hidden="true" />
-        <span class="hidden sm:inline">{{ site.content.business.phone }}</span>
-        <span class="sm:hidden">Appeler</span>
-      </a>
-      @if (links().length) {
-        <details class="group relative lg:hidden">
-          <summary
-            class="flex size-11 cursor-pointer list-none items-center justify-center rounded-field border border-line text-ink [&::-webkit-details-marker]:hidden"
-            aria-label="Menu"
-          >
-            <ng-icon name="lucideMenu" size="20" aria-hidden="true" />
-          </summary>
-          <nav
-            class="absolute top-full right-0 mt-2 flex w-56 flex-col rounded-card border border-line bg-surface p-2 shadow-overlay"
-            aria-label="Navigation principale"
-          >
-            @for (link of links(); track link.id) {
-              <a
-                routerLink="/"
-                [fragment]="link.id"
-                class="rounded-control px-3 py-3 text-[15px] font-medium text-ink-2 hover:bg-background"
-                >{{ link.label }}</a
-              >
-            }
-          </nav>
-        </details>
-      }
-    </div>
+    }
   `,
 })
 export class SiteHeader {

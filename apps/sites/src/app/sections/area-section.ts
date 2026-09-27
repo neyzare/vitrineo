@@ -11,7 +11,10 @@ import type { SectionOf } from '@vitrio/site-schema';
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-14 sm:px-8 lg:py-20">
       <div class="flex flex-col gap-3">
-        <h2 class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+        <h2
+          [id]="section().id + '-titre'"
+          class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
+        >
           {{ section().title }}
         </h2>
         @if (section().text) {

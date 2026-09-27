@@ -18,7 +18,7 @@ const FALLBACK_COLOR = '#0b3b33';
   template: `
     <a
       href="#contenu"
-      class="sr-only z-50 rounded-field bg-ink px-4 py-3 text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+      class="sr-only z-50 rounded-field bg-ink text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-3"
       >Aller au contenu</a
     >
     <vs-site-header />

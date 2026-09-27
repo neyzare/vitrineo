@@ -12,11 +12,14 @@ import { SITE } from '../core/site';
   selector: 'vs-contact-section',
   imports: [NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-(--site-primary)' },
+  host: { class: 'on-dark block bg-(--site-primary)' },
   template: `
     <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:py-20">
       <div class="flex flex-col gap-4">
-        <h2 class="font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl">
+        <h2
+          [id]="section().id + '-titre'"
+          class="font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl"
+        >
           {{ section().title }}
         </h2>
         @if (section().text) {
@@ -39,9 +42,11 @@ import { SITE } from '../core/site';
               class="mt-0.5 shrink-0 text-muted"
               aria-hidden="true"
             />
-            <a [href]="'mailto:' + business.email" class="break-all text-ink hover:underline">{{
-              business.email
-            }}</a>
+            <a
+              [href]="'mailto:' + business.email"
+              class="-my-3 inline-flex min-h-11 items-center break-all text-ink hover:underline"
+              >{{ business.email }}</a
+            >
           </li>
         }
         <li class="flex items-start gap-3">

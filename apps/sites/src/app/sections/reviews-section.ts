@@ -9,7 +9,10 @@ import { formatRating } from '../core/format';
   host: { class: 'block bg-background' },
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-12 sm:px-8">
-      <h2 class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+      <h2
+        [id]="section().id + '-titre'"
+        class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
+      >
         {{ section().title }}
       </h2>
       <div class="flex flex-col gap-4 md:flex-row md:items-stretch">

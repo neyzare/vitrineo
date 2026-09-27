@@ -8,7 +8,10 @@ import type { SectionOf } from '@vitrio/site-schema';
   host: { class: 'block bg-surface' },
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-14 sm:px-8 lg:py-20">
-      <h2 class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+      <h2
+        [id]="section().id + '-titre'"
+        class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
+      >
         {{ section().title }}
       </h2>
       <ul class="grid grid-cols-2 gap-3 md:grid-cols-4">

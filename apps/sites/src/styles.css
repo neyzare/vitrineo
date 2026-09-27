@@ -8,6 +8,17 @@
 /* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal). */
 @source not '../../../libs/ui/src/lib';
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Focus clavier du design system ; anneau clair sur les fonds sombres (héros, contact, pied). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.on-dark :focus-visible {
+  outline-color: var(--color-mint);
 }

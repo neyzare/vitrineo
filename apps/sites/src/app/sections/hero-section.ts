@@ -9,7 +9,7 @@ import { SITE } from '../core/site';
   selector: 'vs-hero-section',
   imports: [NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-(--site-primary)' },
+  host: { class: 'on-dark block bg-(--site-primary)' },
   template: `
     <div
       class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-14 sm:px-8 md:flex-row md:items-center lg:py-20"
@@ -22,6 +22,7 @@ import { SITE } from '../core/site';
           >
         }
         <h1
+          [id]="section().id + '-titre'"
           class="font-display text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-white sm:text-5xl"
         >
           {{ section().title }}
@@ -50,7 +51,12 @@ import { SITE } from '../core/site';
           <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-mint">
             @if (rating) {
               <li class="flex items-center gap-1.5">
-                <ng-icon name="lucideStar" size="16" aria-hidden="true" />{{ rating }}
+                <ng-icon
+                  name="lucideStar"
+                  size="16"
+                  class="text-accent-border"
+                  aria-hidden="true"
+                />{{ rating }}
               </li>
             }
             @for (item of section().highlights; track item) {

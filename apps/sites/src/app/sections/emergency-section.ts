@@ -21,7 +21,9 @@ import { SITE } from '../core/site';
         <ng-icon name="lucideSiren" size="24" />
       </span>
       <div class="flex flex-1 flex-col gap-1">
-        <h2 class="font-display text-2xl font-bold text-ink">{{ section().title }}</h2>
+        <h2 [id]="section().id + '-titre'" class="font-display text-2xl font-bold text-ink">
+          {{ section().title }}
+        </h2>
         <p class="text-[15px] text-ink-2">{{ section().text }}</p>
       </div>
       <a

@@ -54,13 +54,8 @@ import { LegalPage } from './legal-page';
         <h2>Vos droits</h2>
         <p>
           Vous pouvez accéder à vos données, les faire rectifier ou supprimer, et vous opposer à
-          leur traitement en nous écrivant
-          @if (business.email) {
-            à {{ business.email }}
-          } @else {
-            à l’adresse ci-dessus
-          }
-          . Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
+          leur traitement en nous écrivant {{ contactTarget }}. Vous pouvez aussi adresser une
+          réclamation à la CNIL (cnil.fr).
         </p>
       </section>
     </vs-legal-page>
@@ -71,6 +66,9 @@ export class PrivacyPage {
   protected readonly business = this.site.content.business;
   protected readonly legal = this.business.legal;
   protected readonly retention = formatMonths(this.site.retentionMonths);
+  protected readonly contactTarget = this.business.email
+    ? `à ${this.business.email}`
+    : 'à l’adresse ci-dessus';
 
   constructor() {
     inject(Seo).apply({
