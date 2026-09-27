@@ -1,8 +1,7 @@
 /**
- * Formulaire de demande des sites clients et événements « clic » (bouton d'appel) : contrats
- * entre le serveur de rendu (apps/sites), qui reçoit le formulaire sur le domaine du site, et
- * l'API interne, qui crée le prospect. Le site est toujours résolu depuis le Host, jamais
- * depuis un champ envoyé par le navigateur.
+ * Formulaire de demande des sites clients : contrats entre le serveur de rendu (apps/sites),
+ * qui reçoit le formulaire sur le domaine du site, et l'API interne, qui crée le prospect. Le
+ * site est toujours résolu depuis le Host, jamais depuis un champ envoyé par le navigateur.
  */
 import type { TrafficSource } from './enums';
 import { LEAD_LIMITS } from './leads';
@@ -56,18 +55,7 @@ export interface InternalLeadRequest extends LeadFormFields, LeadFormVisit {
   /** IP du visiteur : limitation de débit et Turnstile, jamais conservée (empreinte seule). */
   clientIp: string;
   turnstileToken?: string;
-}
-
-export const SITE_EVENT_TYPES = ['CALL_CLICK', 'EMAIL_CLICK'] as const;
-export type SiteEventType = (typeof SITE_EVENT_TYPES)[number];
-
-/** Requête interne `POST /api/internal/sites/events` (clic sur « Appeler »…). */
-export interface InternalSiteEventRequest {
-  host: string;
-  clientIp: string;
-  type: SiteEventType;
-  path: string;
-  referrer?: string;
+  /** Type d'appareil de la statistique « formulaire envoyé » (jamais conservé). */
   userAgent?: string;
 }
 

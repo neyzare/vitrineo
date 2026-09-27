@@ -1,5 +1,11 @@
-import type { DashboardResponse, SiteLayoutResponse } from '@vitrio/shared-types';
-import { addDays, dateColumn, parisDay, startOfParisDay } from '../src/common/time/paris-time';
+import {
+  addDays,
+  dateColumn,
+  type DashboardResponse,
+  parisDay,
+  type SiteLayoutResponse,
+  startOfParisDay,
+} from '@vitrio/shared-types';
 import { createE2eApp, createSite, createUser, type E2eApp, login, uniqueEmail } from './support';
 
 describe('Accueil du dashboard (e2e)', () => {

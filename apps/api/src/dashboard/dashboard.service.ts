@@ -1,18 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
-  DASHBOARD_PERIOD_DAYS,
+  addDays,
   type DailyPoint,
+  DASHBOARD_PERIOD_DAYS,
   type DashboardPeriod,
   type DashboardResponse,
+  dateColumn,
+  dayOf,
   type KpiValue,
+  parisDay,
   type SiteLayoutResponse,
   type SourceShare,
+  startOfParisDay,
   type TopSearch,
   TRAFFIC_SOURCES,
   type TrafficSource,
 } from '@vitrio/shared-types';
-import { addDays, dateColumn, dayOf, parisDay, startOfParisDay } from '../common/time/paris-time';
+import { percentShares } from '../common/stats/shares';
 
 /** Nombre maximal de mini-barres par chiffre clé. */
 const KPI_BUCKETS = 8;
@@ -285,18 +290,8 @@ export function sourceShares(
     source,
     visits: days.reduce((total, day) => total + (day.visitsBySource[source] ?? 0), 0),
   })).filter((entry) => entry.visits > 0);
-  const all = totals.reduce((total, entry) => total + entry.visits, 0);
-  if (all === 0) return [];
-
-  const raw = totals.map((entry) => (entry.visits / all) * 100);
-  const shares = raw.map(Math.floor);
-  let rest = 100 - shares.reduce((a, b) => a + b, 0);
-  for (const { index } of raw
-    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
-    .sort((a, b) => b.remainder - a.remainder)) {
-    if (rest-- <= 0) break;
-    shares[index] = (shares[index] ?? 0) + 1;
-  }
+  if (totals.length === 0) return [];
+  const shares = percentShares(totals.map((entry) => entry.visits));
 
   return totals
     .map((entry, index) => ({ ...entry, share: shares[index] ?? 0 }))

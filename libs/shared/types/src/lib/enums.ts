@@ -70,6 +70,7 @@ export const ANALYTICS_EVENT_TYPES = [
   'CALL_CLICK',
   'EMAIL_CLICK',
   'FORM_SUBMIT',
+  'ENGAGEMENT',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 

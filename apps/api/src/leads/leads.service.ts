@@ -11,14 +11,15 @@ import {
   type LeadFilters,
   type LeadListItem,
   type LeadListResponse,
+  LEADS_BOARD_COLUMN_LIMIT,
   type LeadStats,
   type LeadStatus,
   type LeadStatusCounts,
   type LeadSummaryResponse,
-  LEADS_BOARD_COLUMN_LIMIT,
+  parisDay,
+  startOfParisDay,
   type UpdateLeadRequest,
 } from '@vitrio/shared-types';
-import { parisDay, startOfParisDay } from '../common/time/paris-time';
 import { type CsvLead, leadsToCsv } from './leads-csv';
 
 /** Période du délai moyen de rappel. */

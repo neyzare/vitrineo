@@ -1,5 +1,5 @@
 /** Libellés affichés (français) des énumérations, partagés par le dashboard et les e-mails. */
-import type { CustomerType, LeadChannel, LeadStatus, TrafficSource } from './enums';
+import type { CustomerType, DeviceType, LeadChannel, LeadStatus, TrafficSource } from './enums';
 import type { LeadEventPayload } from './models';
 import type { PlanId } from './plans';
 
@@ -22,6 +22,12 @@ export const TRAFFIC_SOURCE_LABELS: Readonly<Record<TrafficSource, string>> = {
   DIRECT: 'Accès direct',
   SOCIAL: 'Facebook et Instagram',
   OTHER: 'Autres',
+};
+
+export const DEVICE_TYPE_LABELS: Readonly<Record<DeviceType, string>> = {
+  MOBILE: 'Téléphone',
+  DESKTOP: 'Ordinateur',
+  TABLET: 'Tablette',
 };
 
 export const LEAD_CHANNEL_LABELS: Readonly<Record<LeadChannel, string>> = {

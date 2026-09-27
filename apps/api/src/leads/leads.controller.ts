@@ -14,16 +14,16 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import type {
-  LeadBoardResponse,
-  LeadDetail,
-  LeadListResponse,
-  LeadSummaryResponse,
+import {
+  type LeadBoardResponse,
+  type LeadDetail,
+  type LeadListResponse,
+  type LeadSummaryResponse,
+  parisDay,
 } from '@vitrio/shared-types';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';
-import { parisDay } from '../common/time/paris-time';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';
 import {
   CreateLeadDto,
