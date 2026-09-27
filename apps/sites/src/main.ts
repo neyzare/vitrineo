@@ -1,5 +1,4 @@
-import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
-import { App } from './app/app';
-
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+// Les sites clients n'exécutent aucun JavaScript Angular dans le navigateur : les pages sont
+// entièrement rendues par le serveur (server.ts), sans hydratation. Ce point d'entrée, exigé
+// par le build, reste volontairement vide ; server.ts retire de toute façon les scripts.
+export {};

@@ -20,21 +20,32 @@ pnpm prisma db seed       # site de démonstration « Plomberie Martin »
 
 Puis, chaque app dans son terminal :
 
-| Commande                  | Rôle                                         | Adresse                          |
-| ------------------------- | -------------------------------------------- | -------------------------------- |
-| `pnpm nx serve api`       | API REST (NestJS)                            | http://localhost:3000/api/health |
-| `pnpm nx serve worker`    | Tâches de fond BullMQ (NestJS, sans HTTP)    | journaux dans le terminal        |
-| `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200            |
-| `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://localhost:4300            |
+| Commande                  | Rôle                                         | Adresse                                |
+| ------------------------- | -------------------------------------------- | -------------------------------------- |
+| `pnpm nx serve api`       | API REST (NestJS)                            | http://localhost:3000/api/health       |
+| `pnpm nx serve worker`    | Tâches de fond BullMQ (NestJS, sans HTTP)    | journaux dans le terminal              |
+| `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200                  |
+| `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://plomberie-martin.localhost:4300 |
 
 Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `vitrio-demo-2026`.
+
+Sites clients : chaque site répond sur son domaine. En local, le sous-domaine est
+`<slug>.localhost` (`SITES_BASE_DOMAIN=localhost`) : le site de démo est sur
+http://plomberie-martin.localhost:4300 (l'API doit tourner ; un domaine inconnu donne une 404).
+Après une mise à jour du format de contenu, relancer `pnpm prisma db seed`.
+
+Formulaire des sites : une demande envoyée sur http://plomberie-martin.localhost:4300/#contact
+crée un prospect et, si le worker tourne, un e-mail visible dans Mailpit. Les SMS des demandes
+urgentes sont simulés dans le journal du worker ; la relance part après le délai choisi dans les
+réglages de notification (2 heures par défaut).
 
 Mailpit (e-mails envoyés en local) : http://localhost:8025. Planche du design system :
 http://localhost:4200/styleguide. En local, le dashboard appelle l'API via un proxy (`/api`).
 
 Si un port est déjà pris sur la machine, changer `POSTGRES_PORT` / `REDIS_PORT` dans `.env` et
 reporter le port dans `DATABASE_URL` / `REDIS_URL`. PostgreSQL est publié sur 5433 par défaut :
-un PostgreSQL local (Postgres.app, Homebrew) occupe souvent 5432. Idem pour l'API
+un PostgreSQL local (Postgres.app, Homebrew) occupe souvent 5432. Même piège pour Redis :
+un Redis Homebrew démarré sur 6379 intercepte `localhost` avant celui de Docker. Idem pour l'API
 avec `PORT` si le port 3000 est pris.
 
 L'API et le worker valident leurs variables d'environnement au démarrage et s'arrêtent avec un

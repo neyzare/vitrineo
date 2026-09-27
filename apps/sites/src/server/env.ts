@@ -1,0 +1,63 @@
+import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+
+/** Hébergeur des sites, obligatoire dans les mentions légales (LCEN, art. 6). */
+export interface HostingProvider {
+  name: string;
+  address: string;
+  phone: string;
+}
+
+export interface SitesEnv {
+  production: boolean;
+  hosting: HostingProvider;
+  /** Clé publique Cloudflare Turnstile (obligatoire en production). */
+  turnstileSiteKey?: string;
+  /** API interne (`…/api`), jamais exposée publiquement en production. */
+  internalApiUrl: string;
+  internalApiToken: string;
+}
+
+/**
+ * Configuration du serveur de rendu, validée au démarrage (fail fast) : en production, l'URL
+ * et le jeton de l'API interne sont obligatoires ; hors production, valeurs locales par défaut.
+ */
+export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
+  const production = env['NODE_ENV'] === 'production';
+  const internalApiUrl = env['INTERNAL_API_URL'] || (production ? '' : 'http://localhost:3000/api');
+  const internalApiToken = env['INTERNAL_API_TOKEN'] || (production ? '' : DEV_INTERNAL_API_TOKEN);
+
+  const errors: string[] = [];
+  try {
+    const url = new URL(internalApiUrl);
+    if (!/^https?:$/.test(url.protocol)) errors.push('INTERNAL_API_URL doit être en http(s).');
+  } catch {
+    errors.push('INTERNAL_API_URL est obligatoire (URL de l’API interne).');
+  }
+  if (internalApiToken.length < 32) {
+    errors.push('INTERNAL_API_TOKEN est obligatoire (32 caractères au moins).');
+  }
+  const placeholder = 'À renseigner (HOSTING_PROVIDER_*)';
+  const hosting: HostingProvider = {
+    name: env['HOSTING_PROVIDER_NAME'] || (production ? '' : placeholder),
+    address: env['HOSTING_PROVIDER_ADDRESS'] || (production ? '' : placeholder),
+    phone: env['HOSTING_PROVIDER_PHONE'] || (production ? '' : placeholder),
+  };
+  if (!hosting.name || !hosting.address || !hosting.phone) {
+    errors.push(
+      'HOSTING_PROVIDER_NAME, HOSTING_PROVIDER_ADDRESS et HOSTING_PROVIDER_PHONE sont obligatoires (mentions légales).',
+    );
+  }
+  const turnstileSiteKey = env['TURNSTILE_SITE_KEY'] || undefined;
+  if (production && !turnstileSiteKey) {
+    errors.push('TURNSTILE_SITE_KEY est obligatoire en production (formulaire des sites).');
+  }
+  if (errors.length) throw new Error(`Configuration invalide :\n${errors.join('\n')}`);
+
+  return {
+    production,
+    hosting,
+    ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
+    internalApiUrl: internalApiUrl.replace(/\/$/, ''),
+    internalApiToken,
+  };
+}

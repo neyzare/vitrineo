@@ -8,6 +8,8 @@ export interface OutgoingMail {
   subject: string;
   text: string;
   html: string;
+  /** Réponse directe au prospect (e-mail « Nouvelle demande »). */
+  replyTo?: string;
 }
 
 /** Envoi SMTP (Mailpit en local, fournisseur transactionnel en production). */

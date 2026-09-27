@@ -1,0 +1,36 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { siteColor } from '@vitrio/shared-types';
+import { Seo } from '../core/seo';
+import { SITE } from '../core/site';
+import { SiteFooter } from './site-footer';
+import { SiteHeader } from './site-header';
+
+/** Gabarit commun aux pages d'un site : couleur principale, en-tête, contenu, pied de page. */
+@Component({
+  selector: 'vs-site-shell',
+  imports: [RouterOutlet, SiteHeader, SiteFooter],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex min-h-dvh flex-col', '[style.--site-primary]': 'color' },
+  template: `
+    <a
+      href="#contenu"
+      class="sr-only z-50 rounded-field bg-ink text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-3"
+      >Aller au contenu</a
+    >
+    <vs-site-header />
+    <main id="contenu" class="flex-1">
+      <router-outlet />
+    </main>
+    <vs-site-footer />
+  `,
+})
+export class SiteShell {
+  private readonly site = inject(SITE);
+  /** Couleur sous le texte blanc : validée et assez contrastée, sinon celle par défaut. */
+  protected readonly color = siteColor(this.site.primaryColor);
+
+  constructor() {
+    inject(Seo).addStructuredData();
+  }
+}

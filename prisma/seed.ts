@@ -8,6 +8,8 @@
  */
 import 'dotenv/config';
 import { hash } from '@node-rs/argon2';
+import Redis from 'ioredis';
+import { SITE_CACHE_KEYS } from '../libs/server/queues/src/lib/queues';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
@@ -17,13 +19,19 @@ import {
   type Prisma,
   type TrafficSource,
 } from '../libs/server/prisma/src/generated/client';
-import { SITE_CONTENT_VERSION, siteContentSchema } from '../libs/shared/site-schema/src';
+import {
+  plumberModernContent,
+  SITE_CONTENT_VERSION,
+  type SiteContentInput,
+  siteContentSchema,
+} from '../libs/shared/site-schema/src';
 
 const DEMO_SLUG = 'plomberie-martin';
 const DEMO_EMAIL = 'julien@plomberie-martin.fr';
 /** Mot de passe du compte de démo (développement uniquement ; le seed est refusé en production). */
 const DEMO_PASSWORD = 'vitrio-demo-2026';
-const SUBDOMAIN_BASE = 'vitrio.fr';
+/** Sous-domaines gratuits : `<slug>.<SITES_BASE_DOMAIN>` ; `localhost` en local (plomberie-martin.localhost:4300). */
+const SUBDOMAIN_BASE = process.env['SITES_BASE_DOMAIN'] || 'localhost';
 
 // ---------------------------------------------------------------------------
 // Dates : le 25/09/2026 des maquettes devient aujourd'hui.
@@ -829,6 +837,7 @@ async function main(): Promise<void> {
             slug: DEMO_SLUG,
             trade: 'plombier',
             style: 'MODERN',
+            primaryColor: '#0B3B33',
             status: 'ACTIVE',
             leadRetentionMonths: 36,
             createdAt: at('2026-05-28T10:00:00'),
@@ -838,7 +847,7 @@ async function main(): Promise<void> {
         const siteId = site.id;
 
         // Contenu : version 1 en ligne depuis 3 jours, version 2 en brouillon.
-        const content = siteContentSchema.parse({ version: SITE_CONTENT_VERSION });
+        const content = siteContentSchema.parse(demoContent());
         const published = await tx.siteContent.create({
           data: {
             siteId,
@@ -1042,6 +1051,7 @@ async function main(): Promise<void> {
       { timeout: 60_000 },
     );
 
+    await clearDemoSiteCache();
     console.log(`Seed : site de démo « Plomberie Martin » créé (${LEADS.length} prospects).`);
     console.log(`Connexion : ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
@@ -1049,7 +1059,114 @@ async function main(): Promise<void> {
   }
 }
 
+/**
+ * Le site de démo est recréé avec un nouvel identifiant : les entrées du cache de rendu de
+ * ses domaines (hôte → ancien site) sont supprimées, sinon il répondrait 404 jusqu'à leur
+ * expiration. Redis absent : rien à vider.
+ */
+async function clearDemoSiteCache(): Promise<void> {
+  const url = process.env['REDIS_URL'];
+  if (!url) return;
+  const redis = new Redis(url, { maxRetriesPerRequest: 1, lazyConnect: true });
+  try {
+    await redis.connect();
+    await redis.del(
+      ...['plomberie-martin.fr', `${DEMO_SLUG}.${SUBDOMAIN_BASE}`].map(SITE_CACHE_KEYS.host),
+    );
+  } catch (error) {
+    console.warn(`Cache des sites non vidé (Redis indisponible) : ${String(error)}`);
+  } finally {
+    redis.disconnect();
+  }
+}
+
 main().catch((error: unknown) => {
   console.error(error);
   process.exit(1);
 });
+
+/** Contenu du site de démo : template plombier « Moderne », rempli comme la maquette AppMonSite. */
+function demoContent(): SiteContentInput {
+  const content = plumberModernContent({
+    business: {
+      name: 'Plomberie Martin',
+      phone: '02 38 12 34 56',
+      email: 'contact@plomberie-martin.fr',
+      address: { street: '14 rue des Carmes', postalCode: '45000', city: 'Orléans' },
+      hours: [
+        {
+          days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
+          opens: '08:00',
+          closes: '19:00',
+        },
+      ],
+      hoursNote: 'Urgences 7j/7',
+      legal: {
+        legalName: 'Plomberie Martin',
+        legalForm: 'EURL',
+        siret: '812 345 678 00019',
+        vatNumber: 'FR 12 812345678',
+        registration: 'RCS Orléans 812 345 678',
+        shareCapital: '5 000 €',
+        director: 'Julien Martin',
+        insurance: {
+          insurer: 'MAAF Pro',
+          policyNumber: 'DEC-2024-45871',
+          coverage: 'France métropolitaine',
+        },
+        mediator: {
+          name: 'Médiateur de la consommation CNPM',
+          url: 'https://www.cnpm-mediation-consommation.eu',
+        },
+      },
+    },
+    // Réponses de l'artisan de démo à l'onboarding (aucune promesse par défaut).
+    rge: true,
+    emergency247: true,
+    interventionDelay: '1 h',
+    freeQuote: true,
+    cities: [
+      'Orléans',
+      'Olivet',
+      'Saint-Jean-de-Braye',
+      'Fleury-les-Aubrais',
+      'Saran',
+      'Saint-Jean-de-la-Ruelle',
+      'La Chapelle-Saint-Mesmin',
+      'Ingré',
+      'Chécy',
+      'Saint-Denis-en-Val',
+      'Saint-Jean-le-Blanc',
+      'Semoy',
+      'Ormes',
+    ],
+  });
+  return {
+    ...content,
+    sections: content.sections.map((section) =>
+      section.type === 'emergency'
+        ? // Section proposée mais pas encore activée, comme dans la maquette AppMonSite.
+          { ...section, enabled: false }
+        : section.type === 'reviews'
+          ? {
+              ...section,
+              // Tel que l'écrira la synchronisation Google (étape 13).
+              googleSummary: {
+                rating: 4.9,
+                count: 127,
+                syncedAt: at('2026-09-26T06:00:00').toISOString(),
+              },
+              items: [
+                { author: 'Hugo B.', text: 'Arrivé en 40 min un dimanche.', rating: 5 },
+                { author: 'Emma L.', text: 'Travail propre, prix respecté.', rating: 5 },
+                {
+                  author: 'Nathalie R.',
+                  text: 'Devis clair, chantier tenu dans les délais. Je recommande.',
+                  rating: 5,
+                },
+              ],
+            }
+          : section,
+    ),
+  };
+}

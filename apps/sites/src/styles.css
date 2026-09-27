@@ -1,7 +1,28 @@
 @import 'tailwindcss' source(none);
+/* Polices auto-hébergées (aucun appel à Google Fonts), sous-ensembles chargés à la demande. */
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '../../../libs/ui/src/styles/theme.css';
 
 @source '../src';
-/* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal).
-   Ajouter ici les dossiers de libs/ui réellement utilisés par les templates (étape 06). */
+/* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal). */
 @source not '../../../libs/ui/src/lib';
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Focus clavier du design system ; anneau clair sur les fonds sombres (héros, contact, pied). */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.on-dark :focus-visible {
+  outline-color: var(--color-mint);
+}
+/* Bloc clair posé sur un fond sombre (formulaire de contact) : anneau de la couleur principale. */
+.on-dark .on-light :focus-visible {
+  outline-color: var(--color-primary);
+}

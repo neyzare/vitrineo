@@ -1,0 +1,83 @@
+/**
+ * Rendu des sites clients : contrat de l'API interne `GET /api/internal/sites/by-host`
+ * (appelée par le SSR de apps/sites uniquement) et règles communes de résolution des domaines.
+ */
+import type { DomainStatus, SiteStyle } from './enums';
+import type { IsoDateTime } from './models';
+
+/**
+ * Jeton interne de développement (routes `/api/internal/*`), partagé par défaut entre l'API et
+ * le SSR des sites hors production. Jamais accepté en production.
+ */
+export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-vitrio-not-for-production';
+
+/** En-tête qui porte le jeton interne. */
+export const INTERNAL_TOKEN_HEADER = 'x-internal-token';
+
+/**
+ * Seuls les domaines actifs (vérifiés, certificat en place) sont servis. Même règle pour la
+ * résolution du Host et pour l'endpoint `ask` de Caddy (étape 12).
+ */
+export function isServableDomain(status: DomainStatus): boolean {
+  return status === 'ACTIVE';
+}
+
+/** Couleur principale acceptée dans le CSS d'un site (`#RRGGBB`). */
+export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/** Couleur principale par défaut des sites (fond du héros de la maquette, token site-hero). */
+export const DEFAULT_SITE_COLOR = '#0b3b33';
+
+/**
+ * Rapport de contraste WCAG entre une couleur `#RRGGBB` et le blanc (texte des bandeaux
+ * colorés). 4,5 au moins pour du texte courant (AA).
+ */
+export function contrastWithWhite(hex: string): number {
+  const channel = (index: number) => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return 1.05 / (luminance + 0.05);
+}
+
+/**
+ * Couleur utilisable comme fond sous du texte blanc : la couleur choisie si elle est valide et
+ * assez sombre, sinon la couleur par défaut (jamais une valeur libre dans le CSS).
+ */
+export function siteColor(hex: string): string {
+  return HEX_COLOR.test(hex) && contrastWithWhite(hex) >= 4.5 ? hex : DEFAULT_SITE_COLOR;
+}
+
+/**
+ * Nom d'hôte normalisé (minuscules, sans port ni point final), ou `null` s'il n'est pas un
+ * nom d'hôte valide. Sert de clé de cache : deux écritures d'un même hôte donnent la même clé,
+ * deux hôtes différents jamais.
+ */
+export function normalizeHostname(host: string | null | undefined): string | null {
+  if (!host || host.length > 260) return null;
+  const hostname = host
+    .trim()
+    .toLowerCase()
+    .replace(/:\d{1,5}$/, '')
+    .replace(/\.$/, '');
+  const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+  return hostname.length <= 253 && new RegExp(`^${label}(?:\\.${label})+$`).test(hostname)
+    ? hostname
+    : null;
+}
+
+/** Site publié, tel que le SSR le rend. Le contenu est validé par `siteContentSchema`. */
+export interface SiteRenderResponse<TContent = unknown> {
+  siteId: string;
+  name: string;
+  trade: string;
+  style: SiteStyle;
+  primaryColor: string;
+  /** Domaine des URL absolues (canonical, sitemap) : jamais le Host de la requête. */
+  canonicalHost: string;
+  publishedAt: IsoDateTime | null;
+  /** Conservation des demandes reçues (politique de confidentialité), en mois. */
+  retentionMonths: number;
+  content: TContent;
+}

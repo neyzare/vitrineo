@@ -6,6 +6,7 @@ import type { DefaultJobOptions } from 'bullmq';
  */
 export const QUEUES = {
   notifications: 'notifications',
+  sites: 'sites',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -13,6 +14,40 @@ export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 /** Jobs de la file `notifications`. */
 export const NOTIFICATION_JOBS = {
   passwordReset: 'password-reset',
+  leadReceived: 'lead-received',
+  leadFollowUp: 'lead-follow-up',
+} as const;
+
+/**
+ * Nouvelle demande reçue par un site : e-mail à l'artisan, SMS si urgente, puis relance
+ * programmée. Le worker relit tout en base (réglages de notification compris).
+ */
+export interface LeadReceivedJob {
+  siteId: string;
+  leadId: string;
+}
+
+/** Relance : n'envoie rien si la demande a été traitée entre-temps. */
+export type LeadFollowUpJob = LeadReceivedJob;
+
+/**
+ * Identifiants de job déterministes : une même demande n'est mise en file qu'une fois, même
+ * si l'API ou le worker rejoue l'ajout (BullMQ ignore un jobId déjà présent).
+ */
+export const leadJobId = {
+  received: (leadId: string) => `lead-received-${leadId}`,
+  followUp: (leadId: string) => `lead-follow-up-${leadId}`,
+};
+
+/**
+ * Marqueurs « déjà envoyé » (Redis) : un job rejoué après une erreur ne renvoie pas l'e-mail
+ * ou le SMS déjà partis. Posés après l'envoi, gardés 7 jours.
+ */
+export const NOTIFICATION_SENT_KEYS = {
+  leadEmail: (leadId: string) => `notif:lead-email:${leadId}`,
+  leadSms: (leadId: string) => `notif:lead-sms:${leadId}`,
+  leadFollowUp: (leadId: string) => `notif:lead-follow-up:${leadId}`,
+  ttlSeconds: 7 * 24 * 60 * 60,
 } as const;
 
 /**
@@ -23,6 +58,51 @@ export const NOTIFICATION_JOBS = {
 export interface PasswordResetJob {
   email: string;
 }
+
+export type NotificationJob = PasswordResetJob | LeadReceivedJob;
+
+/** Jobs de la file `sites`. */
+export const SITE_JOBS = {
+  purgeCache: 'purge-cache',
+} as const;
+
+/**
+ * Purge du cache d'un site après un changement visible (publication, couleur, statut,
+ * domaines). Le worker supprime d'abord les clés Redis, puis purge le CDN, dans cet ordre :
+ * purger le CDN avant Redis le ferait recharger l'ancienne version et la garder 24 h.
+ * Les hôtes retirés du site sont dans l'ensemble `SITE_CACHE_KEYS.purgeHosts(siteId)`.
+ */
+export interface PurgeSiteCacheJob {
+  siteId: string;
+}
+
+/**
+ * Regroupe les purges rapprochées d'un même site (plusieurs enregistrements en quelques
+ * secondes) : le job attend 2 s et chaque nouvelle demande remplace celle en attente.
+ */
+export function purgeSiteCacheOptions(siteId: string): {
+  delay: number;
+  deduplication: { id: string; ttl: number; extend: boolean; replace: boolean };
+} {
+  return {
+    delay: 2_000,
+    deduplication: { id: `purge-site-${siteId}`, ttl: 2_000, extend: true, replace: true },
+  };
+}
+
+/**
+ * Clés Redis du cache de rendu, partagées par l'API (lecture, écriture) et le worker (purge).
+ * Deux niveaux : l'hôte pointe vers le site, le site vers son contenu publié. La clé d'un
+ * hôte ne dépend que du nom d'hôte normalisé : deux sites ne partagent jamais une entrée.
+ */
+export const SITE_CACHE_KEYS = {
+  host: (hostname: string) => `site:host:${hostname}`,
+  content: (siteId: string) => `site:content:${siteId}`,
+  /** Hôtes retirés d'un site, à purger en plus de ses domaines actuels (vidé par le worker). */
+  purgeHosts: (siteId: string) => `site:purge-hosts:${siteId}`,
+  /** Valeur d'un hôte inconnu (cache négatif). */
+  unknownHost: 'none',
+} as const;
 
 /**
  * Options par défaut : jobs idempotents, 5 tentatives avec attente exponentielle, rien ne

@@ -1,3 +1,4 @@
+import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 import { z } from 'zod';
 
 const optionalString = z
@@ -28,8 +29,42 @@ export const apiEnvSchema = z
     GOOGLE_OAUTH_CLIENT_ID: optionalString,
     GOOGLE_OAUTH_CLIENT_SECRET: optionalString,
     GOOGLE_AUTH_REDIRECT_URI: optionalString.pipe(z.url().optional()),
+    /**
+     * Jeton partagé avec le SSR de apps/sites pour l'API interne (`/api/internal/*`).
+     * Défense en profondeur : ces routes ne sont de toute façon pas exposées par le proxy.
+     * Obligatoire en production ; valeur de développement sinon.
+     */
+    INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
+    /**
+     * Cloudflare Turnstile (anti-spam du formulaire des sites). Obligatoire en production ;
+     * vide hors production : vérification ignorée.
+     */
+    TURNSTILE_SECRET_KEY: optionalString,
+    /** Demandes acceptées par IP de visiteur sur 10 minutes (formulaire des sites). */
+    LEAD_FORM_LIMIT_PER_IP: z.coerce.number().int().positive().default(5),
+    /** URL publique du stockage des images : seules ses images sont servies sur les sites. */
+    S3_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
   })
+  .transform((env) => ({
+    ...env,
+    INTERNAL_API_TOKEN:
+      env.INTERNAL_API_TOKEN ?? (env.NODE_ENV === 'production' ? '' : DEV_INTERNAL_API_TOKEN),
+  }))
   .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && !env.TURNSTILE_SECRET_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TURNSTILE_SECRET_KEY'],
+        message: 'TURNSTILE_SECRET_KEY est obligatoire en production (formulaire des sites).',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.INTERNAL_API_TOKEN) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INTERNAL_API_TOKEN'],
+        message: 'INTERNAL_API_TOKEN est obligatoire en production (32 caractères au moins).',
+      });
+    }
     const google = [
       env.GOOGLE_OAUTH_CLIENT_ID,
       env.GOOGLE_OAUTH_CLIENT_SECRET,
