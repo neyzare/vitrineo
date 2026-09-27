@@ -1,0 +1,10 @@
+/dist
+/coverage
+/.nx
+/design
+pnpm-lock.yaml
+libs/server/prisma/src/generated
+/docs
+/.claude
+CLAUDE.md
+*.bak.*

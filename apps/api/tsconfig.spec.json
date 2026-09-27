@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "moduleResolution": "bundler",
+    "types": ["vitest/globals", "node"],
+    "module": "esnext"
+  },
+  "include": [
+    "vitest.config.mts",
+    "vitest.e2e.config.mts",
+    "src/**/*.spec.ts",
+    "src/**/*.d.ts",
+    "e2e/**/*.ts"
+  ]
+}

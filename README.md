@@ -1,97 +1,81 @@
-# Vitrineo
+# Vitrio
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+SaaS de sites vitrines pour indépendants : l'IA rédige le site, Vitrio l'héberge, le maintient
+et suit les prospects. Monorepo Nx (pnpm) : Angular, NestJS, Prisma, PostgreSQL, Redis.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+## Prérequis
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+- Node.js 24 et pnpm 11 (`corepack enable` suffit, la version est fixée dans `package.json`)
+- Docker (pour PostgreSQL, Redis et Mailpit)
 
-## Run tasks
-
-To run tasks with Nx use:
-
-```sh
-npx nx <target> <project-name>
-```
-
-For example:
+## Démarrage
 
 ```sh
-npx nx build myproject
+pnpm install              # installe les dépendances et génère le client Prisma
+cp .env.example .env      # puis compléter les secrets si besoin
+docker compose up -d      # PostgreSQL 16 (port 5433), Redis 7, Mailpit
+pnpm prisma migrate deploy
+pnpm prisma db seed       # site de démonstration « Plomberie Martin »
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+Puis, chaque app dans son terminal :
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+| Commande                  | Rôle                                         | Adresse                          |
+| ------------------------- | -------------------------------------------- | -------------------------------- |
+| `pnpm nx serve api`       | API REST (NestJS)                            | http://localhost:3000/api/health |
+| `pnpm nx serve worker`    | Tâches de fond BullMQ (NestJS, sans HTTP)    | journaux dans le terminal        |
+| `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200            |
+| `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://localhost:4300            |
 
-## Add new projects
+Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `vitrio-demo-2026`.
 
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
+Mailpit (e-mails envoyés en local) : http://localhost:8025. Planche du design system :
+http://localhost:4200/styleguide. En local, le dashboard appelle l'API via un proxy (`/api`).
 
-To install a new plugin you can use the `nx add` command. Here's an example of adding the React plugin:
+Si un port est déjà pris sur la machine, changer `POSTGRES_PORT` / `REDIS_PORT` dans `.env` et
+reporter le port dans `DATABASE_URL` / `REDIS_URL`. PostgreSQL est publié sur 5433 par défaut :
+un PostgreSQL local (Postgres.app, Homebrew) occupe souvent 5432. Idem pour l'API
+avec `PORT` si le port 3000 est pris.
+
+L'API et le worker valident leurs variables d'environnement au démarrage et s'arrêtent avec un
+message clair s'il en manque une.
+
+## Structure
+
+```
+apps/
+  dashboard/          Angular (SPA) : espace de l'indépendant
+  sites/              Angular SSR : rend tous les sites clients selon le Host
+  api/                NestJS : API REST, auth, webhooks Stripe, ingestion analytics
+  worker/             NestJS : files BullMQ (e-mails, SMS, IA, agrégats, rapports)
+libs/
+  shared/types/       @vitrio/shared-types : DTO et types partagés front/back
+  shared/site-schema/ @vitrio/site-schema : schéma zod du contenu d'un site
+  server/prisma/      @vitrio/server-prisma : PrismaService et client généré (api, worker)
+  server/queues/      @vitrio/server-queues : contrats des files BullMQ, jetons (api, worker)
+  ui/                 @vitrio/ui : design system Angular (spartan/ui + Tailwind, tokens)
+prisma/               schéma et migrations
+tools/nx/             plugin Nx local (cible typecheck)
+```
+
+Les frontières entre projets sont vérifiées par ESLint (`@nx/enforce-module-boundaries`) :
+le front (`scope:front`) n'importe ni NestJS ni Prisma, le back (`scope:back`) n'importe pas
+Angular, et les libs partagées (`scope:shared`) restent sans framework.
+
+## Commandes utiles
+
 ```sh
-npx nx add @nx/react
+pnpm nx affected -t lint test typecheck   # qualité sur les projets modifiés
+pnpm nx e2e api                            # tests e2e de l'API (services Docker requis)
+pnpm nx run-many -t build                  # build complet
+pnpm format                                # Prettier
+
+pnpm prisma migrate dev                    # appliquer / créer une migration
+pnpm prisma generate                       # régénérer le client
+pnpm prisma db seed                        # données de démonstration
 ```
 
-Use the plugin's generator to create new projects. For example, to create a new React app or library:
+## Conventions
 
-```sh
-# Generate an app
-npx nx g @nx/react:app demo
-
-# Generate a library
-npx nx g @nx/react:lib some-lib
-```
-
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
-
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
-```
-
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
-
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-### Step 2
-
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
-```
-
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Useful links
-
-Learn more:
-
-- [Learn more about this workspace setup](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-# vitrineo
+Voir `CLAUDE.md` (principes non négociables, dont l'isolation multi-tenant par `siteId`) et
+`docs/prompts/` pour le plan de construction étape par étape.

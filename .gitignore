@@ -46,8 +46,21 @@ Thumbs.db
 .nx/migrate-runs
 .claude/worktrees
 .claude/settings.local.json
-.env
-.env.local
-.env.production
+# Fichiers d'environnement (secrets) : seul l'exemple est versionné.
+.env*
+!.env.example
+# Copie tronquée d'un .env (ne jamais committer)
+/.en
 node_modules/
 dist/
+
+.angular
+
+__screenshots__/
+
+vitest.config.*.timestamp*
+# Client Prisma généré (pnpm prisma generate)
+libs/server/prisma/src/generated
+
+# Captures des vérifications visuelles (agent ui-verifier)
+.playwright-mcp/

@@ -10,6 +10,10 @@ permissions:
   actions: read
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   main:
     runs-on: ubuntu-latest
@@ -19,33 +23,62 @@ jobs:
           filter: tree:0
           fetch-depth: 0
 
-      
       - uses: pnpm/action-setup@v6
-        name: Install pnpm
-        with:
-          version: 11.13.0
-          run_install: false
-      
-      # This enables task distribution via Nx Cloud
-      # Run this command as early as possible, before dependencies are installed
-      # Configure Nx Agents and task distribution in .nx/ci-config.yaml
-      # Learn more at https://nx.dev/ci/reference/nx-cloud-cli#nx-cloud-start-nx-agents
-      # Connect your workspace by running "nx connect" and uncomment this line to enable task distribution
-      # - run: pnpm dlx nx start-nx-agents
+        name: Installer pnpm
 
-      
-      # Cache node_modules
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: 'pnpm'
-       
+
+      # Le postinstall lance `prisma generate` (aucune base nécessaire).
       - run: pnpm install --frozen-lockfile
 
+      # Définit NX_BASE / NX_HEAD pour `nx affected`.
+      - uses: nrwl/nx-set-shas@v5
 
-      # Prepend any command with "nx record --" to record its logs to Nx Cloud
-      # - run: pnpm exec nx record -- echo Hello World
-      - run: pnpm exec nx run-many -t lint test build
-      # Nx Cloud recommends fixes for failures to help you get CI green faster. Learn more: https://nx.dev/ci/features/self-healing-ci
-      - run: pnpm exec nx fix-ci
-        if: always()
+      - run: pnpm exec prettier --check .
+      - run: pnpm exec nx affected -t lint typecheck test build
+
+  # Tests e2e de l'API sur de vrais services (authentification, isolation entre sites).
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vitrio
+          POSTGRES_PASSWORD: vitrio
+          POSTGRES_DB: vitrio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vitrio -d vitrio"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://vitrio:vitrio@localhost:5432/vitrio_test
+      E2E_REDIS_URL: redis://localhost:6379/15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        name: Installer pnpm
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec nx e2e api

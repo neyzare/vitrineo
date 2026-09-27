@@ -1,0 +1,40 @@
+import { validateApiEnv } from './env';
+
+const validEnv = {
+  DATABASE_URL: 'postgresql://vitrio:vitrio@localhost:5433/vitrio',
+  REDIS_URL: 'redis://localhost:6379',
+  APP_URL: 'http://localhost:4200',
+};
+
+describe('validateApiEnv', () => {
+  it('applique les valeurs par défaut', () => {
+    expect(validateApiEnv(validEnv)).toMatchObject({
+      NODE_ENV: 'development',
+      PORT: 3000,
+      TRUST_PROXY_HOPS: 0,
+      AUTH_RATE_LIMIT_PER_MINUTE: 10,
+    });
+  });
+
+  it('échoue si une variable obligatoire manque', () => {
+    expect(() => validateApiEnv({ ...validEnv, DATABASE_URL: undefined })).toThrow(
+      /Configuration invalide/,
+    );
+  });
+
+  it('accepte Google entièrement configuré ou absent, pas à moitié', () => {
+    const google = {
+      GOOGLE_OAUTH_CLIENT_ID: 'id',
+      GOOGLE_OAUTH_CLIENT_SECRET: 'secret',
+      GOOGLE_AUTH_REDIRECT_URI: 'http://localhost:3000/api/auth/google/callback',
+    };
+
+    expect(validateApiEnv({ ...validEnv, ...google }).GOOGLE_OAUTH_CLIENT_ID).toBe('id');
+    expect(
+      validateApiEnv({ ...validEnv, GOOGLE_OAUTH_CLIENT_ID: '' }).GOOGLE_OAUTH_CLIENT_ID,
+    ).toBeUndefined();
+    expect(() => validateApiEnv({ ...validEnv, GOOGLE_OAUTH_CLIENT_ID: 'id' })).toThrow(
+      /vont ensemble/,
+    );
+  });
+});
