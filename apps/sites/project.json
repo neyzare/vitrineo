@@ -4,11 +4,16 @@
   "projectType": "application",
   "prefix": "vs",
   "sourceRoot": "apps/sites/src",
-  "tags": ["type:app", "scope:front"],
+  "tags": [
+    "type:app",
+    "scope:front"
+  ],
   "targets": {
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath}"],
+      "outputs": [
+        "{options.outputPath}"
+      ],
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/sites",
@@ -20,7 +25,9 @@
             "input": "apps/sites/public"
           }
         ],
-        "styles": ["apps/sites/src/styles.css"],
+        "styles": [
+          "apps/sites/src/styles.css"
+        ],
         "server": "apps/sites/src/main.server.ts",
         "ssr": {
           "entry": "apps/sites/src/server.ts"
@@ -41,7 +48,15 @@
               "maximumError": "8kb"
             }
           ],
-          "outputHashing": "all"
+          "outputHashing": "all",
+          "optimization": {
+            "scripts": true,
+            "styles": {
+              "minify": true,
+              "inlineCritical": false
+            },
+            "fonts": true
+          }
         },
         "development": {
           "optimization": false,

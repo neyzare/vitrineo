@@ -5,27 +5,51 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  NOT_FOUND_PAGE,
+  robotsTxt,
+  sitemapXml,
+  stripClientScripts,
+  UNAVAILABLE_PAGE,
+} from './server/documents';
+import { readSitesEnv } from './server/env';
+import { lookupSite, type RenderedSite } from './server/site-api';
+
+// Hors production, le .env du dépôt (INTERNAL_API_URL, INTERNAL_API_TOKEN) s'il existe.
+if (process.env['NODE_ENV'] !== 'production' && existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+const env = readSitesEnv(process.env);
 
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
 
-/** Cache CDN des pages rendues : servies depuis le cache, invalidées à la publication. */
-const PAGE_CACHE_CONTROL = 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800';
+/**
+ * Pages d'un site : servies par le CDN, invalidées à la publication (purge par hôte). En cas
+ * d'erreur du serveur, le CDN continue de servir sa copie un jour (stale-if-error).
+ */
+const PAGE_CACHE_CONTROL =
+  'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=86400';
+/** Réponses 404 : courtes, pour qu'un domaine tout juste activé réponde vite. */
+const NOT_FOUND_CACHE_CONTROL = 'public, max-age=0, s-maxage=60';
+/** Erreurs : jamais mises en cache (une panne ne doit pas se transformer en 404 durable). */
+const ERROR_CACHE_CONTROL = 'no-store';
 
 const app = express();
 app.disable('x-powered-by');
 
-// Chaque client a son propre domaine : la liste ne peut pas être figée ici.
-// Le Host est validé en amont par le reverse proxy (TLS à la demande, étape 12) et
-// un domaine inconnu donne une 404 à la résolution du site (étape 06).
-// Aucun appel HTTP relatif n'est fait côté serveur : l'API interne a une URL absolue.
+// Chaque client a son propre domaine : la liste ne peut pas être figée ici. Un domaine
+// inconnu donne une 404 à la résolution du site (API interne). Aucun appel HTTP relatif
+// n'est fait côté serveur : l'API interne a une URL absolue.
 const angularApp = new AngularNodeAppEngine({ allowedHosts: ['*'] });
 
 /** Fichiers du build dont le nom contient un hash (ex. main-AB12CD34.js). */
-const HASHED_ASSET = /-[A-Z0-9]{8}\.(?:js|mjs|css)$/;
+const HASHED_ASSET = /-[A-Z0-9]{8}\.(?:js|mjs|css|woff2)$/;
 
+// Fichiers statiques (CSS, polices) : communs à tous les sites, sans donnée d'un client.
 app.use(
   express.static(browserDistFolder, {
     index: false,
@@ -43,8 +67,8 @@ app.use(
 
 // L'URL de la requête ne doit dépendre que du Host réel : on ignore les en-têtes
 // X-Forwarded-* (sinon une page mise en cache par le CDN pourrait être empoisonnée).
-// Les URL absolues (canonical, og:url) se construisent depuis le domaine stocké en base,
-// jamais depuis la requête. À revoir derrière un proxy de confiance (étape 16).
+// Les URL absolues (canonical, og:url, sitemap) viennent du domaine stocké en base.
+// À revoir derrière un proxy de confiance (étape 16).
 app.use((req, _res, next) => {
   delete req.headers['x-forwarded-host'];
   delete req.headers['x-forwarded-proto'];
@@ -54,18 +78,67 @@ app.use((req, _res, next) => {
   next();
 });
 
+// Site servi pour ce Host, résolu une fois par requête.
+app.use((req, res, next) => {
+  lookupSite(req.headers.host, env)
+    .then((lookup) => {
+      if (lookup.kind === 'found') {
+        res.locals['site'] = lookup.site;
+        next();
+        return;
+      }
+      if (lookup.kind === 'unknown') {
+        res.status(404).setHeader('cache-control', NOT_FOUND_CACHE_CONTROL).type('html');
+        res.send(NOT_FOUND_PAGE);
+        return;
+      }
+      console.error(`Résolution du site impossible (${req.headers.host}) : ${lookup.reason}`);
+      res.status(503).setHeader('cache-control', ERROR_CACHE_CONTROL).type('html');
+      res.send(UNAVAILABLE_PAGE);
+    })
+    .catch(next);
+});
+
+app.get('/robots.txt', (_req, res) => {
+  res.setHeader('cache-control', PAGE_CACHE_CONTROL).type('text/plain');
+  res.send(robotsTxt(res.locals['site'] as RenderedSite));
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  res.setHeader('cache-control', PAGE_CACHE_CONTROL).type('application/xml');
+  res.send(sitemapXml(res.locals['site'] as RenderedSite));
+});
+
+// Rendu Angular : le site passe par le contexte de la requête (REQUEST_CONTEXT), jamais par
+// un état global du serveur.
 app.use((req, res, next) => {
   angularApp
-    .handle(req)
-    .then((response) => {
+    .handle(req, { site: res.locals['site'] as RenderedSite })
+    .then(async (response) => {
       if (!response) {
         next();
         return;
       }
-      if (response.ok && !response.headers.has('cache-control')) {
-        response.headers.set('cache-control', PAGE_CACHE_CONTROL);
+      if (!response.headers.has('cache-control')) {
+        response.headers.set(
+          'cache-control',
+          response.ok
+            ? PAGE_CACHE_CONTROL
+            : response.status === 404
+              ? NOT_FOUND_CACHE_CONTROL
+              : ERROR_CACHE_CONTROL,
+        );
       }
-      return writeResponseToNodeResponse(response, res);
+      if (!response.headers.get('content-type')?.includes('text/html')) {
+        return writeResponseToNodeResponse(response, res);
+      }
+      const html = stripClientScripts(await response.text());
+      const headers = new Headers(response.headers);
+      headers.delete('content-length');
+      return writeResponseToNodeResponse(
+        new Response(html, { status: response.status, headers }),
+        res,
+      );
     })
     .catch(next);
 });

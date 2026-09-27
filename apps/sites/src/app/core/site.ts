@@ -1,0 +1,12 @@
+import { InjectionToken } from '@angular/core';
+import type { SiteContent } from '@vitrio/site-schema';
+import type { SiteRenderResponse } from '@vitrio/shared-types';
+
+/** Site publié en cours de rendu (réponse de l'API interne). */
+export type RenderedSite = SiteRenderResponse<SiteContent>;
+
+/**
+ * Site de la requête. Fourni à chaque rendu depuis REQUEST_CONTEXT (voir app.config.server.ts) :
+ * jamais d'état global partagé entre deux requêtes, donc entre deux sites.
+ */
+export const SITE = new InjectionToken<RenderedSite>('SITE');

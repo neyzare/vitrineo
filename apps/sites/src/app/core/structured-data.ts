@@ -1,0 +1,63 @@
+import { findSection, schemaOrgType } from '@vitrio/site-schema';
+import { SCHEMA_ORG_DAYS } from './format';
+import type { RenderedSite } from './site';
+
+/**
+ * Données structurées schema.org (`Plumber`, sinon `LocalBusiness`) : fiche d'entreprise
+ * locale pour Google. URL absolue depuis le domaine canonique.
+ */
+export function localBusinessJsonLd(site: RenderedSite): Record<string, unknown> {
+  const { business } = site.content;
+  const reviews = findSection(site.content, 'reviews');
+  const area = findSection(site.content, 'area');
+  return {
+    '@context': 'https://schema.org',
+    '@type': schemaOrgType(site.trade),
+    name: business.name,
+    url: `https://${site.canonicalHost}/`,
+    telephone: business.phone,
+    ...(business.email ? { email: business.email } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: business.address.street,
+      postalCode: business.address.postalCode,
+      addressLocality: business.address.city,
+      addressCountry: 'FR',
+    },
+    ...(area?.cities.length
+      ? { areaServed: area.cities.map((city) => ({ '@type': 'City', name: city })) }
+      : {}),
+    ...(business.hours.length
+      ? {
+          openingHoursSpecification: business.hours.map((slot) => ({
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: slot.days.map((day) => SCHEMA_ORG_DAYS[day]),
+            opens: slot.opens,
+            closes: slot.closes,
+          })),
+        }
+      : {}),
+    ...(reviews && reviews.count > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: reviews.rating,
+            reviewCount: reviews.count,
+          },
+        }
+      : {}),
+  };
+}
+
+/**
+ * JSON sûr dans un `<script type="application/ld+json">` : `<`, `>` et `&` échappés (pas de
+ * `</script>` possible depuis un texte saisi), ainsi que les séparateurs de ligne U+2028/2029.
+ */
+export function serializeJsonLd(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}

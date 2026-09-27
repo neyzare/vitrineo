@@ -1,0 +1,82 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { formatMonths } from '../core/format';
+import { Seo } from '../core/seo';
+import { SITE } from '../core/site';
+import { LegalPage } from './legal-page';
+
+/**
+ * Politique de confidentialité (RGPD) : données des demandes de contact, durée de
+ * conservation du site, droits des personnes, statistiques sans cookies.
+ */
+@Component({
+  selector: 'vs-privacy-page',
+  imports: [LegalPage],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <vs-legal-page>
+      <h1 class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+        Politique de confidentialité
+      </h1>
+      <section>
+        <h2>Responsable du traitement</h2>
+        <p>
+          {{ legal.legalName }}, {{ business.address.street }}, {{ business.address.postalCode }}
+          {{ business.address.city }}.
+        </p>
+      </section>
+      <section>
+        <h2>Données collectées</h2>
+        <p>
+          Lorsque vous nous contactez (formulaire ou appel), nous recevons les informations que vous
+          nous transmettez : nom, téléphone, e-mail, commune et description de votre demande. Elles
+          servent uniquement à vous répondre et à établir un devis.
+        </p>
+        <p>
+          Base légale : les mesures précontractuelles prises à votre demande (article 6.1.b du
+          RGPD).
+        </p>
+      </section>
+      <section>
+        <h2>Durée de conservation</h2>
+        <p>
+          Vos demandes sont conservées {{ retention }} après notre dernier échange, puis supprimées.
+        </p>
+      </section>
+      <section>
+        <h2>Statistiques et cookies</h2>
+        <p>
+          Ce site ne dépose aucun cookie. Les statistiques de fréquentation sont anonymes : aucune
+          adresse IP n’est conservée et aucun identifiant ne permet de vous suivre d’une visite à
+          l’autre.
+        </p>
+      </section>
+      <section>
+        <h2>Vos droits</h2>
+        <p>
+          Vous pouvez accéder à vos données, les faire rectifier ou supprimer, et vous opposer à
+          leur traitement en nous écrivant
+          @if (business.email) {
+            à {{ business.email }}
+          } @else {
+            à l’adresse ci-dessus
+          }
+          . Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr).
+        </p>
+      </section>
+    </vs-legal-page>
+  `,
+})
+export class PrivacyPage {
+  private readonly site = inject(SITE);
+  protected readonly business = this.site.content.business;
+  protected readonly legal = this.business.legal;
+  protected readonly retention = formatMonths(this.site.retentionMonths);
+
+  constructor() {
+    inject(Seo).apply({
+      title: `Confidentialité - ${this.business.name}`,
+      description: `Politique de confidentialité du site de ${this.business.name}.`,
+      path: '/confidentialite',
+    });
+  }
+}

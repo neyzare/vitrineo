@@ -1,7 +1,13 @@
 @import 'tailwindcss' source(none);
+/* Polices auto-hébergées (aucun appel à Google Fonts), sous-ensembles chargés à la demande. */
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '../../../libs/ui/src/styles/theme.css';
 
 @source '../src';
-/* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal).
-   Ajouter ici les dossiers de libs/ui réellement utilisés par les templates (étape 06). */
+/* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal). */
 @source not '../../../libs/ui/src/lib';
+
+html {
+  scroll-behavior: smooth;
+}
