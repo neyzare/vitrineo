@@ -115,8 +115,8 @@ générée par Prisma puis modifiée à la main (tout ajout manuel y est signal�
 3. Deux fonctions SQL dans ce schéma :
    - `ensure_analytics_event_partitions(months_ahead)` crée les partitions du mois précédent
      jusqu'à `months_ahead` mois à venir (3 par défaut). Idempotente, et sûre si plusieurs
-     workers l'appellent en même temps (verrou consultatif). Appelée par la migration, puis
-     chaque jour par un job du worker (étape 08).
+     workers l'appellent en même temps (verrou consultatif). Appelée par la migration, au
+     démarrage du worker et chaque nuit (voir `docs/architecture/analytics.md`).
    - `expired_analytics_event_partitions(keep_months)` liste les partitions plus anciennes
      que `keep_months` mois (13 par défaut, 2 au minimum). Elle ne supprime rien : le job
      détache chaque partition avec `DETACH PARTITION ... CONCURRENTLY` (hors transaction,

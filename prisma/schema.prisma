@@ -300,6 +300,8 @@ model Lead {
   @@index([siteId, receivedAt])
   @@index([siteId, nextFollowUpAt])
   @@index([siteId, lastActivityAt])
+  /// Agrégation quotidienne des statistiques (demandes du jour, tous sites).
+  @@index([receivedAt])
 }
 
 enum LeadEventType {
@@ -342,6 +344,8 @@ enum AnalyticsEventType {
   CALL_CLICK
   EMAIL_CLICK
   FORM_SUBMIT
+  /// Temps passé sur une page (secondes au premier plan depuis le dernier envoi).
+  ENGAGEMENT
 }
 
 enum DeviceType {
@@ -354,24 +358,28 @@ enum DeviceType {
 /// partitions dans le schéma `analytics_partitions`). Conservée quelques mois puis
 /// résumée dans DailyStat.
 model AnalyticsEvent {
-  id            String             @default(uuid(7)) @db.Uuid
-  siteId        String             @db.Uuid
-  type          AnalyticsEventType
-  path          String
-  trafficSource TrafficSource
-  device        DeviceType
+  id             String             @default(uuid(7)) @db.Uuid
+  siteId         String             @db.Uuid
+  type           AnalyticsEventType
+  path           String
+  trafficSource  TrafficSource
+  device         DeviceType
   /// Première page d'une visite (référent externe ou absent) : sert à compter les visites
   /// sans cookie ni identifiant.
-  isEntry       Boolean            @default(false)
+  isEntry        Boolean            @default(false)
   /// Commune estimée côté serveur au moment de la requête ; l'IP n'est jamais conservée.
-  city          String?
-  createdAt     DateTime           @default(now())
+  city           String?
+  /// Événements ENGAGEMENT : secondes passées au premier plan (plafonnées).
+  engagedSeconds Int?
+  createdAt      DateTime           @default(now())
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
 
   /// La clé de partition doit faire partie de la clé primaire.
   @@id([id, createdAt])
   @@index([siteId, createdAt])
+  /// L'agrégation lit une journée de tous les sites : BRIN, minuscule sur une table en ajout seul.
+  @@index([createdAt], type: Brin)
 }
 
 /// Agrégats quotidiens par site, calculés par le worker. Les écrans lisent ici.
@@ -387,11 +395,13 @@ model DailyStat {
   mobileVisits    Int      @default(0)
   desktopVisits   Int      @default(0)
   tabletVisits    Int      @default(0)
+  /// Somme des secondes passées sur les pages (temps moyen par visite = engagedSeconds / visits).
+  engagedSeconds  Int      @default(0)
   /// { GOOGLE_SEARCH: 12, GOOGLE_MAPS: 7, ... }
   visitsBySource  Json     @default("{}")
-  /// { "/": 20, "/contact": 4, ... }
+  /// { "/": 20, "/contact": 4, ... } (50 chemins au plus, le reste sous "*")
   pageViewsByPath Json     @default("{}")
-  /// { "Orléans": 15, ... }
+  /// { "Orléans": 15, ... } (20 communes au plus, le reste sous "*")
   visitsByCity    Json     @default("{}")
   updatedAt       DateTime @updatedAt
 
