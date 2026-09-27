@@ -125,10 +125,11 @@ export interface Lead {
 /** Contenu de `LeadEvent.data` selon le type d'événement. */
 export interface LeadEventDataByType {
   LEAD_RECEIVED: Record<string, never>;
-  CALL_OUTBOUND: { durationSec?: number };
+  /** `via: 'dashboard'` : lien tel: ouvert depuis la fiche (la durée n'est pas connue). */
+  CALL_OUTBOUND: { durationSec?: number; via?: 'dashboard' };
   CALL_INBOUND: { durationSec?: number };
-  EMAIL_SENT: { subject?: string };
-  SMS_SENT: Record<string, never>;
+  EMAIL_SENT: { subject?: string; via?: 'dashboard' };
+  SMS_SENT: { via?: 'dashboard' };
   QUOTE_SENT: { amountCents?: number };
   QUOTE_VIEWED: Record<string, never>;
   STATUS_CHANGED: { from: LeadStatus; to: LeadStatus };
@@ -144,6 +145,11 @@ export interface LeadEvent<T extends LeadEventType = LeadEventType> {
   authorId: string | null;
   occurredAt: IsoDateTime;
 }
+
+/** Type et données d'un événement, en union discriminée sur `type`. */
+export type LeadEventPayload = {
+  [K in LeadEventType]: { type: K; data: LeadEventDataByType[K] | null };
+}[LeadEventType];
 
 /** Union discriminée : tester `event.type` précise le type de `event.data`. */
 export type AnyLeadEvent = { [K in LeadEventType]: LeadEvent<K> }[LeadEventType];
