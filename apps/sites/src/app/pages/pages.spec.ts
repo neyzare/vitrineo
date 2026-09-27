@@ -5,7 +5,7 @@ import { provideIcons } from '@ng-icons/core';
 import { TestBed } from '@angular/core/testing';
 import { siteFixture } from '../../testing/site-fixture';
 import { SITE_ICONS } from '../core/icons';
-import { HOSTING, type RenderedSite, SITE } from '../core/site';
+import { FORM_CONFIG, HOSTING, type RenderedSite, SITE } from '../core/site';
 import { SiteShell } from '../layout/site-shell';
 import { HomePage } from './home-page';
 import { LegalNoticePage } from './legal-notice-page';
@@ -19,6 +19,7 @@ function render<T>(component: Type<T>, site: RenderedSite): HTMLElement {
       provideRouter([]),
       provideIcons(SITE_ICONS),
       { provide: SITE, useValue: site },
+      { provide: FORM_CONFIG, useValue: {} },
       {
         provide: HOSTING,
         useValue: {
@@ -42,6 +43,36 @@ describe('Pages d’un site', () => {
     const ids = [...page.children].map((element) => element.id);
     // Urgences désactivées, réalisations et avis vides : absents.
     expect(ids).toEqual(['accueil', 'services', 'zone', 'contact']);
+  });
+
+  it('propose un formulaire de demande envoyé au domaine du site, sans champ de site', () => {
+    const page = render(HomePage, siteFixture());
+    const form = page.querySelector<HTMLFormElement>('form[data-lead-form]');
+    expect(form?.getAttribute('method')).toBe('post');
+    expect(form?.getAttribute('action')).toBe('/demande');
+    const names = [...(form?.elements ?? [])].map((field) => field.getAttribute('name'));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'name',
+        'phone',
+        'email',
+        'city',
+        'subject',
+        'message',
+        'isUrgent',
+        'website',
+      ]),
+    );
+    expect(names).not.toContain('siteId');
+    const subjects = [...(form?.querySelectorAll('option') ?? [])].map((option) => option.value);
+    expect(subjects).toEqual([
+      'Dépannage et fuites',
+      'Chauffe-eau et ballons',
+      'Salle de bain',
+      'Autre demande',
+    ]);
+    // Turnstile n'est pas configuré : pas de widget.
+    expect(page.querySelector('.cf-turnstile')).toBeNull();
   });
 
   it('pose title, description et canonical depuis le domaine du site', () => {

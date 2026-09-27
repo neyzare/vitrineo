@@ -25,12 +25,14 @@ describe('readSitesEnv', () => {
       INTERNAL_API_TOKEN: 'x'.repeat(32),
     };
     expect(() => readSitesEnv(production)).toThrow(/HOSTING_PROVIDER_NAME/);
+    expect(() => readSitesEnv(production)).toThrow(/TURNSTILE_SITE_KEY/);
     expect(
       readSitesEnv({
         ...production,
         HOSTING_PROVIDER_NAME: 'OVH SAS',
         HOSTING_PROVIDER_ADDRESS: '2 rue Kellermann, 59100 Roubaix',
         HOSTING_PROVIDER_PHONE: '09 72 10 10 07',
+        TURNSTILE_SITE_KEY: '0x4AAAAAAA',
       }).internalApiUrl,
     ).toBe('http://api:3000/api');
   });

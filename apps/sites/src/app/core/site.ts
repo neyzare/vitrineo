@@ -19,3 +19,11 @@ export interface HostingProvider {
 }
 
 export const HOSTING = new InjectionToken<HostingProvider>('HOSTING');
+
+/** Réglages du formulaire de demande, issus de la configuration du serveur. */
+export interface FormConfig {
+  /** Clé publique Cloudflare Turnstile ; absente en local (vérification désactivée). */
+  turnstileSiteKey?: string;
+}
+
+export const FORM_CONFIG = new InjectionToken<FormConfig>('FORM_CONFIG');

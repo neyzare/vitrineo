@@ -34,6 +34,11 @@ Sites clients : chaque site répond sur son domaine. En local, le sous-domaine e
 http://plomberie-martin.localhost:4300 (l'API doit tourner ; un domaine inconnu donne une 404).
 Après une mise à jour du format de contenu, relancer `pnpm prisma db seed`.
 
+Formulaire des sites : une demande envoyée sur http://plomberie-martin.localhost:4300/#contact
+crée un prospect et, si le worker tourne, un e-mail visible dans Mailpit. Les SMS des demandes
+urgentes sont simulés dans le journal du worker ; la relance part après le délai choisi dans les
+réglages de notification (2 heures par défaut).
+
 Mailpit (e-mails envoyés en local) : http://localhost:8025. Planche du design system :
 http://localhost:4200/styleguide. En local, le dashboard appelle l'API via un proxy (`/api`).
 

@@ -52,13 +52,21 @@ export const UNAVAILABLE_PAGE = errorPage(
   'Le site ne peut pas être affiché pour le moment. Réessayez dans quelques minutes.',
 );
 
+/** Scripts autorisés dans les pages : données structurées, script du site, Turnstile. */
+const ALLOWED_SCRIPT =
+  /type="application\/ld\+json"|src="\/site\.js"|src="https:\/\/challenges\.cloudflare\.com\/turnstile\//;
+
 /**
- * Filet de sécurité « aucun JavaScript » : retire du HTML rendu les scripts et préchargements
- * de module du bundle Angular. Seules les données structurées (JSON-LD) restent.
+ * Filet de sécurité « aucun JavaScript Angular » : retire du HTML rendu les scripts et
+ * préchargements de module du bundle. Restent seulement les scripts autorisés : données
+ * structurées (JSON-LD), script du site (1 ko : visite du formulaire, clics d'appel) et
+ * Cloudflare Turnstile.
  */
 export function stripClientScripts(html: string): string {
   return html
-    .replace(/<script\b(?![^>]*type="application\/ld\+json")[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attributes: string) =>
+      ALLOWED_SCRIPT.test(attributes) ? tag : '',
+    )
     .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/gi, '');
 }
 

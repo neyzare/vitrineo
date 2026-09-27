@@ -4,6 +4,7 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import { findSection } from '@vitrio/site-schema';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -16,6 +17,13 @@ import {
   UNAVAILABLE_PAGE,
 } from './server/documents';
 import { readSitesEnv } from './server/env';
+import {
+  isSpamTrap,
+  submitEvent,
+  submitLead,
+  toEventRequest,
+  toLeadRequest,
+} from './server/lead-form';
 import { lookupSite, type RenderedSite } from './server/site-api';
 
 // Hors production, le .env du dépôt (INTERNAL_API_URL, INTERNAL_API_TOKEN) s'il existe.
@@ -99,6 +107,44 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
+/** IP du visiteur (limitation de débit, Turnstile) : jamais conservée. Proxy de confiance : étape 16. */
+function clientIp(req: express.Request): string {
+  return req.socket.remoteAddress ?? 'inconnue';
+}
+
+// Formulaire de demande : vrai formulaire HTML envoyé au domaine du site (sans JavaScript).
+// Réponse « Post/Redirect/Get » : page de remerciement, ou retour au formulaire avec un message.
+app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (req, res, next) => {
+  const site = res.locals['site'] as RenderedSite;
+  const contactId = findSection(site.content, 'contact')?.id ?? 'contact';
+  res.setHeader('cache-control', ERROR_CACHE_CONTROL);
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  if (isSpamTrap(body)) {
+    res.redirect(303, '/merci');
+    return;
+  }
+  submitLead(toLeadRequest(body, req.headers.host ?? '', clientIp(req)), env)
+    .then((outcome) => {
+      if (outcome.kind === 'sent') res.redirect(303, '/merci');
+      else if (outcome.kind === 'unknown-site') res.status(404).type('html').send(NOT_FOUND_PAGE);
+      else res.redirect(303, `/?demande=${outcome.reason}#${contactId}`);
+    })
+    .catch(next);
+});
+
+// Clics sur « Appeler » et l'e-mail, envoyés par le script du site (sendBeacon).
+app.post('/e', express.json({ limit: '2kb', type: () => true }), (req, res) => {
+  res.setHeader('cache-control', ERROR_CACHE_CONTROL);
+  const request = toEventRequest(
+    req.body,
+    req.headers.host ?? '',
+    clientIp(req),
+    req.get('user-agent'),
+  );
+  if (request) void submitEvent(request, env);
+  res.status(204).end();
+});
+
 app.get('/robots.txt', (_req, res) => {
   res.setHeader('cache-control', PAGE_CACHE_CONTROL).type('text/plain');
   res.send(robotsTxt(res.locals['site'] as RenderedSite));
@@ -113,7 +159,11 @@ app.get('/sitemap.xml', (_req, res) => {
 // un état global du serveur.
 app.use((req, res, next) => {
   angularApp
-    .handle(req, { site: res.locals['site'] as RenderedSite, hosting: env.hosting })
+    .handle(req, {
+      site: res.locals['site'] as RenderedSite,
+      hosting: env.hosting,
+      form: env.turnstileSiteKey ? { turnstileSiteKey: env.turnstileSiteKey } : {},
+    })
     .then(async (response) => {
       if (!response) {
         next();

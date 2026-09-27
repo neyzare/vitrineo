@@ -2,6 +2,16 @@ import { siteFixture } from '../testing/site-fixture';
 import { errorPage, robotsTxt, sitemapXml, stripClientScripts } from './documents';
 
 describe('stripClientScripts', () => {
+  it('garde le script du site et Turnstile, pas les autres scripts externes', () => {
+    const html =
+      '<script src="/site.js" defer></script>' +
+      '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async></script>' +
+      '<script src="https://tiers.example/tracker.js"></script>';
+    expect(stripClientScripts(html)).toBe(
+      '<script src="/site.js" defer></script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async></script>',
+    );
+  });
+
   it('retire les scripts du bundle et garde les données structurées', () => {
     const html = [
       '<link rel="modulepreload" href="chunk-AB12CD34.js">',

@@ -10,6 +10,8 @@ export interface HostingProvider {
 export interface SitesEnv {
   production: boolean;
   hosting: HostingProvider;
+  /** Clé publique Cloudflare Turnstile (obligatoire en production). */
+  turnstileSiteKey?: string;
   /** API interne (`…/api`), jamais exposée publiquement en production. */
   internalApiUrl: string;
   internalApiToken: string;
@@ -45,11 +47,16 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
       'HOSTING_PROVIDER_NAME, HOSTING_PROVIDER_ADDRESS et HOSTING_PROVIDER_PHONE sont obligatoires (mentions légales).',
     );
   }
+  const turnstileSiteKey = env['TURNSTILE_SITE_KEY'] || undefined;
+  if (production && !turnstileSiteKey) {
+    errors.push('TURNSTILE_SITE_KEY est obligatoire en production (formulaire des sites).');
+  }
   if (errors.length) throw new Error(`Configuration invalide :\n${errors.join('\n')}`);
 
   return {
     production,
     hosting,
+    ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
     internalApiUrl: internalApiUrl.replace(/\/$/, ''),
     internalApiToken,
   };

@@ -2,9 +2,20 @@ import { ApplicationConfig, inject, mergeApplicationConfig, REQUEST_CONTEXT } fr
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
-import { HOSTING, type HostingProvider, type RenderedSite, SITE } from './core/site';
+import {
+  FORM_CONFIG,
+  type FormConfig,
+  HOSTING,
+  type HostingProvider,
+  type RenderedSite,
+  SITE,
+} from './core/site';
 
-type RenderContext = { site?: RenderedSite; hosting?: HostingProvider } | null;
+type RenderContext = {
+  site?: RenderedSite;
+  hosting?: HostingProvider;
+  form?: FormConfig;
+} | null;
 
 const serverConfig: ApplicationConfig = {
   providers: [
@@ -24,6 +35,13 @@ const serverConfig: ApplicationConfig = {
         const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
         if (!context?.hosting) throw new Error('Rendu sans hébergeur : server.ts doit le fournir.');
         return context.hosting;
+      },
+    },
+    {
+      provide: FORM_CONFIG,
+      useFactory: () => {
+        const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
+        return context?.form ?? {};
       },
     },
   ],
