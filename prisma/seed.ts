@@ -10,6 +10,7 @@ import 'dotenv/config';
 import { hash } from '@node-rs/argon2';
 import Redis from 'ioredis';
 import { SITE_CACHE_KEYS } from '../libs/server/queues/src/lib/queues';
+import { addDays, startOfParisDay } from '../libs/shared/types/src/lib/paris-time';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
@@ -523,18 +524,13 @@ function timeline(lead: DemoLead): TimelineEvent[] {
 
 const SOURCES = ['GOOGLE_SEARCH', 'GOOGLE_MAPS', 'DIRECT', 'SOCIAL', 'OTHER'] as const;
 const SOURCE_SHARES = [48, 27, 14, 8, 3];
-const PATHS = [
-  '/',
-  '/depannage-fuite',
-  '/chauffe-eau',
-  '/contact',
-  '/realisations',
-  '/avis',
-  '/zone-intervention',
-  '/mentions-legales',
-];
-const PATH_SHARES = [612, 284, 176, 142, 98, 72, 40, 12];
-const CITIES = ['Orléans', 'Olivet', 'Saint-Jean-de-Braye', 'Fleury-les-Aubrais', 'Autres'];
+/**
+ * Pages réelles des sites (voir SITE_PAGE_LABELS) ; « * » : autres pages, comme les regroupe
+ * l'agrégation. Idem pour les communes au-delà des principales.
+ */
+const PATHS = ['/', '/merci', '/mentions-legales', '/confidentialite', '*'];
+const PATH_SHARES = [812, 96, 34, 22, 18];
+const CITIES = ['Orléans', 'Olivet', 'Saint-Jean-de-Braye', 'Fleury-les-Aubrais', '*'];
 const CITY_SHARES = [38, 14, 11, 9, 28];
 
 /** 30 derniers jours (dont aujourd'hui) puis les 30 précédents, pour les comparaisons. */
@@ -574,6 +570,8 @@ function buildDailyStats(
         visitsBySource: toRecord(SOURCES, distribute(dayVisits, SOURCE_SHARES)),
         pageViewsByPath: toRecord(PATHS, distribute(pageViews, PATH_SHARES)),
         visitsByCity: toRecord(CITIES, distribute(dayVisits, CITY_SHARES)),
+        // 1 min 42 par visite en moyenne (maquette), un peu variable d'un jour à l'autre.
+        engagedSeconds: dayVisits * (96 + (i % 5) * 3),
       });
     });
   }
@@ -618,26 +616,59 @@ function buildSearchQueryStats(siteId: string): Prisma.SearchQueryStatCreateMany
 }
 
 /**
- * Événements bruts des dernières 44 heures, en remontant depuis maintenant (le reste est
- * déjà résumé dans DailyStat). Une page vue sur trois ouvre une visite (`isEntry`).
+ * Événements bruts de la veille et du jour (jusqu'à maintenant) : ces deux jours ne sont pas
+ * dans DailyStat, le worker les calcule (agrégation horaire). Une visite = une première page
+ * vue (`isEntry`) suivie de 1 à 3 pages, du temps passé et parfois d'un clic « Appeler ».
  */
 function buildAnalyticsEvents(siteId: string): Prisma.AnalyticsEventCreateManyInput[] {
   const rows: Prisma.AnalyticsEventCreateManyInput[] = [];
   const devices = ['MOBILE', 'DESKTOP', 'TABLET'] as const;
-  for (let i = 0; i < 120; i++) {
-    const type = i % 20 === 7 ? 'CALL_CLICK' : i % 30 === 11 ? 'FORM_SUBMIT' : 'PAGE_VIEW';
-    rows.push({
-      siteId,
-      type,
-      path: PATHS[i % 4] ?? '/',
-      trafficSource: SOURCES[i % 5 === 0 ? 1 : i % 7 === 0 ? 2 : 0] ?? 'GOOGLE_SEARCH',
-      device: devices[i % 10 < 7 ? 0 : i % 10 < 9 ? 1 : 2] ?? 'MOBILE',
-      isEntry: type === 'PAGE_VIEW' && i % 3 === 0,
-      city: CITIES[i % 4] ?? null,
-      createdAt: new Date(NOW - (i + 1) * 22 * 60_000),
-    });
+  // Minuit de Paris, la veille.
+  const start = startOfParisDay(addDays(PARIS_TODAY, -1)).getTime();
+  const visits = Math.floor((NOW - start) / (32 * 60_000));
+  for (let i = 0; i < visits; i++) {
+    const at = start + i * 32 * 60_000 + 60_000;
+    const device = devices[i % 10 < 7 ? 0 : i % 10 < 9 ? 1 : 2] ?? 'MOBILE';
+    const trafficSource =
+      SOURCES[i % 5 === 0 ? 1 : i % 7 === 0 ? 2 : i % 11 === 0 ? 3 : 0] ?? 'DIRECT';
+    const city = CITIES[i % 5] === '*' ? 'Saran' : (CITIES[i % 5] ?? null);
+    const pages = 1 + (i % 3);
+    for (let page = 0; page < pages; page++) {
+      const createdAt = new Date(at + page * 40_000);
+      const path =
+        page === 0 ? '/' : (['/', '/mentions-legales', '/confidentialite'][i % 3] ?? '/');
+      rows.push({
+        siteId,
+        type: 'PAGE_VIEW',
+        path,
+        trafficSource,
+        device,
+        isEntry: page === 0,
+        city: page === 0 ? city : null,
+        createdAt,
+      });
+      rows.push({
+        siteId,
+        type: 'ENGAGEMENT',
+        path,
+        trafficSource,
+        device,
+        engagedSeconds: 30 + ((i * 17 + page * 7) % 45),
+        createdAt: new Date(createdAt.getTime() + 35_000),
+      });
+    }
+    if (i % 12 === 5) {
+      rows.push({
+        siteId,
+        type: 'CALL_CLICK',
+        path: '/',
+        trafficSource,
+        device,
+        createdAt: new Date(at + 20_000),
+      });
+    }
   }
-  return rows;
+  return rows.filter((row) => (row.createdAt as Date).getTime() <= NOW);
 }
 
 // ---------------------------------------------------------------------------
@@ -943,7 +974,12 @@ async function main(): Promise<void> {
           });
         }
 
-        await tx.dailyStat.createMany({ data: buildDailyStats(siteId, leadsByDay) });
+        // Veille et jour même : calculés par le worker à partir des événements bruts.
+        await tx.dailyStat.createMany({
+          data: buildDailyStats(siteId, leadsByDay).filter(
+            (row) => (row.date as Date).getTime() < TODAY - DAY_MS,
+          ),
+        });
         await tx.searchQueryStat.createMany({ data: buildSearchQueryStats(siteId) });
         await tx.analyticsEvent.createMany({ data: buildAnalyticsEvents(siteId) });
 
