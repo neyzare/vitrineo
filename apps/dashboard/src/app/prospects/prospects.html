@@ -1,0 +1,181 @@
+<!-- Sur mobile, la fiche ouverte (route enfant) remplace la liste. -->
+<div class="flex flex-col gap-4 lg:gap-[22px]" [class.max-lg:hidden]="activeLeadId()">
+  <!-- En-tête mobile (maquette MobileProspects) -->
+  <div class="flex items-center lg:hidden">
+    <h1 class="flex-1 font-display text-[26px] font-bold tracking-[-0.02em] text-ink">Prospects</h1>
+    <button
+      vtButton
+      size="icon"
+      class="size-11 rounded-full"
+      aria-label="Ajouter un prospect"
+      (click)="openCreate()"
+    >
+      <ng-icon name="lucidePlus" size="20" aria-hidden="true" />
+    </button>
+  </div>
+
+  <!-- En-tête bureau -->
+  <div class="hidden lg:block">
+    <vt-page-header title="Prospects" [subtitle]="subtitle()">
+      @if (exportUrl(); as url) {
+        <a vtButton variant="secondary" size="sm" [href]="url" download>
+          <ng-icon name="lucideDownload" size="16" aria-hidden="true" />Exporter en CSV
+        </a>
+      }
+      <button vtButton size="sm" (click)="openCreate()">
+        <ng-icon name="lucidePlus" size="16" aria-hidden="true" />Ajouter un prospect
+      </button>
+    </vt-page-header>
+  </div>
+
+  <div class="flex flex-col gap-3">
+    <!-- Onglets de statut : boutons sur grand écran, puces défilantes sur mobile -->
+    <div class="hidden flex-wrap items-center gap-3 lg:flex">
+      <div class="flex flex-wrap gap-1" role="group" aria-label="Statut">
+        @for (tab of tabs; track tab.label) {
+          <button
+            vtButton
+            size="sm"
+            [variant]="filters().status === tab.status ? 'dark' : 'ghost'"
+            [attr.aria-pressed]="filters().status === tab.status"
+            (click)="selectStatus(tab.status)"
+          >
+            {{ tab.label }}
+            @if (count(tab.status) !== undefined) {
+              <span class="font-medium opacity-70">{{ count(tab.status) }}</span>
+            }
+          </button>
+        }
+      </div>
+      <span class="flex-1"></span>
+      <label class="sr-only" for="lead-source">Source</label>
+      <select
+        vtSelect
+        id="lead-source"
+        class="h-[34px] w-auto rounded-control pr-8 text-[13px] font-semibold lg:text-[13px]"
+        (change)="selectSource($any($event.target).value)"
+      >
+        <option value="" [selected]="!filters().source">Source : toutes</option>
+        @for (source of sources; track source.value) {
+          <option [value]="source.value" [selected]="filters().source === source.value">
+            Source : {{ source.label }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div
+      class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:hidden"
+      role="group"
+      aria-label="Statut"
+    >
+      @for (tab of tabs; track tab.label) {
+        <button
+          vtChip
+          class="shrink-0"
+          [selected]="filters().status === tab.status"
+          (click)="selectStatus(tab.status)"
+        >
+          {{ tab.short }}
+          @if (count(tab.status) !== undefined) {
+            {{ count(tab.status) }}
+          }
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <label
+        class="flex h-11 flex-1 items-center gap-2 rounded-tile border border-field-border bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary lg:h-10 lg:rounded-field"
+      >
+        <ng-icon name="lucideSearch" size="18" class="shrink-0 text-faint" aria-hidden="true" />
+        <span class="sr-only">Filtrer les prospects</span>
+        <input
+          type="search"
+          class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint lg:text-sm"
+          placeholder="Nom, téléphone, demande…"
+          [value]="search()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </label>
+      <!-- Enveloppe : la classe d'hôte « inline-flex » du composant l'emporterait sur « hidden ». -->
+      <div class="hidden lg:block">
+        <vt-segmented-control
+          aria-label="Affichage"
+          [options]="views"
+          [value]="filters().view"
+          (valueChange)="selectView($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicateurs -->
+  @if (stats().length) {
+    <dl class="hidden flex-wrap gap-2.5 lg:flex">
+      @for (stat of stats(); track stat.label) {
+        <div class="flex items-center gap-2 rounded-field border border-line bg-surface px-3 py-2">
+          <dt class="text-xs text-muted">{{ stat.label }}</dt>
+          <dd class="text-[13px] font-bold text-ink">{{ stat.value }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  @if (failed() && loading()) {
+    <vt-card>
+      <vt-empty-state
+        icon="lucideTriangleAlert"
+        title="Impossible de charger vos prospects"
+        description="Vérifiez votre connexion, puis réessayez."
+      >
+        <button vtButton variant="secondary" size="sm" (click)="retry()">Réessayer</button>
+      </vt-empty-state>
+    </vt-card>
+  } @else if (loading()) {
+    <div aria-busy="true">
+      <span class="sr-only" role="status">Chargement de vos prospects…</span>
+      @if (state.showBoard()) {
+        <div class="flex gap-3">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <vt-skeleton class="h-80 flex-1 rounded-card" />
+          }
+        </div>
+      } @else {
+        <div class="flex flex-col gap-2.5">
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <vt-skeleton class="h-16 rounded-card" />
+          }
+        </div>
+      }
+    </div>
+  } @else if (counts()?.ALL === 0 && !filters().q && !filters().source) {
+    <vt-card>
+      <vt-empty-state
+        icon="lucideInbox"
+        title="Pas encore de prospect"
+        description="Les demandes envoyées depuis votre site arriveront ici. Vous pouvez aussi ajouter un contact reçu par téléphone."
+      >
+        <button vtButton size="sm" (click)="openCreate()">
+          <ng-icon name="lucidePlus" size="16" aria-hidden="true" />Ajouter un prospect
+        </button>
+      </vt-empty-state>
+    </vt-card>
+  } @else if (state.showBoard()) {
+    <vt-leads-board (add)="openCreate($event)" />
+  } @else {
+    <vt-leads-list [activeId]="activeLeadId()" />
+  }
+</div>
+
+<router-outlet class="hidden" />
+
+<vt-drawer title="Nouveau prospect" [(open)]="createOpen">
+  <ng-template vtDrawerContent>
+    <vt-lead-create
+      [initialStatus]="createStatus()"
+      (created)="onCreated($event)"
+      (cancelled)="createOpen.set(false)"
+    />
+  </ng-template>
+</vt-drawer>

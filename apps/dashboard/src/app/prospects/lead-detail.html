@@ -1,0 +1,454 @@
+<!-- Identité -->
+<div class="flex items-center gap-3.5">
+  <vt-avatar [name]="lead().name" size="2xl" />
+  <div class="flex min-w-0 flex-col gap-1.5 lg:gap-2">
+    @if (mode() === 'page') {
+      <h1 class="font-display text-2xl font-bold tracking-[-0.02em] text-ink">{{ lead().name }}</h1>
+    } @else {
+      <h2 class="font-display text-[22px] font-bold tracking-[-0.02em] text-ink">
+        {{ lead().name }}
+      </h2>
+    }
+    <div class="flex flex-wrap gap-1.5">
+      <vt-status-badge [status]="lead().status" />
+      @if (mode() === 'page') {
+        @if (lead().city) {
+          <vt-badge>{{ lead().city }}</vt-badge>
+        }
+      } @else {
+        <vt-badge>{{ customerType() }}</vt-badge>
+      }
+      @if (lead().isUrgent) {
+        <vt-badge tone="red">Urgent</vt-badge>
+      } @else if (hot()) {
+        <vt-badge tone="red">Prospect chaud</vt-badge>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Actions -->
+@if (mode() === 'page') {
+  <div class="flex gap-2">
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: telHref(),
+        channel: 'CALL',
+        icon: 'lucidePhone',
+        label: 'Appeler',
+        variant: 'primary',
+        classes: 'h-16 flex-1 flex-col gap-1 text-xs',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: smsHref(),
+        channel: 'SMS',
+        icon: 'lucideMessageSquare',
+        label: 'SMS',
+        variant: 'secondary',
+        classes: 'h-16 flex-1 flex-col gap-1 text-xs',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: mailHref(),
+        channel: 'EMAIL',
+        icon: 'lucideMail',
+        label: 'E-mail',
+        variant: 'secondary',
+        classes: 'h-16 flex-1 flex-col gap-1 text-xs',
+      }"
+    />
+  </div>
+} @else {
+  <div class="grid grid-cols-4 gap-2">
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: telHref(),
+        channel: 'CALL',
+        icon: 'lucidePhone',
+        label: 'Appeler',
+        variant: 'primary',
+        classes: 'px-2',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: mailHref(),
+        channel: 'EMAIL',
+        icon: 'lucideMail',
+        label: 'E-mail',
+        variant: 'secondary',
+        classes: 'px-2',
+      }"
+    />
+    <ng-container
+      [ngTemplateOutlet]="contactLink"
+      [ngTemplateOutletContext]="{
+        href: smsHref(),
+        channel: 'SMS',
+        icon: 'lucideMessageSquare',
+        label: 'SMS',
+        variant: 'secondary',
+        classes: 'px-2',
+      }"
+    />
+    <button
+      vtButton
+      variant="dark"
+      size="sm"
+      class="px-2"
+      [disabled]="lead().status === 'WON'"
+      (click)="changeStatus('WON')"
+    >
+      <ng-icon name="lucideCheck" size="16" aria-hidden="true" />Gagné
+    </button>
+  </div>
+}
+
+<div class="sr-only" aria-live="polite">{{ message() }}</div>
+@if (message() && message().includes('Réessayez')) {
+  <p
+    class="rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink"
+    aria-hidden="true"
+  >
+    {{ message() }}
+  </p>
+}
+
+@if (mode() === 'page') {
+  <!-- Mobile (maquette MobileFiche) : cartes -->
+  <vt-card class="gap-2.5 p-4">
+    <h2 class="text-sm font-semibold text-ink">Demande</h2>
+    <p class="text-sm leading-[1.55] text-ink-2">« {{ request() }} »</p>
+    <span class="text-xs text-faint">{{ origin() }}</span>
+    @if (lead().phone || lead().email) {
+      <dl class="flex flex-col gap-2.5 border-t border-line-soft pt-2.5">
+        @if (lead().phone) {
+          <ng-container
+            [ngTemplateOutlet]="row"
+            [ngTemplateOutletContext]="{ label: 'Téléphone', value: lead().phone }"
+          />
+        }
+        @if (lead().email) {
+          <ng-container
+            [ngTemplateOutlet]="row"
+            [ngTemplateOutletContext]="{ label: 'E-mail', value: lead().email }"
+          />
+        }
+      </dl>
+    }
+  </vt-card>
+  <vt-card class="gap-3 p-4">
+    <h2 class="text-sm font-semibold text-ink">Suivi</h2>
+    <ng-container [ngTemplateOutlet]="followRows" [ngTemplateOutletContext]="{ short: true }" />
+  </vt-card>
+  <vt-card class="gap-2 p-4">
+    <h2 class="text-sm font-semibold text-ink">Historique</h2>
+    <vt-timeline [items]="timeline()" />
+  </vt-card>
+  <vt-card class="gap-2.5 p-4">
+    <ng-container [ngTemplateOutlet]="noteField" [ngTemplateOutletContext]="{ heading: 'h2' }" />
+  </vt-card>
+  <ng-container [ngTemplateOutlet]="dangerZone" />
+
+  <!-- Barre d'actions en bas (au-dessus de la barre d'onglets) -->
+  <div
+    class="fixed inset-x-0 bottom-0 z-45 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]"
+  >
+    <label class="sr-only" for="lead-status-mobile">Changer le statut</label>
+    <select
+      vtSelect
+      id="lead-status-mobile"
+      class="h-[42px] flex-1 text-center text-sm font-semibold"
+      (change)="changeStatus($any($event.target).value); $any($event.target).value = ''"
+    >
+      <option value="" selected disabled hidden>Changer le statut</option>
+      @for (status of statuses; track status) {
+        <option [value]="status" [disabled]="status === lead().status">
+          {{ statusLabels[status] }}
+        </option>
+      }
+    </select>
+    <button
+      vtButton
+      class="flex-1"
+      [disabled]="lead().status === 'WON'"
+      (click)="changeStatus('WON')"
+    >
+      <ng-icon name="lucideCheck" size="18" aria-hidden="true" />Marquer gagné
+    </button>
+  </div>
+} @else {
+  <!-- Bureau (maquette AppProspectsListe) : sections -->
+  <section class="flex flex-col gap-2.5" aria-labelledby="lead-contact">
+    <h3 id="lead-contact" class="text-xs font-semibold text-faint">Coordonnées</h3>
+    <dl class="flex flex-col gap-2.5">
+      <ng-container
+        [ngTemplateOutlet]="row"
+        [ngTemplateOutletContext]="{ label: 'Téléphone', value: lead().phone || 'Non renseigné' }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="row"
+        [ngTemplateOutletContext]="{ label: 'E-mail', value: lead().email || 'Non renseigné' }"
+      />
+      @if (place()) {
+        <ng-container
+          [ngTemplateOutlet]="row"
+          [ngTemplateOutletContext]="{ label: 'Ville', value: place() }"
+        />
+      }
+    </dl>
+  </section>
+
+  <section class="flex flex-col gap-2.5" aria-labelledby="lead-request">
+    <h3 id="lead-request" class="text-xs font-semibold text-faint">Demande initiale</h3>
+    <div class="flex flex-col gap-2 rounded-tile bg-background p-3.5">
+      <p class="text-sm leading-[1.55] break-words text-ink-2">« {{ request() }} »</p>
+      <span class="text-xs text-faint">{{ origin() }}</span>
+    </div>
+    <dl class="flex flex-col gap-2.5">
+      @if (arrival()) {
+        <ng-container
+          [ngTemplateOutlet]="row"
+          [ngTemplateOutletContext]="{ label: 'Arrivée via', value: arrival() }"
+        />
+      }
+      @if (pages()) {
+        <ng-container
+          [ngTemplateOutlet]="row"
+          [ngTemplateOutletContext]="{ label: 'Pages vues', value: pages() }"
+        />
+      }
+    </dl>
+  </section>
+
+  <section class="flex flex-col gap-2.5" aria-labelledby="lead-follow">
+    <h3 id="lead-follow" class="text-xs font-semibold text-faint">Suivi</h3>
+    <ng-container [ngTemplateOutlet]="followRows" [ngTemplateOutletContext]="{ short: false }" />
+  </section>
+
+  <section class="flex flex-col gap-2.5" aria-labelledby="lead-history">
+    <h3 id="lead-history" class="text-xs font-semibold text-faint">Historique</h3>
+    <vt-timeline [items]="timeline()" />
+  </section>
+
+  <section class="flex flex-col gap-2.5">
+    <ng-container [ngTemplateOutlet]="noteField" [ngTemplateOutletContext]="{ heading: 'h3' }" />
+  </section>
+
+  <ng-container [ngTemplateOutlet]="dangerZone" />
+}
+
+<!-- Lien de contact (tel:, mailto:, sms:) ; désactivé sans coordonnée -->
+<ng-template
+  #contactLink
+  let-href="href"
+  let-channel="channel"
+  let-icon="icon"
+  let-label="label"
+  let-variant="variant"
+  let-classes="classes"
+>
+  @if (href) {
+    <a
+      vtButton
+      size="sm"
+      [variant]="variant"
+      [class]="classes"
+      [href]="href"
+      (click)="logContact(channel)"
+    >
+      <ng-icon [name]="icon" size="16" aria-hidden="true" />{{ label }}
+    </a>
+  } @else {
+    <button
+      vtButton
+      size="sm"
+      [variant]="variant"
+      [class]="classes"
+      disabled
+      [attr.title]="channel === 'EMAIL' ? 'Pas d’adresse e-mail' : 'Pas de numéro de téléphone'"
+    >
+      <ng-icon [name]="icon" size="16" aria-hidden="true" />{{ label }}
+    </button>
+  }
+</ng-template>
+
+<!-- Ligne libellé / valeur -->
+<ng-template #row let-label="label" let-value="value" let-tone="tone">
+  <div class="flex items-start gap-2">
+    <dt class="w-28 shrink-0 text-[13px] text-muted">{{ label }}</dt>
+    <dd
+      class="min-w-0 text-[13px] font-medium break-words"
+      [class]="
+        tone === 'amber'
+          ? 'text-badge-amber-ink'
+          : tone === 'green'
+            ? 'text-primary-dark'
+            : 'text-ink'
+      "
+    >
+      {{ value }}
+    </dd>
+  </div>
+</ng-template>
+
+<!-- Suivi : statut, montant, relance, devis consulté (modifiables) -->
+<ng-template #followRows let-short="short">
+  <dl class="flex flex-col gap-2.5">
+    @if (!short) {
+      <div class="flex items-center gap-2">
+        <dt class="w-28 shrink-0 text-[13px] text-muted">
+          <label for="lead-status">Statut</label>
+        </dt>
+        <dd class="min-w-0 flex-1">
+          <select
+            vtSelect
+            id="lead-status"
+            class="h-9 text-[13px] font-medium lg:text-[13px]"
+            (change)="changeStatus($any($event.target).value)"
+          >
+            @for (status of statuses; track status) {
+              <option [value]="status" [selected]="status === lead().status">
+                {{ statusLabels[status] }}
+              </option>
+            }
+          </select>
+        </dd>
+      </div>
+    }
+    <div class="flex items-center gap-2">
+      <dt class="w-28 shrink-0 text-[13px] text-muted">
+        <label [for]="'lead-amount-' + mode()">{{ short ? 'Devis' : 'Montant du devis' }}</label>
+      </dt>
+      <dd class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="flex items-center gap-2">
+          <input
+            [id]="'lead-amount-' + mode()"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Non renseigné"
+            class="field-sizing-content h-9 min-w-20 rounded-control border border-transparent bg-transparent px-2 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-faint hover:border-field-border focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary aria-invalid:border-error max-lg:text-base"
+            [value]="amount()"
+            [attr.aria-invalid]="amountError() ? true : null"
+            [attr.aria-describedby]="amountError() ? 'lead-amount-error-' + mode() : null"
+            (input)="amount.set($any($event.target).value)"
+            (change)="saveAmount()"
+            (keydown.enter)="saveAmount()"
+          />
+          <span class="text-[13px] font-medium text-ink" aria-hidden="true">€ TTC</span>
+        </span>
+        @if (amountError()) {
+          <span class="text-xs text-error" [id]="'lead-amount-error-' + mode()">{{
+            amountError()
+          }}</span>
+        }
+      </dd>
+    </div>
+    <div class="flex items-center gap-2">
+      <dt class="w-28 shrink-0 text-[13px] text-muted">
+        <label [for]="'lead-follow-up-' + mode()">{{
+          short ? 'Relance' : 'Prochaine relance'
+        }}</label>
+      </dt>
+      <dd class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <input
+          type="datetime-local"
+          [id]="'lead-follow-up-' + mode()"
+          class="h-9 w-full max-w-56 rounded-control border border-transparent bg-transparent px-2 text-[13px] font-medium text-badge-amber-ink hover:border-field-border focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary max-lg:text-base"
+          [value]="followUpInput()"
+          [attr.aria-describedby]="followUp() ? 'lead-follow-up-text-' + mode() : null"
+          (input)="followUpInput.set($any($event.target).value)"
+          (change)="saveFollowUp()"
+        />
+        @if (followUp()) {
+          <span class="sr-only" [id]="'lead-follow-up-text-' + mode()">{{ followUp() }}</span>
+        }
+      </dd>
+    </div>
+    @if (quoteViews()) {
+      <ng-container
+        [ngTemplateOutlet]="row"
+        [ngTemplateOutletContext]="{
+          label: short ? 'Consulté' : 'Devis consulté',
+          value: quoteViews(),
+          tone: 'green',
+        }"
+      />
+    }
+  </dl>
+</ng-template>
+
+<!-- Note enregistrée automatiquement -->
+<ng-template #noteField let-heading="heading">
+  <div class="flex items-center justify-between gap-2">
+    @if (heading === 'h2') {
+      <h2 class="text-sm font-semibold text-ink"><label for="lead-note">Note</label></h2>
+    } @else {
+      <h3 class="text-xs font-semibold text-faint"><label for="lead-note">Note</label></h3>
+    }
+    <span class="text-xs text-faint" aria-live="polite">
+      @switch (noteState()) {
+        @case ('saving') {
+          Enregistrement…
+        }
+        @case ('saved') {
+          Enregistré
+        }
+        @case ('error') {
+          <span class="text-error">Non enregistré, réessayez</span>
+        }
+      }
+    </span>
+  </div>
+  <textarea
+    vtTextarea
+    id="lead-note"
+    class="min-h-[72px] resize-none text-sm text-ink-2 lg:text-sm"
+    placeholder="Horaires de rappel, accès, détails du chantier…"
+    [attr.maxlength]="limits.note"
+    [value]="note()"
+    (input)="onNoteInput($any($event.target).value)"
+    (blur)="saveNote()"
+  ></textarea>
+</ng-template>
+
+<!-- Conservation et suppression (RGPD) -->
+<ng-template #dangerZone>
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="flex-1 text-xs text-faint">Données conservées {{ retention() }} (RGPD)</span>
+    @if (confirmDelete()) {
+      <span class="flex items-center gap-2" role="group" aria-label="Confirmer la suppression">
+        <button vtButton variant="ghost" size="sm" (click)="confirmDelete.set(false)">
+          Annuler
+        </button>
+        <button
+          vtButton
+          variant="danger"
+          size="sm"
+          [attr.aria-disabled]="deleting() || null"
+          (click)="remove()"
+        >
+          {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
+        </button>
+      </span>
+    } @else {
+      <button
+        vtButton
+        variant="ghost"
+        size="sm"
+        class="text-danger-ink hover:text-danger-ink-hover"
+        (click)="confirmDelete.set(true)"
+      >
+        Supprimer ce prospect
+      </button>
+    }
+  </div>
+</ng-template>

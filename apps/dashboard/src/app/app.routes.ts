@@ -46,6 +46,19 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./home/home').then((m) => m.Home),
       },
       {
+        path: 'prospects',
+        canActivate: [hasSiteGuard],
+        title: 'Prospects - Vitrio',
+        loadComponent: () => import('./prospects/prospects').then((m) => m.Prospects),
+        children: [
+          {
+            path: ':leadId',
+            title: 'Fiche prospect - Vitrio',
+            loadComponent: () => import('./prospects/lead-page').then((m) => m.LeadPage),
+          },
+        ],
+      },
+      {
         path: 'bienvenue',
         title: 'Bienvenue - Vitrio',
         loadComponent: () => import('./shell/no-site').then((m) => m.NoSite),
