@@ -1,4 +1,10 @@
-import { isSpamTrap, submitLead, toEventRequest, toLeadRequest } from './lead-form';
+import {
+  isSameSiteRequest,
+  isSpamTrap,
+  submitLead,
+  toEventRequest,
+  toLeadRequest,
+} from './lead-form';
 
 const env = {
   production: false,
@@ -43,8 +49,10 @@ describe('toLeadRequest', () => {
   });
 
   it('repère le champ piège rempli par les robots', () => {
-    expect(isSpamTrap({ website: 'http://spam.example' })).toBe(true);
-    expect(isSpamTrap({ website: '' })).toBe(false);
+    expect(isSpamTrap({ hp_ref: 'http://spam.example' })).toBe(true);
+    expect(isSpamTrap({ hp_ref: '' })).toBe(false);
+    // L'ancien nom, rempli par certains navigateurs, n'écarte plus un vrai visiteur.
+    expect(isSpamTrap({ website: 'https://mon-site.fr' })).toBe(false);
   });
 });
 
@@ -54,22 +62,36 @@ describe('submitLead', () => {
   it.each([
     [204, { kind: 'sent' }],
     [404, { kind: 'unknown-site' }],
-    [429, { kind: 'rejected', reason: 'trop' }],
-    [400, { kind: 'rejected', reason: 'erreur' }],
-    [403, { kind: 'rejected', reason: 'erreur' }],
-    [500, { kind: 'rejected', reason: 'indisponible' }],
+    [429, { kind: 'rejected', status: 429 }],
+    [400, { kind: 'rejected', status: 422 }],
+    [403, { kind: 'rejected', status: 422 }],
+    [500, { kind: 'rejected', status: 503 }],
   ])('réponse %i de l’API → %o', async (status, outcome) => {
     const request = toLeadRequest({ name: 'x' }, 'a.fr', 'ip');
-    expect(await submitLead(request, env, respond(status) as never)).toEqual(outcome);
+    expect(await submitLead(request, env, respond(status) as never)).toMatchObject(outcome);
+  });
+
+  it('reprend le message précis de l’API pour un champ refusé', async () => {
+    const response = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ message: ['Numéro de téléphone invalide.'] }), {
+          status: 400,
+        }),
+    );
+    expect(await submitLead(toLeadRequest({}, 'a.fr', 'ip'), env, response as never)).toEqual({
+      kind: 'rejected',
+      status: 422,
+      message: 'Numéro de téléphone invalide. Corrigez, puis réessayez.',
+    });
   });
 
   it('signale une API injoignable sans lever d’erreur', async () => {
     const failing = vi.fn(async () => {
       throw new Error('ECONNREFUSED');
     });
-    expect(await submitLead(toLeadRequest({}, 'a.fr', 'ip'), env, failing as never)).toEqual({
+    expect(await submitLead(toLeadRequest({}, 'a.fr', 'ip'), env, failing as never)).toMatchObject({
       kind: 'rejected',
-      reason: 'indisponible',
+      status: 503,
     });
   });
 });
@@ -88,5 +110,16 @@ describe('toEventRequest', () => {
       toEventRequest({ type: 'CALL_CLICK', path: 'https://x' }, 'a.fr', 'ip', undefined),
     ).toBeNull();
     expect(toEventRequest('texte', 'a.fr', 'ip', undefined)).toBeNull();
+  });
+});
+
+describe('isSameSiteRequest', () => {
+  it('accepte le site lui-même et refuse un autre site', () => {
+    expect(
+      isSameSiteRequest({ host: 'a.fr', origin: 'https://a.fr', 'sec-fetch-site': 'same-origin' }),
+    ).toBe(true);
+    expect(isSameSiteRequest({ host: 'a.fr' })).toBe(true);
+    expect(isSameSiteRequest({ host: 'a.fr', origin: 'https://pirate.fr' })).toBe(false);
+    expect(isSameSiteRequest({ host: 'a.fr', 'sec-fetch-site': 'cross-site' })).toBe(false);
   });
 });

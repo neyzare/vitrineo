@@ -1,6 +1,7 @@
 import {
   lucideBath,
   lucideCheck,
+  lucideChevronDown,
   lucideClock,
   lucideDroplets,
   lucideImage,
@@ -16,6 +17,7 @@ import {
 export const SITE_ICONS = {
   lucideBath,
   lucideCheck,
+  lucideChevronDown,
   lucideClock,
   lucideDroplets,
   lucideImage,

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { enabledSections } from '@vitrio/site-schema';
 import { Seo } from '../core/seo';
-import { SITE } from '../core/site';
+import { FORM_CONFIG, SITE } from '../core/site';
 import { hasContent } from '../layout/site-header';
 import { AreaSection } from '../sections/area-section';
 import { ContactSection } from '../sections/contact-section';
@@ -99,6 +99,9 @@ export class HomePage {
   protected readonly sections = enabledSections(this.site.content).filter(hasContent);
 
   constructor() {
-    inject(Seo).apply({ ...this.site.content.seo, path: '/' });
+    // Envoi du formulaire refusé : le titre de la page l'annonce aussi.
+    const error = inject(FORM_CONFIG).submission ? 'Erreur : ' : '';
+    const seo = this.site.content.seo;
+    inject(Seo).apply({ ...seo, title: `${error}${seo.title}`, path: '/' });
   }
 }

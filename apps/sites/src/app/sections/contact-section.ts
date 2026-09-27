@@ -1,27 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  RendererFactory2,
-} from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, input, RendererFactory2 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { LEAD_FORM_LIMITS } from '@vitrio/shared-types';
+import { LEAD_FORM_LIMITS, LEAD_PHONE_HTML_PATTERN } from '@vitrio/shared-types';
 import { findSection, type SectionOf } from '@vitrio/site-schema';
-import { map } from 'rxjs';
 import { formatDays, formatTime, telHref } from '../core/format';
 import { FORM_CONFIG, SITE } from '../core/site';
-
-/** Message affiché après un envoi refusé (paramètre `demande` de l'URL). */
-const FORM_ERRORS: Readonly<Record<string, string>> = {
-  erreur: 'Votre demande n’a pas pu être envoyée. Vérifiez les champs, puis réessayez.',
-  trop: 'Trop de demandes envoyées depuis votre connexion. Réessayez dans quelques minutes, ou appelez-nous.',
-  indisponible: 'Le service est momentanément indisponible. Réessayez, ou appelez-nous.',
-};
 
 const FIELD =
   'w-full rounded-field border border-field-border bg-surface px-3.5 text-base text-ink placeholder:text-faint focus-visible:border-primary';
@@ -94,19 +78,30 @@ const FIELD =
         method="post"
         action="/demande"
         data-lead-form
-        class="flex flex-col gap-4 rounded-block bg-surface p-6 text-ink sm:p-7"
+        class="on-light flex flex-col gap-4 rounded-block bg-surface p-6 text-ink sm:p-7"
         [attr.aria-labelledby]="section().id + '-formulaire'"
       >
         <h3 [id]="section().id + '-formulaire'" class="font-display text-xl font-bold">
           Demander un devis
         </h3>
-        @if (error(); as message) {
+        <p class="-mt-2 text-sm text-muted">
+          Tous les champs sont obligatoires, sauf mention contraire.
+        </p>
+        @if (submission?.error; as message) {
+          <!-- Rendu après un envoi refusé : le message reçoit le focus (lu par les lecteurs
+               d'écran, page amenée au formulaire), la saisie est conservée. Sans JavaScript,
+               autofocus est le seul moyen d'y conduire le visiteur. -->
+          <!-- eslint-disable @angular-eslint/template/no-autofocus -->
           <p
+            id="demande-erreur"
+            tabindex="-1"
+            autofocus
             class="rounded-field bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger-ink"
             role="alert"
           >
             {{ message }}
           </p>
+          <!-- eslint-enable @angular-eslint/template/no-autofocus -->
         }
         <div class="grid gap-4 sm:grid-cols-2">
           <p class="flex flex-col gap-1.5">
@@ -114,6 +109,7 @@ const FIELD =
             <input
               id="demande-nom"
               name="name"
+              [value]="values.name ?? ''"
               autocomplete="name"
               required
               [attr.maxlength]="limits.name"
@@ -127,6 +123,7 @@ const FIELD =
             <input
               id="demande-telephone"
               name="phone"
+              [value]="values.phone ?? ''"
               type="tel"
               autocomplete="tel"
               required
@@ -140,6 +137,7 @@ const FIELD =
             <input
               id="demande-email"
               name="email"
+              [value]="values.email ?? ''"
               type="email"
               autocomplete="email"
               [attr.maxlength]="limits.email"
@@ -153,6 +151,7 @@ const FIELD =
             <input
               id="demande-commune"
               name="city"
+              [value]="values.city ?? ''"
               autocomplete="address-level2"
               [attr.maxlength]="limits.city"
               [class]="field + ' h-12'"
@@ -161,11 +160,27 @@ const FIELD =
         </div>
         <p class="flex flex-col gap-1.5">
           <label for="demande-besoin" class="text-sm font-semibold text-ink-2">Votre besoin</label>
-          <select id="demande-besoin" name="subject" required [class]="field + ' h-12'">
-            @for (subject of subjects; track subject) {
-              <option [value]="subject">{{ subject }}</option>
-            }
-          </select>
+          <span class="relative">
+            <select
+              id="demande-besoin"
+              name="subject"
+              required
+              [class]="field + ' h-12 cursor-pointer appearance-none pr-10'"
+            >
+              <option value="" disabled [selected]="!values.subject">Choisissez…</option>
+              @for (subject of subjects; track subject) {
+                <option [value]="subject" [selected]="subject === values.subject">
+                  {{ subject }}
+                </option>
+              }
+            </select>
+            <ng-icon
+              name="lucideChevronDown"
+              size="18"
+              class="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+          </span>
         </p>
         <p class="flex flex-col gap-1.5">
           <label for="demande-message" class="text-sm font-semibold text-ink-2"
@@ -179,17 +194,27 @@ const FIELD =
             [attr.maxlength]="limits.message"
             [class]="field + ' py-3 leading-normal'"
             placeholder="Décrivez votre besoin, vos disponibilités…"
+            [value]="values.message ?? ''"
           ></textarea>
         </p>
-        <label class="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium">
-          <input type="checkbox" name="isUrgent" value="oui" class="size-5 accent-primary" />
-          C’est urgent
-        </label>
+        <p class="flex min-h-11 items-center gap-3">
+          <input
+            id="demande-urgent"
+            type="checkbox"
+            name="isUrgent"
+            value="oui"
+            class="size-5 cursor-pointer accent-primary"
+            [checked]="values.isUrgent ?? false"
+          />
+          <label for="demande-urgent" class="cursor-pointer text-[15px] font-medium"
+            >C’est urgent</label
+          >
+        </p>
 
         <!-- Champ piège : invisible pour les visiteurs, rempli par les robots. -->
         <p class="absolute -left-[9999px]" aria-hidden="true">
-          <label for="demande-site">Ne pas remplir</label>
-          <input id="demande-site" name="website" tabindex="-1" autocomplete="off" />
+          <label for="demande-piege">Ne pas remplir</label>
+          <input id="demande-piege" name="hp_ref" tabindex="-1" autocomplete="off" />
         </p>
         <!-- Visite (page d'arrivée, source), complétée par le script du site s'il s'exécute. -->
         <input type="hidden" name="landingPath" />
@@ -197,6 +222,12 @@ const FIELD =
         <input type="hidden" name="pagesViewed" />
 
         @if (turnstileSiteKey) {
+          <noscript>
+            <p class="rounded-field bg-accent-soft px-3.5 py-2.5 text-sm text-ink">
+              La vérification anti-spam demande JavaScript. Sans lui, appelez-nous directement au
+              {{ business.phone }}.
+            </p>
+          </noscript>
           <div class="cf-turnstile" [attr.data-sitekey]="turnstileSiteKey" data-language="fr"></div>
         }
 
@@ -206,9 +237,9 @@ const FIELD =
         >
           Envoyer ma demande
         </button>
-        <p class="text-xs leading-relaxed text-muted">
+        <p class="text-[13px] leading-relaxed text-muted">
           Vos informations servent uniquement à vous recontacter.
-          <a routerLink="/confidentialite" class="underline hover:text-ink"
+          <a routerLink="/confidentialite" class="-my-3 inline-block py-3 underline hover:text-ink"
             >Politique de confidentialité</a
           >
         </p>
@@ -223,6 +254,7 @@ export class ContactSection {
   protected readonly business = this.site.content.business;
   protected readonly tel = telHref(this.business.phone);
   protected readonly limits = LEAD_FORM_LIMITS;
+  protected readonly phonePattern = LEAD_PHONE_HTML_PATTERN;
   protected readonly field = FIELD;
   protected readonly turnstileSiteKey = inject(FORM_CONFIG).turnstileSiteKey;
   protected readonly hours = this.business.hours.map(
@@ -234,10 +266,9 @@ export class ContactSection {
     'Autre demande',
   ];
 
-  private readonly query = toSignal(
-    inject(ActivatedRoute).queryParamMap.pipe(map((params) => params.get('demande'))),
-  );
-  protected readonly error = computed(() => FORM_ERRORS[this.query() ?? ''] ?? null);
+  /** Envoi refusé rendu à nouveau : message et saisie du visiteur. */
+  protected readonly submission = inject(FORM_CONFIG).submission;
+  protected readonly values = this.submission?.values ?? {};
 
   constructor() {
     if (this.turnstileSiteKey) this.addTurnstileScript();

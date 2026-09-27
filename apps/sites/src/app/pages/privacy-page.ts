@@ -32,6 +32,13 @@ import { LegalPage } from './legal-page';
           servent uniquement à vous répondre et à établir un devis.
         </p>
         <p>
+          Sont joints à votre demande, pour savoir comment vous avez trouvé le site : la page par
+          laquelle vous êtes arrivé, les pages consultées et la source de la visite (moteur de
+          recherche, carte, réseau social). Ces informations sont conservées le temps de la visite
+          dans la mémoire de l’onglet de votre navigateur (stockage de session), qui s’efface à sa
+          fermeture. Ce stockage sert uniquement à votre demande.
+        </p>
+        <p>
           Base légale : les mesures précontractuelles prises à votre demande (article 6.1.b du
           RGPD).
         </p>
@@ -41,7 +48,10 @@ import { LegalPage } from './legal-page';
         <p>
           Vos informations sont réservées à {{ legal.legalName }}. Elles sont hébergées par Vitrio,
           qui fournit ce site et agit comme sous-traitant, ainsi que par ses prestataires d’envoi
-          d’e-mails et de SMS pour vous répondre. Elles ne sont jamais vendues ni cédées.
+          d’e-mails et de SMS pour vous répondre. Le formulaire est protégé contre les envois
+          automatiques par Cloudflare Turnstile, qui reçoit votre adresse IP et des informations
+          techniques sur votre navigateur, et peut les traiter hors de l’Union européenne dans le
+          cadre de clauses contractuelles types. Elles ne sont jamais vendues ni cédées.
         </p>
       </section>
       <section>

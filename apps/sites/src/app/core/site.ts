@@ -24,6 +24,22 @@ export const HOSTING = new InjectionToken<HostingProvider>('HOSTING');
 export interface FormConfig {
   /** Clé publique Cloudflare Turnstile ; absente en local (vérification désactivée). */
   turnstileSiteKey?: string;
+  /** Envoi refusé : la page est rendue à nouveau avec la saisie et le message d'erreur. */
+  submission?: FormSubmission;
+}
+
+/** Saisie renvoyée au visiteur après un envoi refusé (jamais mise en cache). */
+export interface FormSubmission {
+  error: string;
+  values: {
+    name?: string;
+    phone?: string;
+    email?: string;
+    city?: string;
+    subject?: string;
+    message?: string;
+    isUrgent?: boolean;
+  };
 }
 
 export const FORM_CONFIG = new InjectionToken<FormConfig>('FORM_CONFIG');

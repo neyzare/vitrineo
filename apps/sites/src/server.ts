@@ -4,12 +4,12 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import { findSection } from '@vitrio/site-schema';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  FORBIDDEN_PAGE,
   NOT_FOUND_PAGE,
   robotsTxt,
   sitemapXml,
@@ -18,9 +18,11 @@ import {
 } from './server/documents';
 import { readSitesEnv } from './server/env';
 import {
+  isSameSiteRequest,
   isSpamTrap,
   submitEvent,
   submitLead,
+  submittedValues,
   toEventRequest,
   toLeadRequest,
 } from './server/lead-form';
@@ -113,21 +115,43 @@ function clientIp(req: express.Request): string {
 }
 
 // Formulaire de demande : vrai formulaire HTML envoyé au domaine du site (sans JavaScript).
-// Réponse « Post/Redirect/Get » : page de remerciement, ou retour au formulaire avec un message.
+// Envoi réussi : redirection vers /merci (Post/Redirect/Get). Envoi refusé : la page d'accueil
+// est rendue de nouveau avec la saisie et un message qui reçoit le focus (jamais mise en cache).
 app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (req, res, next) => {
   const site = res.locals['site'] as RenderedSite;
-  const contactId = findSection(site.content, 'contact')?.id ?? 'contact';
   res.setHeader('cache-control', ERROR_CACHE_CONTROL);
   const body = (req.body ?? {}) as Record<string, unknown>;
+  if (!isSameSiteRequest(req.headers as Record<string, string>)) {
+    res.status(403).type('html').send(FORBIDDEN_PAGE);
+    return;
+  }
   if (isSpamTrap(body)) {
     res.redirect(303, '/merci');
     return;
   }
   submitLead(toLeadRequest(body, req.headers.host ?? '', clientIp(req)), env)
-    .then((outcome) => {
-      if (outcome.kind === 'sent') res.redirect(303, '/merci');
-      else if (outcome.kind === 'unknown-site') res.status(404).type('html').send(NOT_FOUND_PAGE);
-      else res.redirect(303, `/?demande=${outcome.reason}#${contactId}`);
+    .then(async (outcome) => {
+      if (outcome.kind === 'sent') return res.redirect(303, '/merci');
+      if (outcome.kind === 'unknown-site') return res.status(404).type('html').send(NOT_FOUND_PAGE);
+      const page = await angularApp.handle(
+        new Request(`http://${req.headers.host ?? 'localhost'}/`, {
+          headers: { host: req.headers.host ?? '', accept: 'text/html' },
+        }),
+        {
+          site,
+          hosting: env.hosting,
+          form: {
+            ...(env.turnstileSiteKey ? { turnstileSiteKey: env.turnstileSiteKey } : {}),
+            submission: { error: outcome.message, values: submittedValues(body) },
+          },
+        },
+      );
+      if (!page) return next();
+      res
+        .status(outcome.status)
+        .type('html')
+        .send(stripClientScripts(await page.text()));
+      return undefined;
     })
     .catch(next);
 });
@@ -135,6 +159,10 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
 // Clics sur « Appeler » et l'e-mail, envoyés par le script du site (sendBeacon).
 app.post('/e', express.json({ limit: '2kb', type: () => true }), (req, res) => {
   res.setHeader('cache-control', ERROR_CACHE_CONTROL);
+  if (!isSameSiteRequest(req.headers as Record<string, string>)) {
+    res.status(403).end();
+    return;
+  }
   const request = toEventRequest(
     req.body,
     req.headers.host ?? '',

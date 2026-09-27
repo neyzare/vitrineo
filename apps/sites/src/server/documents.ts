@@ -47,6 +47,11 @@ export const NOT_FOUND_PAGE = errorPage(
   'Aucun site n’est publié à cette adresse. Vérifiez l’adresse saisie.',
 );
 
+export const FORBIDDEN_PAGE = errorPage(
+  'Envoi refusé',
+  'Cette demande doit être envoyée depuis le formulaire du site. Revenez sur le site, puis réessayez.',
+);
+
 export const UNAVAILABLE_PAGE = errorPage(
   'Site momentanément indisponible',
   'Le site ne peut pas être affiché pour le moment. Réessayez dans quelques minutes.',

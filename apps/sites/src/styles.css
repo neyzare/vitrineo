@@ -22,3 +22,7 @@
 .on-dark :focus-visible {
   outline-color: var(--color-mint);
 }
+/* Bloc clair posé sur un fond sombre (formulaire de contact) : anneau de la couleur principale. */
+.on-dark .on-light :focus-visible {
+  outline-color: var(--color-primary);
+}

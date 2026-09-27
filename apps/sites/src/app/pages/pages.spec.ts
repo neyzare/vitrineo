@@ -60,12 +60,14 @@ describe('Pages d’un site', () => {
         'subject',
         'message',
         'isUrgent',
-        'website',
+        'hp_ref',
       ]),
     );
     expect(names).not.toContain('siteId');
     const subjects = [...(form?.querySelectorAll('option') ?? [])].map((option) => option.value);
+    // Première option vide : le visiteur doit choisir (champ obligatoire).
     expect(subjects).toEqual([
+      '',
       'Dépannage et fuites',
       'Chauffe-eau et ballons',
       'Salle de bain',
