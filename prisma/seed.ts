@@ -32,10 +32,13 @@ const SUBDOMAIN_BASE = 'vitrio.fr';
 const DAY_MS = 86_400_000;
 const MOCKUP_TODAY = Date.UTC(2026, 8, 25);
 const today = new Date();
-const TODAY = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+/** Aujourd'hui en jour de Paris (comme l'API) : minuit UTC de ce jour, pour les colonnes date. */
+const PARIS_TODAY = today.toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const [PARIS_YEAR, PARIS_MONTH] = PARIS_TODAY.split('-').map(Number) as [number, number];
+const TODAY = Date.parse(`${PARIS_TODAY}T00:00:00Z`);
 const DAY_SHIFT_MS = TODAY - MOCKUP_TODAY;
 /** Décalage en mois, pour les dates « au 1er du mois » (factures, rapports). */
-const MONTH_SHIFT = (today.getUTCFullYear() - 2026) * 12 + (today.getUTCMonth() - 8);
+const MONTH_SHIFT = (PARIS_YEAR - 2026) * 12 + (PARIS_MONTH - 1 - 8);
 
 /** Date des maquettes (heure de Paris) décalée à aujourd'hui. */
 function at(mockup: string): Date {
@@ -65,7 +68,7 @@ function past(mockup: string): Date {
  * que soit le jour du seed.
  */
 function inCurrentMonth(date: Date): Date {
-  const monthStartMs = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1, 8);
+  const monthStartMs = Date.UTC(PARIS_YEAR, PARIS_MONTH - 1, 1, 8);
   return new Date(Math.min(Math.max(date.getTime(), monthStartMs), NOW - 60_000));
 }
 
