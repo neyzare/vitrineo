@@ -8,6 +8,8 @@ import type { IsoDateTime, Lead, LeadEventPayload } from './models';
 /** Prospects par page de la liste : par défaut, et au plus. */
 export const LEADS_PAGE_SIZE = 20;
 export const LEADS_MAX_PAGE_SIZE = 100;
+/** Au-delà, le décalage (`skip`) coûterait trop cher en base. */
+export const LEADS_MAX_PAGE = 10_000;
 /** Cartes renvoyées au plus par colonne du kanban ; les autres sont comptées. */
 export const LEADS_BOARD_COLUMN_LIMIT = 30;
 

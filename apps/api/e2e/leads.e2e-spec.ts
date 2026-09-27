@@ -300,6 +300,60 @@ describe('Prospects (e2e)', () => {
       }
     });
 
+    it('refuse une mise à jour vide', async () => {
+      const id = await firstLeadId('Karim Benali');
+      await e2e
+        .http()
+        .patch(url(siteA, `/${id}`))
+        .set('Origin', ORIGIN)
+        .set('Cookie', ownerA)
+        .send({})
+        .expect(400);
+    });
+
+    it('ne prolonge la conservation que sur un changement de statut', async () => {
+      const id = await firstLeadId('Nathalie Roy');
+      const before = await e2e.prisma.lead.findUniqueOrThrow({ where: { id } });
+      await e2e
+        .http()
+        .patch(url(siteA, `/${id}`))
+        .set('Origin', ORIGIN)
+        .set('Cookie', ownerA)
+        .send({ note: 'Retouche' })
+        .expect(200);
+      const after = await e2e.prisma.lead.findUniqueOrThrow({ where: { id } });
+      expect(after.lastActivityAt).toEqual(before.lastActivityAt);
+    });
+
+    it('refuse un changement de statut concurrent (409)', async () => {
+      const id = await firstLeadId('Nathalie Roy');
+      const responses = await Promise.all(
+        (['WON', 'LOST'] as const).map((status) =>
+          e2e
+            .http()
+            .patch(url(siteA, `/${id}`))
+            .set('Origin', ORIGIN)
+            .set('Cookie', ownerA)
+            .send({ status }),
+        ),
+      );
+      const codes = responses.map((response) => response.status).sort();
+      // Selon l'ordre d'arrivée : les deux passent l'un après l'autre, ou le second reçoit 409.
+      expect([
+        [200, 200],
+        [200, 409],
+      ]).toContainEqual(codes);
+      const events = await e2e.prisma.leadEvent.findMany({
+        where: { leadId: id, type: 'STATUS_CHANGED' },
+        orderBy: { occurredAt: 'asc' },
+      });
+      // Chaque événement part du statut réellement en place : l'historique reste cohérent.
+      const transitions = events.map((event) => event.data as { from: string; to: string });
+      transitions.slice(1).forEach((transition, index) => {
+        expect(transition.from).toBe(transitions[index]?.to);
+      });
+    });
+
     it('trace une prise de contact depuis la fiche', async () => {
       const id = await firstLeadId('Karim Benali');
       await e2e

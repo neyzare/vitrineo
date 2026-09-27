@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
   type CreateLeadRequest,
@@ -23,6 +23,8 @@ import { type CsvLead, leadsToCsv } from './leads-csv';
 
 /** Période du délai moyen de rappel. */
 const CALLBACK_WINDOW_DAYS = 90;
+/** Événements affichés au plus dans la fiche, les plus récents. */
+const HISTORY_LIMIT = 100;
 /** Garde-fou de l'export : au-delà, le fichier n'est plus exploitable dans un tableur. */
 const EXPORT_LIMIT = 10_000;
 /** Un statut atteint seulement après avoir parlé au prospect : marque le premier contact. */
@@ -137,6 +139,7 @@ export class LeadsService {
         site: { select: { leadRetentionMonths: true } },
         events: {
           orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+          take: HISTORY_LIMIT,
           select: {
             id: true,
             type: true,
@@ -149,8 +152,16 @@ export class LeadsService {
     });
     if (!lead) throw new NotFoundException();
 
+    // Compté à part : l'historique affiché est tronqué, les ouvertures du devis ne le sont pas.
+    const [viewCount, lastView] = await Promise.all([
+      this.prisma.leadEvent.count({ where: { siteId, leadId, type: 'QUOTE_VIEWED' } }),
+      this.prisma.leadEvent.findFirst({
+        where: { siteId, leadId, type: 'QUOTE_VIEWED' },
+        orderBy: { occurredAt: 'desc' },
+        select: { occurredAt: true },
+      }),
+    ]);
     const { site, events, ...rest } = lead;
-    const views = events.filter((event) => event.type === 'QUOTE_VIEWED');
     return {
       ...rest,
       nextFollowUpAt: rest.nextFollowUpAt?.toISOString() ?? null,
@@ -169,8 +180,8 @@ export class LeadsService {
           }) as LeadEventView,
       ),
       quoteViews: {
-        count: views.length,
-        lastAt: views[0]?.occurredAt.toISOString() ?? null,
+        count: viewCount,
+        lastAt: lastView?.occurredAt.toISOString() ?? null,
       },
       retentionMonths: site.leadRetentionMonths,
     };
@@ -216,7 +227,12 @@ export class LeadsService {
 
   /**
    * Mise à jour partielle. Un changement de statut ajoute un événement STATUS_CHANGED dans la
-   * même transaction ; passer à « Devis envoyé » ou « Gagné » marque le premier contact.
+   * même transaction ; passer à « Devis envoyé » ou « Gagné » marque le premier contact. Seul
+   * un changement de statut compte comme activité (point de départ de la purge RGPD) : une
+   * retouche de note ou de montant ne prolonge pas la conservation.
+   *
+   * Deux changements de statut simultanés : l'écriture est conditionnée au statut lu, le second
+   * reçoit 409 au lieu d'écrire un historique incohérent.
    */
   async update(
     siteId: string,
@@ -232,7 +248,7 @@ export class LeadsService {
       });
       if (!current) throw new NotFoundException();
 
-      const data: Prisma.LeadUpdateInput = { lastActivityAt: now };
+      const data: Prisma.LeadUpdateManyMutationInput = {};
       if (input.amountCents !== undefined) data.amountCents = input.amountCents;
       if (input.nextFollowUpAt !== undefined) {
         data.nextFollowUpAt = input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null;
@@ -240,25 +256,32 @@ export class LeadsService {
       if (input.note !== undefined) data.note = input.note || null;
       if (input.lostReason !== undefined) data.lostReason = input.lostReason || null;
 
-      const statusChanged = input.status !== undefined && input.status !== current.status;
-      if (statusChanged && input.status) {
-        data.status = input.status;
+      const to =
+        input.status !== undefined && input.status !== current.status ? input.status : null;
+      if (to) {
+        data.status = to;
         data.statusChangedAt = now;
-        if (!current.firstContactAt && CONTACTED_STATUSES.includes(input.status)) {
-          data.firstContactAt = now;
-        }
+        data.lastActivityAt = now;
+        if (!current.firstContactAt && CONTACTED_STATUSES.includes(to)) data.firstContactAt = now;
         // Le motif de perte n'a plus de sens une fois le prospect repris.
         if (current.status === 'LOST' && input.lostReason === undefined) data.lostReason = null;
       }
+      if (Object.keys(data).length === 0) return;
 
-      await tx.lead.update({ where: { id_siteId: { id: leadId, siteId } }, data });
-      if (statusChanged && input.status) {
+      const { count } = await tx.lead.updateMany({
+        where: { id: leadId, siteId, status: current.status },
+        data,
+      });
+      if (count === 0) {
+        throw new ConflictException('Ce prospect vient d’être modifié. Rechargez la fiche.');
+      }
+      if (to) {
         await tx.leadEvent.create({
           data: {
             siteId,
             leadId,
             type: 'STATUS_CHANGED',
-            data: { from: current.status, to: input.status },
+            data: { from: current.status, to },
             authorId,
             occurredAt: now,
           },

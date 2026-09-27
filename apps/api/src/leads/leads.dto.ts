@@ -8,6 +8,7 @@ import {
   type LeadContactChannel,
   type LeadFilters,
   type LeadStatus,
+  LEADS_MAX_PAGE,
   LEADS_MAX_PAGE_SIZE,
   LEADS_PAGE_SIZE,
   type LogLeadContactRequest,
@@ -61,6 +62,7 @@ export class LeadListQueryDto extends LeadFiltersDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(LEADS_MAX_PAGE)
   page = 1;
 
   @IsOptional()

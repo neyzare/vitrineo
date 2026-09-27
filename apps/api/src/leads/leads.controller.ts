@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -107,6 +108,9 @@ export class LeadsController {
     @LeadId() leadId: string,
     @Body() body: UpdateLeadDto,
   ): Promise<LeadDetail> {
+    if (Object.values(body).every((value) => value === undefined)) {
+      throw new BadRequestException('Aucune modification à enregistrer.');
+    }
     return this.leads.update(site.id, user.id, leadId, body);
   }
 
