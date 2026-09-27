@@ -2,7 +2,9 @@ import {
   type InternalLeadRequest,
   type InternalSiteEventRequest,
   LEAD_FORM_LIMITS,
+  LEAD_PHONE,
   SITE_EVENT_TYPES,
+  SITE_PATH,
   type SiteEventType,
 } from '@vitrio/shared-types';
 import { Transform } from 'class-transformer';
@@ -20,11 +22,16 @@ import {
   ValidateIf,
 } from 'class-validator';
 
+/** Espaces de bord retirés et caractères de contrôle supprimés (PostgreSQL refuse l'octet nul). */
 const trim = () =>
-  Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value));
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? // eslint-disable-next-line no-control-regex
+        value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim()
+      : value,
+  );
 
-/** Chemin de page du site (`/`, `/mentions-legales`), sans domaine. */
-const PATH = /^\/[^\s]*$/;
+const PATH = SITE_PATH;
 
 export class InternalLeadDto implements InternalLeadRequest {
   @IsString()
@@ -48,7 +55,7 @@ export class InternalLeadDto implements InternalLeadRequest {
 
   @trim()
   @IsString()
-  @Matches(/^\+?[0-9 ().-]{6,20}$/, { message: 'Numéro de téléphone invalide.' })
+  @Matches(LEAD_PHONE, { message: 'Numéro de téléphone invalide.' })
   phone!: string;
 
   @IsOptional()

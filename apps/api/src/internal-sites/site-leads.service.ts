@@ -45,14 +45,23 @@ export class SiteLeadsService {
   /** Crée le prospect (canal formulaire de devis) et met en file les notifications. */
   async createLead(request: InternalLeadRequest, now = new Date()): Promise<void> {
     const site = await this.sites.byHost(request.host);
+    // Par site et par IP : un nœud de CDN partagé ne bloque pas les visiteurs des autres sites.
     await this.limiter.hit(
       'lead-ip',
-      this.limiter.ipKey(request.clientIp),
+      `${site.siteId}:${this.limiter.ipKey(request.clientIp)}`,
       this.limitPerIp,
       FORM_WINDOW_SECONDS,
     );
-    await this.limiter.hit('lead-site', site.siteId, FORM_LIMIT_PER_SITE, 60 * 60);
-    await this.turnstile.verify(request.turnstileToken, request.clientIp);
+    await this.turnstile.verify(request.turnstileToken, request.clientIp, request.host);
+    // Quota du site compté seulement après Turnstile : des envois refusés ne le consomment pas
+    // (sinon n'importe qui pourrait couper le formulaire d'un artisan).
+    await this.limiter.hit(
+      'lead-site',
+      site.siteId,
+      FORM_LIMIT_PER_SITE,
+      60 * 60,
+      'Ce site reçoit beaucoup de demandes en ce moment. Réessayez un peu plus tard, ou appelez directement.',
+    );
 
     const lead = await this.prisma.$transaction(async (tx) => {
       const created = await tx.lead.create({
@@ -99,7 +108,7 @@ export class SiteLeadsService {
     const site = await this.sites.byHost(request.host);
     await this.limiter.hit(
       'event-ip',
-      this.limiter.ipKey(request.clientIp),
+      `${site.siteId}:${this.limiter.ipKey(request.clientIp)}`,
       EVENTS_LIMIT_PER_IP,
       60,
     );

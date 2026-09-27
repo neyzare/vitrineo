@@ -1,7 +1,9 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { sha256 } from '@vitrio/server-queues';
+import { ConfigService } from '@nestjs/config';
+import { createHmac } from 'node:crypto';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';
+import type { ApiEnv } from '../config/env';
 
 /**
  * Compteurs à fenêtre fixe dans Redis pour les routes publiques des sites (formulaire, clics).
@@ -11,11 +13,24 @@ import { REDIS } from '../common/redis.module';
 @Injectable()
 export class SiteRateLimiter {
   private readonly logger = new Logger(SiteRateLimiter.name);
+  private readonly secret: string;
 
-  constructor(@Inject(REDIS) private readonly redis: Redis) {}
+  constructor(
+    @Inject(REDIS) private readonly redis: Redis,
+    config: ConfigService<ApiEnv, true>,
+  ) {
+    // Clé de l'empreinte : sans secret, une empreinte d'IPv4 se retrouve par force brute.
+    this.secret = config.get('INTERNAL_API_TOKEN', { infer: true });
+  }
 
   /** Lève 429 au-delà de `limit` appels sur `windowSeconds` pour cette clé. */
-  async hit(scope: string, key: string, limit: number, windowSeconds: number): Promise<void> {
+  async hit(
+    scope: string,
+    key: string,
+    limit: number,
+    windowSeconds: number,
+    message = 'Trop de demandes envoyées. Réessayez dans quelques minutes.',
+  ): Promise<void> {
     const redisKey = `rate:${scope}:${key}`;
     let count: number;
     try {
@@ -30,15 +45,31 @@ export class SiteRateLimiter {
       return;
     }
     if (count > limit) {
-      throw new HttpException(
-        'Trop de demandes envoyées. Réessayez dans quelques minutes.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
-  /** Empreinte d'une IP (clé de compteur, jamais conservée au-delà de la fenêtre). */
+  /**
+   * Empreinte d'une IP (clé de compteur, jamais conservée au-delà de la fenêtre). Une IPv6 est
+   * ramenée à son /64 : un même abonné en change librement à l'intérieur.
+   */
   ipKey(ip: string): string {
-    return sha256(`ip:${ip}`).slice(0, 32);
+    return createHmac('sha256', this.secret).update(networkOf(ip)).digest('hex').slice(0, 32);
   }
+}
+
+/** Réseau d'une IP pour la limitation : IPv4 telle quelle, IPv6 réduite à son préfixe /64. */
+export function networkOf(ip: string): string {
+  const address = ip.replace(/^::ffff:/i, '').toLowerCase();
+  if (!address.includes(':')) return address;
+  const [head = '', tail = ''] = address.split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = address.includes('::')
+    ? [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
+    : left;
+  return `${groups
+    .slice(0, 4)
+    .map((group) => group.replace(/^0+(?=.)/, ''))
+    .join(':')}::/64`;
 }
