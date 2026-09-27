@@ -100,7 +100,12 @@ export interface CardFooter {
  * ouvert, motif de perte. Une relance du jour ou en retard est en rouge.
  */
 export function cardFooter(lead: LeadListItem, now = new Date()): CardFooter | null {
-  if (lead.status === 'LOST') return lead.lostReason ? { text: lead.lostReason } : null;
+  if (lead.status === 'LOST') {
+    const reason = lead.lostReason?.trim();
+    return reason
+      ? { text: `Motif : ${reason.charAt(0).toLocaleLowerCase('fr-FR')}${reason.slice(1)}` }
+      : null;
+  }
   if (lead.status === 'WON' || lead.status === 'NEW') return null;
 
   const word = lead.status === 'TO_CALL' ? 'Rappel' : 'Relance';

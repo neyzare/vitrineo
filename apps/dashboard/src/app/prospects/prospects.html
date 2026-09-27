@@ -29,7 +29,8 @@
   </div>
 
   <div class="flex flex-col gap-3">
-    <!-- Onglets de statut : boutons sur grand écran, puces défilantes sur mobile -->
+    <!-- Onglets de statut, source ; en kanban, recherche compacte et choix de la vue sur la
+         même ligne (maquette AppProspects). -->
     <div class="hidden flex-wrap items-center gap-3 lg:flex">
       <div class="flex flex-wrap gap-1" role="group" aria-label="Statut">
         @for (tab of tabs; track tab.label) {
@@ -48,22 +49,41 @@
         }
       </div>
       <span class="flex-1"></span>
-      <label class="sr-only" for="lead-source">Source</label>
-      <select
-        vtSelect
-        id="lead-source"
-        class="h-[34px] w-auto rounded-control pr-8 text-[13px] font-semibold lg:text-[13px]"
-        (change)="selectSource($any($event.target).value)"
+      @if (state.showBoard()) {
+        <ng-container
+          [ngTemplateOutlet]="searchField"
+          [ngTemplateOutletContext]="{ compact: true }"
+        />
+      }
+      <label
+        class="relative inline-flex h-[34px] items-center gap-2 rounded-control border border-field-border bg-surface pl-3 text-[13px] font-semibold text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary hover:bg-surface-hover"
       >
-        <option value="" [selected]="!filters().source">Source : toutes</option>
-        @for (source of sources; track source.value) {
-          <option [value]="source.value" [selected]="filters().source === source.value">
-            Source : {{ source.label }}
-          </option>
-        }
-      </select>
+        <ng-icon name="lucideFilter" size="15" aria-hidden="true" />
+        <span class="sr-only">Source</span>
+        <select
+          class="field-sizing-content h-full cursor-pointer appearance-none bg-transparent pr-3 outline-none"
+          (change)="selectSource($any($event.target).value)"
+        >
+          <option value="" [selected]="!filters().source">Source : toutes</option>
+          @for (source of sources; track source.value) {
+            <option [value]="source.value" [selected]="filters().source === source.value">
+              Source : {{ source.label }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (state.showBoard()) {
+        <ng-container [ngTemplateOutlet]="viewSwitch" />
+      }
     </div>
 
+    <!-- Mobile : recherche puis puces défilantes (maquette MobileProspects) -->
+    <div class="lg:hidden">
+      <ng-container
+        [ngTemplateOutlet]="searchField"
+        [ngTemplateOutletContext]="{ compact: false }"
+      />
+    </div>
     <div
       class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 lg:hidden"
       role="group"
@@ -84,31 +104,53 @@
       }
     </div>
 
-    <div class="flex items-center gap-2.5">
-      <label
-        class="flex h-11 flex-1 items-center gap-2 rounded-tile border border-field-border bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary lg:h-10 lg:rounded-field"
-      >
-        <ng-icon name="lucideSearch" size="18" class="shrink-0 text-faint" aria-hidden="true" />
-        <span class="sr-only">Filtrer les prospects</span>
-        <input
-          type="search"
-          class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint lg:text-sm"
-          placeholder="Nom, téléphone, demande…"
-          [value]="search()"
-          (input)="onSearch($any($event.target).value)"
+    <!-- Liste sur grand écran : recherche pleine largeur et choix de la vue (maquette AppProspectsListe) -->
+    @if (!state.showBoard()) {
+      <div class="hidden items-center gap-2.5 lg:flex">
+        <ng-container
+          [ngTemplateOutlet]="searchField"
+          [ngTemplateOutletContext]="{ compact: false }"
         />
-      </label>
-      <!-- Enveloppe : la classe d'hôte « inline-flex » du composant l'emporterait sur « hidden ». -->
-      <div class="hidden lg:block">
-        <vt-segmented-control
-          aria-label="Affichage"
-          [options]="views"
-          [value]="filters().view"
-          (valueChange)="selectView($event)"
-        />
+        <ng-container [ngTemplateOutlet]="viewSwitch" />
       </div>
-    </div>
+    }
   </div>
+
+  <ng-template #searchField let-compact="compact">
+    <label
+      class="flex items-center gap-2 border border-field-border bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
+      [class]="
+        compact
+          ? 'h-[34px] w-48 rounded-control'
+          : 'h-11 flex-1 rounded-tile lg:h-10 lg:rounded-field'
+      "
+    >
+      <ng-icon
+        name="lucideSearch"
+        [size]="compact ? '15' : '18'"
+        class="shrink-0 text-faint"
+        aria-hidden="true"
+      />
+      <span class="sr-only">Filtrer les prospects</span>
+      <input
+        type="search"
+        class="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint"
+        [class]="compact ? 'lg:text-[13px]' : 'lg:text-sm'"
+        placeholder="Nom, téléphone, demande…"
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </label>
+  </ng-template>
+
+  <ng-template #viewSwitch>
+    <vt-segmented-control
+      aria-label="Affichage"
+      [options]="views"
+      [value]="filters().view"
+      (valueChange)="selectView($event)"
+    />
+  </ng-template>
 
   <!-- Indicateurs -->
   @if (stats().length) {

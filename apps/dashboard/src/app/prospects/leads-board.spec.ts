@@ -45,6 +45,16 @@ describe('moveLead', () => {
     expect(columns[1]?.total).toBe(5);
   });
 
+  it('annule un seul déplacement sans défaire les autres (échec de l’un des deux)', () => {
+    const afterA = moveLead(columns, 'a', 'WON', 0);
+    const afterB = moveLead(afterA, 'b', 'WON', 0);
+    // L'enregistrement de A échoue : A revient à sa place, B reste gagné.
+    const reverted = moveLead(afterB, 'a', 'NEW', 0);
+    expect(reverted[0]?.items.map((lead) => lead.id)).toEqual(['a']);
+    expect(reverted[1]?.items.map((lead) => lead.id)).toEqual(['b', 'c']);
+    expect(reverted.map((column) => column.total)).toEqual([1, 6]);
+  });
+
   it('ignore un prospect inconnu ou déjà dans la colonne', () => {
     expect(moveLead(columns, 'z', 'WON', 0)).toEqual(columns);
     expect(moveLead(columns, 'a', 'NEW', 0)).toEqual(columns);

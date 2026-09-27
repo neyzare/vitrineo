@@ -1,15 +1,19 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgIcon } from '@ng-icons/core';
@@ -38,7 +42,7 @@ import {
   Timeline,
   type TimelineItem,
 } from '@vitrio/ui';
-import { debounceTime, Subject } from 'rxjs';
+import { debounceTime, firstValueFrom, Subject } from 'rxjs';
 import { SiteContext } from '../core/site/site-context';
 import {
   eventTone,
@@ -99,8 +103,10 @@ export class LeadDetail {
   /** `drawer` : tiroir du bureau ; `page` : page mobile avec barre d'actions en bas. */
   readonly mode = input<'drawer' | 'page'>('drawer');
 
-  /** Fiche à jour après une modification. */
+  /** Fiche à jour après une modification qui touche les listes (statut, montant, relance). */
   readonly changed = output<LeadDetailData>();
+  /** Fiche à jour après l'enregistrement de la note (rien à recharger ailleurs). */
+  readonly noteSaved = output<LeadDetailData>();
   /** Prise de contact tracée (l'historique a changé). */
   readonly contacted = output<void>();
   readonly deleted = output<void>();
@@ -164,15 +170,21 @@ export class LeadDetail {
     return months === 12 ? '1 an' : `${months / 12} ans`;
   });
 
-  // Champs modifiables : repartent de la fiche quand on change de prospect.
-  protected readonly amount = linkedSignal(() => {
-    const cents = this.lead().amountCents;
-    return cents === null ? '' : formatAmount(cents).replace(/\u00a0€$/, '');
-  });
+  // Champs modifiables : repartent de la fiche à chaque nouvelle version reçue.
+  protected readonly amount = linkedSignal(() => amountText(this.lead().amountCents));
   protected readonly amountError = signal('');
   protected readonly followUpInput = linkedSignal(() =>
     toDateTimeLocal(this.lead().nextFollowUpAt),
   );
+  /** La relance s'affiche en toutes lettres ; le champ date n'apparaît qu'à la modification. */
+  protected readonly editingFollowUp = signal(false);
+  protected readonly lostReason = linkedSignal(() => this.lead().lostReason ?? '');
+
+  private readonly followUpField = viewChild<ElementRef<HTMLInputElement>>('followUpField');
+  private readonly followUpButton = viewChild<ElementRef<HTMLButtonElement>>('followUpButton');
+  private readonly cancelDeleteButton = viewChild<ElementRef<HTMLButtonElement>>('cancelDelete');
+  private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
+  private readonly injector = inject(Injector);
 
   /** Note : suit le prospect affiché, mais pas les réponses de l'API (saisie en cours). */
   protected readonly note = linkedSignal({
@@ -180,57 +192,80 @@ export class LeadDetail {
     computation: () => untracked(() => this.lead().note ?? ''),
   });
   protected readonly noteState = signal<SaveState>('idle');
-  /** Dernière note enregistrée, et note saisie en attente d'enregistrement. */
-  private savedNote = '';
-  private pendingNote: { leadId: string; text: string } | null = null;
+  /** Dernière note enregistrée (`null` : celle de la fiche reçue). */
+  private savedNote: string | null = null;
+  /** Saisie en attente d'envoi ; le site est mémorisé pour un envoi après fermeture. */
+  private pendingNote: { siteId: string; leadId: string; text: string } | null = null;
+  /**
+   * Les enregistrements de la note partent l'un après l'autre (jamais deux en même temps :
+   * l'API pourrait appliquer l'ancien texte en dernier). La file survit à la fermeture de la
+   * fiche, pour que la dernière saisie parte quand même.
+   */
+  private noteQueue: Promise<void> = Promise.resolve();
+  private destroyed = false;
   private readonly noteInput = new Subject<void>();
 
   constructor() {
     this.noteInput
       .pipe(debounceTime(NOTE_DEBOUNCE_MS), takeUntilDestroyed())
       .subscribe(() => this.saveNote());
-    // Fiche fermée avant la fin de la pause : la note part quand même.
-    this.destroyRef.onDestroy(() => this.saveNote(true));
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      // Fiche fermée avant la fin de la pause : la note part quand même.
+      this.saveNote();
+    });
   }
 
   protected onNoteInput(text: string): void {
-    if (!this.pendingNote) this.savedNote = this.lead().note ?? '';
+    const siteId = this.site.siteId();
+    if (!siteId) return;
     this.note.set(text);
-    this.pendingNote = { leadId: this.lead().id, text };
+    this.pendingNote = { siteId, leadId: this.lead().id, text };
     this.noteState.set('idle');
     this.noteInput.next();
   }
 
-  protected saveNote(detached = false): void {
+  protected saveNote(): void {
     const pending = this.pendingNote;
-    const siteId = this.site.siteId();
-    if (!pending || !siteId) return;
+    if (!pending) return;
     this.pendingNote = null;
-    if (pending.text === this.savedNote) return;
-
-    const request = this.api.update(siteId, pending.leadId, { note: pending.text || null });
-    if (detached) {
-      request.subscribe({ error: () => undefined });
-      return;
-    }
-    this.noteState.set('saving');
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (lead) => {
-        this.savedNote = pending.text;
-        // Une saisie a repris pendant l'envoi : elle sera enregistrée à son tour.
-        if (!this.pendingNote) this.noteState.set('saved');
-        this.changed.emit(lead);
-      },
-      error: () => {
-        this.noteState.set('error');
-        this.pendingNote ??= pending;
-      },
-    });
+    this.noteQueue = this.noteQueue.then(() => this.sendNote(pending));
   }
 
-  protected changeStatus(status: LeadStatus): void {
+  private async sendNote(pending: { siteId: string; leadId: string; text: string }): Promise<void> {
+    // Une saisie plus récente attend : celle-ci est dépassée.
+    if (this.pendingNote) return;
+    const saved = this.savedNote ?? untracked(() => this.lead().note ?? '');
+    if (pending.text === saved) {
+      if (!this.destroyed) this.noteState.set('saved');
+      return;
+    }
+    if (!this.destroyed) this.noteState.set('saving');
+    try {
+      const lead = await firstValueFrom(
+        this.api.update(pending.siteId, pending.leadId, { note: pending.text || null }),
+      );
+      this.savedNote = pending.text;
+      if (this.destroyed) return;
+      if (!this.pendingNote) this.noteState.set('saved');
+      this.noteSaved.emit(lead);
+    } catch {
+      if (this.destroyed) return;
+      this.noteState.set('error');
+      // Nouvelle tentative à la prochaine saisie ou sortie du champ.
+      this.pendingNote ??= pending;
+    }
+  }
+
+  /**
+   * `select` : liste d'où vient le choix. En cas d'échec, elle est remise au statut enregistré
+   * directement : la liaison `[selected]` n'aurait pas changé, donc pas retouché le DOM.
+   */
+  protected changeStatus(status: LeadStatus, select?: HTMLSelectElement): void {
     if (status === this.lead().status) return;
-    this.update({ status }, `Statut : ${LEAD_STATUS_LABELS[status]}.`);
+    this.update({ status }, `Statut : ${LEAD_STATUS_LABELS[status]}.`, () => {
+      if (select) select.value = this.lead().status;
+    });
   }
 
   protected saveAmount(): void {
@@ -248,11 +283,41 @@ export class LeadDetail {
     this.update({ amountCents: cents }, 'Montant enregistré.');
   }
 
+  protected editFollowUp(): void {
+    this.editingFollowUp.set(true);
+    afterNextRender(() => this.followUpField()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected closeFollowUp(restoreFocus: boolean): void {
+    this.editingFollowUp.set(false);
+    if (restoreFocus) {
+      afterNextRender(() => this.followUpButton()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    }
+  }
+
   protected saveFollowUp(): void {
     const iso = fromDateTimeLocal(this.followUpInput());
     const current = this.lead().nextFollowUpAt;
     if (iso === current || (iso && current && Date.parse(iso) === Date.parse(current))) return;
     this.update({ nextFollowUpAt: iso }, iso ? 'Relance enregistrée.' : 'Relance supprimée.');
+  }
+
+  protected saveLostReason(): void {
+    const text = this.lostReason().trim();
+    if (text === (this.lead().lostReason ?? '')) return;
+    this.update({ lostReason: text || null }, 'Motif enregistré.');
+  }
+
+  protected askDelete(ask: boolean): void {
+    this.confirmDelete.set(ask);
+    afterNextRender(
+      () => (ask ? this.cancelDeleteButton() : this.deleteButton())?.nativeElement.focus(),
+      { injector: this.injector },
+    );
   }
 
   /** Lien tel:, mailto: ou sms: suivi : la prise de contact est tracée sans bloquer le lien. */
@@ -283,7 +348,7 @@ export class LeadDetail {
       });
   }
 
-  private update(body: UpdateLeadRequest, success: string): void {
+  private update(body: UpdateLeadRequest, success: string, onError?: () => void): void {
     const siteId = this.site.siteId();
     if (!siteId) return;
     this.message.set('');
@@ -298,15 +363,19 @@ export class LeadDetail {
         error: () => {
           this.message.set('La modification n’a pas pu être enregistrée. Réessayez.');
           // Les champs reprennent la valeur enregistrée.
-          this.amount.set(
-            this.lead().amountCents === null
-              ? ''
-              : formatAmount(this.lead().amountCents ?? 0).replace(/\u00a0€$/, ''),
-          );
-          this.followUpInput.set(toDateTimeLocal(this.lead().nextFollowUpAt));
+          const lead = this.lead();
+          onError?.();
+          this.amount.set(amountText(lead.amountCents));
+          this.followUpInput.set(toDateTimeLocal(lead.nextFollowUpAt));
+          this.lostReason.set(lead.lostReason ?? '');
         },
       });
   }
+}
+
+/** « 1 450 » : montant tel qu'affiché dans le champ, sans le symbole. */
+function amountText(cents: number | null): string {
+  return cents === null ? '' : formatAmount(cents).replace(/\u00a0€$/, '');
 }
 
 /** « /chauffe-eau » → « Chauffe eau », « / » → « Accueil ». */

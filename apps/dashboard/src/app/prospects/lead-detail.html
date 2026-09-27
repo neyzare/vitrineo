@@ -158,9 +158,9 @@
   </vt-card>
   <ng-container [ngTemplateOutlet]="dangerZone" />
 
-  <!-- Barre d'actions en bas (au-dessus de la barre d'onglets) -->
+  <!-- Barre d'actions en bas, à la place de la barre d'onglets (retirée par LeadPage) -->
   <div
-    class="fixed inset-x-0 bottom-0 z-45 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]"
+    class="fixed inset-x-0 bottom-0 z-40 flex gap-2.5 border-t border-line bg-surface px-4 pt-3 pb-[max(24px,env(safe-area-inset-bottom))]"
   >
     <label class="sr-only" for="lead-status-mobile">Changer le statut</label>
     <select
@@ -265,7 +265,9 @@
       [href]="href"
       (click)="logContact(channel)"
     >
-      <ng-icon [name]="icon" size="16" aria-hidden="true" />{{ label }}
+      <ng-icon [name]="icon" [size]="mode() === 'page' ? '20' : '16'" aria-hidden="true" />{{
+        label
+      }}
     </a>
   } @else {
     <button
@@ -276,7 +278,9 @@
       disabled
       [attr.title]="channel === 'EMAIL' ? 'Pas d’adresse e-mail' : 'Pas de numéro de téléphone'"
     >
-      <ng-icon [name]="icon" size="16" aria-hidden="true" />{{ label }}
+      <ng-icon [name]="icon" [size]="mode() === 'page' ? '20' : '16'" aria-hidden="true" />{{
+        label
+      }}
     </button>
   }
 </ng-template>
@@ -300,7 +304,9 @@
   </div>
 </ng-template>
 
-<!-- Suivi : statut, montant, relance, devis consulté (modifiables) -->
+<!-- Suivi : statut, montant, relance, motif, devis consulté (modifiables) -->
+<!-- Les champs gardent l'allure d'une valeur (13 px, alignés sur les autres) ; une bordure
+     légère sur mobile, au survol sur grand écran, montre qu'ils se modifient. -->
 <ng-template #followRows let-short="short">
   <dl class="flex flex-col gap-2.5">
     @if (!short) {
@@ -313,7 +319,7 @@
             vtSelect
             id="lead-status"
             class="h-9 text-[13px] font-medium lg:text-[13px]"
-            (change)="changeStatus($any($event.target).value)"
+            (change)="changeStatus($any($event.target).value, $any($event.target))"
           >
             @for (status of statuses; track status) {
               <option [value]="status" [selected]="status === lead().status">
@@ -329,13 +335,13 @@
         <label [for]="'lead-amount-' + mode()">{{ short ? 'Devis' : 'Montant du devis' }}</label>
       </dt>
       <dd class="flex min-w-0 flex-1 flex-col gap-1">
-        <span class="flex items-center gap-2">
+        <span class="-ml-2 flex items-center gap-1">
           <input
             [id]="'lead-amount-' + mode()"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="Non renseigné"
-            class="field-sizing-content h-9 min-w-20 rounded-control border border-transparent bg-transparent px-2 text-[13px] font-medium text-ink placeholder:font-normal placeholder:text-faint hover:border-field-border focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary aria-invalid:border-error max-lg:text-base"
+            placeholder="Ajouter"
+            class="field-sizing-content h-8 min-w-12 px-2 text-ink placeholder:font-normal placeholder:text-faint aria-invalid:border-error max-lg:border-line lg:border-transparent lg:hover:border-field-border rounded-control border bg-transparent text-[13px] font-medium focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary"
             [value]="amount()"
             [attr.aria-invalid]="amountError() ? true : null"
             [attr.aria-describedby]="amountError() ? 'lead-amount-error-' + mode() : null"
@@ -354,25 +360,65 @@
     </div>
     <div class="flex items-center gap-2">
       <dt class="w-28 shrink-0 text-[13px] text-muted">
-        <label [for]="'lead-follow-up-' + mode()">{{
-          short ? 'Relance' : 'Prochaine relance'
-        }}</label>
+        @if (editingFollowUp()) {
+          <label [for]="'lead-follow-up-' + mode()">{{
+            short ? 'Relance' : 'Prochaine relance'
+          }}</label>
+        } @else {
+          <span [id]="'lead-follow-up-label-' + mode()">{{
+            short ? 'Relance' : 'Prochaine relance'
+          }}</span>
+        }
       </dt>
-      <dd class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <input
-          type="datetime-local"
-          [id]="'lead-follow-up-' + mode()"
-          class="h-9 w-full max-w-56 rounded-control border border-transparent bg-transparent px-2 text-[13px] font-medium text-badge-amber-ink hover:border-field-border focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary max-lg:text-base"
-          [value]="followUpInput()"
-          [attr.aria-describedby]="followUp() ? 'lead-follow-up-text-' + mode() : null"
-          (input)="followUpInput.set($any($event.target).value)"
-          (change)="saveFollowUp()"
-        />
-        @if (followUp()) {
-          <span class="sr-only" [id]="'lead-follow-up-text-' + mode()">{{ followUp() }}</span>
+      <dd class="min-w-0 flex-1">
+        @if (editingFollowUp()) {
+          <input
+            #followUpField
+            type="datetime-local"
+            [id]="'lead-follow-up-' + mode()"
+            class="-ml-2 h-8 w-full max-w-56 border-field-border px-2 text-badge-amber-ink rounded-control border bg-transparent text-[13px] font-medium focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+            [value]="followUpInput()"
+            (input)="followUpInput.set($any($event.target).value)"
+            (change)="saveFollowUp()"
+            (blur)="closeFollowUp(false)"
+            (keydown.enter)="closeFollowUp(true)"
+            (keydown.escape)="closeFollowUp(true)"
+          />
+        } @else {
+          <button
+            #followUpButton
+            type="button"
+            class="-ml-2 min-h-8 cursor-pointer px-2 text-left max-lg:border-line lg:border-transparent lg:hover:border-field-border rounded-control border bg-transparent text-[13px] font-medium focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+            [class]="followUp() ? 'text-badge-amber-ink' : 'font-normal text-faint'"
+            [attr.aria-labelledby]="
+              'lead-follow-up-label-' + mode() + ' lead-follow-up-value-' + mode()
+            "
+            (click)="editFollowUp()"
+          >
+            <span [id]="'lead-follow-up-value-' + mode()">{{ followUp() ?? 'Ajouter' }}</span>
+          </button>
         }
       </dd>
     </div>
+    @if (lead().status === 'LOST') {
+      <div class="flex items-center gap-2">
+        <dt class="w-28 shrink-0 text-[13px] text-muted">
+          <label [for]="'lead-lost-reason-' + mode()">Motif de perte</label>
+        </dt>
+        <dd class="min-w-0 flex-1">
+          <input
+            [id]="'lead-lost-reason-' + mode()"
+            autocomplete="off"
+            placeholder="Budget, délai, autre artisan…"
+            class="-ml-2 h-8 w-full px-2 text-ink placeholder:font-normal placeholder:text-faint max-lg:border-line lg:border-transparent lg:hover:border-field-border rounded-control border bg-transparent text-[13px] font-medium focus:border-field-border focus:outline-2 focus:outline-offset-1 focus:outline-primary"
+            [attr.maxlength]="limits.lostReason"
+            [value]="lostReason()"
+            (input)="lostReason.set($any($event.target).value)"
+            (change)="saveLostReason()"
+          />
+        </dd>
+      </div>
+    }
     @if (quoteViews()) {
       <ng-container
         [ngTemplateOutlet]="row"
@@ -426,13 +472,21 @@
     <span class="flex-1 text-xs text-faint">Données conservées {{ retention() }} (RGPD)</span>
     @if (confirmDelete()) {
       <span class="flex items-center gap-2" role="group" aria-label="Confirmer la suppression">
-        <button vtButton variant="ghost" size="sm" (click)="confirmDelete.set(false)">
+        <button
+          #cancelDelete
+          vtButton
+          variant="ghost"
+          size="sm"
+          class="max-lg:min-h-11"
+          (click)="askDelete(false)"
+        >
           Annuler
         </button>
         <button
           vtButton
           variant="danger"
           size="sm"
+          class="max-lg:min-h-11"
           [attr.aria-disabled]="deleting() || null"
           (click)="remove()"
         >
@@ -441,11 +495,12 @@
       </span>
     } @else {
       <button
+        #deleteButton
         vtButton
         variant="ghost"
         size="sm"
-        class="text-danger-ink hover:text-danger-ink-hover"
-        (click)="confirmDelete.set(true)"
+        class="text-danger-ink hover:text-danger-ink-hover max-lg:min-h-11"
+        (click)="askDelete(true)"
       >
         Supprimer ce prospect
       </button>

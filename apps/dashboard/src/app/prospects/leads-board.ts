@@ -176,8 +176,9 @@ export class LeadsBoard {
     const siteId = this.site.siteId();
     if (event.previousContainer === event.container || !siteId) return;
 
-    const snapshot = this.columns();
-    this.columns.set(moveLead(snapshot, lead.id, to, event.currentIndex));
+    const from = lead.status;
+    const fromIndex = event.previousIndex;
+    this.columns.update((columns) => moveLead(columns, lead.id, to, event.currentIndex));
     this.error.set('');
     this.api
       .update(siteId, lead.id, { status: to })
@@ -188,10 +189,13 @@ export class LeadsBoard {
           this.state.refresh();
         },
         error: () => {
-          this.columns.set(snapshot);
+          // Seule cette carte revient en arrière : les autres déplacements, peut-être déjà
+          // enregistrés entre-temps, sont conservés. Le rechargement remet tout d'accord.
+          this.columns.update((columns) => moveLead(columns, lead.id, from, fromIndex));
           this.error.set(
             `Le statut de ${lead.name} n’a pas pu être changé. Vérifiez votre connexion, puis réessayez.`,
           );
+          this.state.refresh();
         },
       });
   }

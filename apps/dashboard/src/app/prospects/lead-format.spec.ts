@@ -88,7 +88,7 @@ describe('cardFooter', () => {
 
   it('affiche le motif de perte, rien pour un nouveau ou un gagné', () => {
     expect(cardFooter(lead({ status: 'LOST', lostReason: 'Budget trop élevé' }), now)?.text).toBe(
-      'Budget trop élevé',
+      'Motif : budget trop élevé',
     );
     expect(cardFooter(lead({ status: 'NEW' }), now)).toBeNull();
     expect(cardFooter(lead({ status: 'WON' }), now)).toBeNull();

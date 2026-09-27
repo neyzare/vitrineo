@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -25,7 +26,6 @@ import {
   EmptyState,
   PageHeader,
   SegmentedControl,
-  Select,
   Skeleton,
 } from '@vitrio/ui';
 import { debounceTime, distinctUntilChanged, filter, map, Subject } from 'rxjs';
@@ -46,6 +46,7 @@ import { ProspectsState, type ProspectsView } from './prospects-state';
 @Component({
   selector: 'vt-prospects',
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     NgIcon,
     Button,
@@ -56,7 +57,6 @@ import { ProspectsState, type ProspectsView } from './prospects-state';
     EmptyState,
     PageHeader,
     SegmentedControl,
-    Select,
     Skeleton,
     LeadCreate,
     LeadsBoard,
@@ -141,7 +141,12 @@ export class Prospects {
   });
 
   /** Recherche saisie, envoyée dans l'URL après une courte pause. */
-  protected readonly search = linkedSignal(() => this.filters().q);
+  protected readonly search = linkedSignal<string, string>({
+    source: () => this.filters().q,
+    // Saisie en cours (« jean ») : on garde le texte tapé, espaces compris, pour ne pas
+    // déplacer le curseur ; seul un changement venu d'ailleurs (retour arrière) le remplace.
+    computation: (q, previous) => (previous && previous.value.trim() === q ? previous.value : q),
+  });
   private readonly searchInput = new Subject<string>();
 
   protected readonly createOpen = signal(false);

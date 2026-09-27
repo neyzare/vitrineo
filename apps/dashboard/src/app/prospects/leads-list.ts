@@ -103,6 +103,7 @@ import { ProspectsState } from './prospects-state';
         vtButton
         variant="secondary"
         size="sm"
+        class="max-lg:min-h-11"
         [disabled]="page() <= 1"
         (click)="goTo(page() - 1)"
       >
@@ -112,6 +113,7 @@ import { ProspectsState } from './prospects-state';
         vtButton
         variant="secondary"
         size="sm"
+        class="max-lg:min-h-11"
         [disabled]="page() >= pageCount()"
         (click)="goTo(page() + 1)"
       >

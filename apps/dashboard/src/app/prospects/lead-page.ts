@@ -4,6 +4,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -20,6 +22,7 @@ import {
   EmptyState,
   Skeleton,
 } from '@vitrio/ui';
+import { ShellChrome } from '../core/layout/shell-chrome';
 import { SiteContext } from '../core/site/site-context';
 import { LeadDetail } from './lead-detail';
 import { ProspectsState } from './prospects-state';
@@ -79,7 +82,7 @@ import { ProspectsState } from './prospects-state';
       <a
         routerLink="/prospects"
         queryParamsHandling="preserve"
-        class="inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-ink"
+        class="inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-semibold text-primary"
       >
         <ng-icon name="lucideChevronLeft" size="20" aria-hidden="true" />Prospects
       </a>
@@ -118,6 +121,7 @@ import { ProspectsState } from './prospects-state';
             [lead]="current"
             [mode]="isDesktop() ? 'drawer' : 'page'"
             (changed)="onChanged($event)"
+            (noteSaved)="onNoteSaved($event)"
             (contacted)="onContacted()"
             (deleted)="onDeleted()"
           />
@@ -143,6 +147,12 @@ export class LeadPage {
   readonly leadId = input.required<string>();
 
   protected readonly isDesktop = this.state.isDesktop;
+
+  constructor() {
+    const chrome = inject(ShellChrome);
+    effect(() => chrome.bottomNavHidden.set(!this.isDesktop()));
+    inject(DestroyRef).onDestroy(() => chrome.bottomNavHidden.set(false));
+  }
 
   protected readonly detail = httpResource<LeadDetailData>(() => {
     const siteId = this.site.siteId();
@@ -179,6 +189,11 @@ export class LeadPage {
   protected onChanged(lead: LeadDetailData): void {
     this.lead.set(lead);
     this.state.refresh();
+  }
+
+  /** La note n'apparaît dans aucune liste : pas de rechargement. */
+  protected onNoteSaved(lead: LeadDetailData): void {
+    this.lead.set(lead);
   }
 
   protected onContacted(): void {
