@@ -6,8 +6,11 @@ import helmet from 'helmet';
 import { noStore, originCheck } from '../common/http/security.middleware';
 import type { ApiEnv } from '../config/env';
 
-/** Routes appelées par des tiers avec leur propre vérification (webhook Stripe, étape 11). */
-const ORIGIN_CHECK_EXEMPT: readonly string[] = [];
+/**
+ * Routes appelées par des tiers ou des services avec leur propre vérification : API interne
+ * (jeton, serveur de rendu des sites), webhook Stripe signé (étape 11).
+ */
+const ORIGIN_CHECK_EXEMPT: readonly string[] = ['/internal'];
 
 /**
  * Réglages HTTP communs à `main.ts` et aux tests e2e : préfixe, sécurité, cookies, CORS,
