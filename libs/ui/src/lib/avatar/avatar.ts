@@ -7,14 +7,15 @@ import {
 } from '@angular/core';
 import { cn } from '../core/cn';
 
-export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 const SIZES: Readonly<Record<AvatarSize, string>> = {
   xs: 'size-7 text-[11px]',
   sm: 'size-8 text-xs',
   md: 'size-[34px] text-[13px]',
   lg: 'size-9 text-sm',
-  xl: 'size-14 text-[21px]',
+  xl: 'size-10 text-[15px]',
+  '2xl': 'size-14 text-[21px]',
 };
 
 /** Couleurs des initiales, choisies de façon stable à partir du nom. */

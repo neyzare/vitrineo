@@ -67,6 +67,16 @@
   /* Pastilles d'avatar (initiales) */
   --color-avatar-amber: #b45309;
 
+  /* Entonnoir « Ce que votre site vous rapporte » (du plus clair au plus foncé) */
+  --color-funnel-1: #5fb8a3;
+  --color-funnel-2: #2e9b82;
+  --color-funnel-3: #16806a;
+
+  /* Encart « Conseil du mois » (fond primary-dark) */
+  --color-mint: #a7f3d0;
+  --color-mint-ink: #064e3b;
+  --color-mint-soft: #d1fae5;
+
   /* Site client, modèle Moderne */
   --color-site-hero: #0b3b33;
 

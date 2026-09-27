@@ -6,24 +6,42 @@ import {
   input,
 } from '@angular/core';
 import { Badge } from '../badge/badge';
-import { Card } from '../card/card';
+import { cn } from '../core/cn';
 
 export type KpiTrend = 'up' | 'down' | 'flat';
+export type KpiTone = 'green' | 'blue' | 'violet' | 'amber';
 
 const BAR_MAX_HEIGHT = 34;
 
+/** Couleurs des mini-barres : claires pour l'historique, pleine pour la période la plus récente. */
+const BAR_TONES: Readonly<Record<KpiTone, { past: string; last: string }>> = {
+  green: { past: 'bg-kpi-bar', last: 'bg-primary' },
+  blue: { past: 'bg-badge-blue', last: 'bg-status-new' },
+  violet: { past: 'bg-badge-violet', last: 'bg-status-quote' },
+  amber: { past: 'bg-accent-soft', last: 'bg-status-callback' },
+};
+
 /**
- * Chiffre clé (maquette Accueil) : libellé, valeur, variation, légende et mini-barres
- * dont la dernière est mise en avant. Une baisse n'est pas forcément mauvaise :
- * `positive` indique si la variation est bonne (vert) ou non (rouge).
+ * Chiffre clé (maquette Accueil) : libellé, valeur, variation, légende et mini-barres dont
+ * la dernière est mise en avant. Une baisse n'est pas forcément mauvaise : `positive`
+ * indique si la variation est bonne (vert) ou non (rouge). `compact` : version mobile
+ * (valeur plus petite, variation sous la valeur, sans mini-barres ni légende).
  */
 @Component({
   selector: 'vt-kpi-card',
-  imports: [Card, Badge],
+  imports: [Badge],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { '[class]': 'hostClasses()' },
   template: `
-    <vt-card class="h-full gap-2.5">
+    @if (compact()) {
+      <span class="text-xs font-medium text-muted">{{ label() }}</span>
+      <span class="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">{{
+        value()
+      }}</span>
+      @if (delta()) {
+        <vt-badge [tone]="positive() ? 'green' : 'red'">{{ arrow() }} {{ delta() }}</vt-badge>
+      }
+    } @else {
       <div class="flex items-center justify-between gap-2">
         <span class="text-[13px] font-medium text-muted">{{ label() }}</span>
         @if (delta()) {
@@ -31,7 +49,7 @@ const BAR_MAX_HEIGHT = 34;
         }
       </div>
       <div class="flex items-end justify-between gap-3">
-        <span class="font-display text-[34px] leading-none font-bold tracking-[-0.02em] text-ink">{{
+        <span class="font-display text-[34px] font-bold tracking-[-0.02em] text-ink">{{
           value()
         }}</span>
         @if (bars().length) {
@@ -39,8 +57,7 @@ const BAR_MAX_HEIGHT = 34;
             @for (height of barHeights(); track $index; let last = $last) {
               <span
                 class="w-1.5 rounded-[2px]"
-                [class.bg-primary]="last"
-                [class.bg-kpi-bar]="!last"
+                [class]="last ? barTone().last : barTone().past"
                 [style.height.px]="height"
               ></span>
             }
@@ -50,7 +67,7 @@ const BAR_MAX_HEIGHT = 34;
       @if (caption()) {
         <span class="text-xs text-faint">{{ caption() }}</span>
       }
-    </vt-card>
+    }
   `,
 })
 export class KpiCard {
@@ -62,8 +79,20 @@ export class KpiCard {
   readonly caption = input<string>();
   /** Valeurs des dernières périodes, la plus récente en dernier. */
   readonly bars = input<readonly number[]>([]);
+  readonly tone = input<KpiTone>('green');
+  readonly compact = input(false, { transform: booleanAttribute });
+  readonly userClass = input<string>('', { alias: 'class' });
 
   protected readonly arrow = computed(() => ({ up: '↑', down: '↓', flat: '=' })[this.trend()]);
+  protected readonly barTone = computed(() => BAR_TONES[this.tone()]);
+
+  protected readonly hostClasses = computed(() =>
+    cn(
+      'flex flex-col rounded-card border border-line bg-surface',
+      this.compact() ? 'gap-1.5 p-3.5' : 'gap-2.5 p-5',
+      this.userClass(),
+    ),
+  );
 
   protected readonly barHeights = computed(() => {
     const values = this.bars();

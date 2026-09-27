@@ -6,6 +6,7 @@ export * from './lib/core/tone';
 
 export * from './lib/avatar/avatar';
 export * from './lib/badge/badge';
+export * from './lib/bottom-nav/bottom-nav';
 export * from './lib/button/button';
 export * from './lib/card/card';
 export * from './lib/chip/chip';
@@ -20,6 +21,7 @@ export * from './lib/page-header/page-header';
 export * from './lib/progress-bar/progress-bar';
 export * from './lib/prospect-card/prospect-card';
 export * from './lib/segmented-control/segmented-control';
+export * from './lib/skeleton/skeleton';
 export * from './lib/sidebar/sidebar';
 export * from './lib/site-switcher/site-switcher';
 export * from './lib/timeline/timeline';
