@@ -19,6 +19,7 @@ import {
 import { filter } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { formatMonth } from '../core/format';
+import { ShellChrome } from '../core/layout/shell-chrome';
 import { SiteContext } from '../core/site/site-context';
 
 /**
@@ -124,17 +125,20 @@ import { SiteContext } from '../core/site/site-context';
       <router-outlet />
     </div>
 
-    <vt-bottom-nav
-      class="fixed inset-x-0 bottom-0 z-40 lg:hidden"
-      [items]="bottomItems()"
-      [moreExpanded]="menuOpen()"
-      (more)="menuOpen.set(true)"
-    />
+    @if (!chrome.bottomNavHidden()) {
+      <vt-bottom-nav
+        class="fixed inset-x-0 bottom-0 z-40 lg:hidden"
+        [items]="bottomItems()"
+        [moreExpanded]="menuOpen()"
+        (more)="menuOpen.set(true)"
+      />
+    }
   `,
 })
 export class Shell {
   protected readonly store = inject(AuthStore);
   protected readonly site = inject(SiteContext);
+  protected readonly chrome = inject(ShellChrome);
   private readonly router = inject(Router);
 
   protected readonly menuOpen = signal(false);

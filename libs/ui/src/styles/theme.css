@@ -28,6 +28,8 @@
   --color-field-border: #d9dcd6;
   --color-surface: #ffffff;
   --color-surface-hover: #f8faf7;
+  /* Ligne sélectionnée d'un tableau (prospect ouvert dans la fiche). */
+  --color-row-active: #eef8f5;
   --color-background: #f5f6f2;
   --color-panel: #f1f3ef;
   --color-hover: #f1f5f9;

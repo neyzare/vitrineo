@@ -11,6 +11,7 @@ import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.stora
 import { type ApiEnv, validateApiEnv } from '../config/env';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { HealthController } from '../health/health.controller';
+import { LeadsModule } from '../leads/leads.module';
 import { SitesModule } from '../sites/sites.module';
 
 @Module({
@@ -41,6 +42,7 @@ import { SitesModule } from '../sites/sites.module';
     AuthModule,
     SitesModule,
     DashboardModule,
+    LeadsModule,
   ],
   controllers: [HealthController],
 })

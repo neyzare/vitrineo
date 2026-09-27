@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import type { LeadStatus } from '@vitrio/shared-types';
 import { Avatar } from '../avatar/avatar';
 import { Badge } from '../badge/badge';
+import { type Tone, TONE_SOLID } from '../core/tone';
 
 const STATUS_DOT: Readonly<Record<LeadStatus, string>> = {
   NEW: 'bg-status-new',
@@ -28,8 +29,8 @@ const STATUS_DOT: Readonly<Record<LeadStatus, string>> = {
     >
       <span class="flex w-full items-center gap-2">
         <vt-avatar [name]="name()" size="xs" [color]="avatarColor()" />
-        <span class="flex-1 truncate text-[13px] font-semibold">{{ name() }}</span>
-        <span class="text-[11px] text-faint">{{ dateLabel() }}</span>
+        <span class="line-clamp-2 flex-1 text-[13px] font-semibold">{{ name() }}</span>
+        <span class="shrink-0 self-start pt-px text-[11px] text-faint">{{ dateLabel() }}</span>
       </span>
       <span class="text-[13px] leading-snug text-ink-2">{{ subject() }}</span>
       @if (sourceLabel() || amountLabel() || tag()) {
@@ -71,9 +72,14 @@ export class ProspectCard {
   readonly tag = input<string>();
   /** Ligne du bas : relance, motif de perte… */
   readonly footer = input<string>();
+  /** Couleur de la pastille de la ligne du bas (rouge : relance en retard) ; sinon celle du statut. */
+  readonly footerTone = input<Tone>();
   readonly avatarColor = input<string>();
 
   readonly open = output<void>();
 
-  protected readonly dotClass = computed(() => STATUS_DOT[this.status()]);
+  protected readonly dotClass = computed(() => {
+    const tone = this.footerTone();
+    return tone ? TONE_SOLID[tone] : STATUS_DOT[this.status()];
+  });
 }
