@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
+  DEFAULT_JOB_OPTIONS,
   type LeadFollowUpJob,
   leadJobId,
   type LeadReceivedJob,
@@ -16,7 +17,7 @@ import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
 import { followUpMail, type LeadMailContext, newLeadMail, urgentLeadSms } from './lead-emails';
-import { SmsSender } from './sms-sender';
+import { SmsSender, toInternationalNumber } from './sms-sender';
 
 /** Réglages appliqués quand le site n'a encore rien choisi (valeurs par défaut du schéma). */
 const DEFAULT_SETTINGS = {
@@ -53,26 +54,49 @@ export class LeadNotificationsService {
     const loaded = await this.load(siteId, leadId);
     if (!loaded) return;
     const { settings, owners, context, smsPhone } = loaded;
+    const failures: unknown[] = [];
 
-    if (settings.emailOnLead) {
-      await this.once(NOTIFICATION_SENT_KEYS.leadEmail(leadId), async () => {
-        for (const owner of owners) {
-          await this.mailer.send(newLeadMail({ ...context, to: owner.email }));
-        }
-      });
-    }
-
-    if (context.lead.isUrgent && settings.smsOnUrgentLead && smsPhone) {
-      await this.once(NOTIFICATION_SENT_KEYS.leadSms(leadId), () =>
-        this.sms.send(smsPhone, urgentLeadSms(context)),
-      );
-    }
-
+    // La relance est programmée d'abord : une panne d'e-mail ou de SMS ne doit pas l'empêcher.
+    // Identifiant fixe : une nouvelle tentative du job ne la programme pas deux fois.
     if (settings.followUpReminder) {
       await this.queue.add(
         NOTIFICATION_JOBS.leadFollowUp,
         { siteId, leadId },
-        { jobId: leadJobId.followUp(leadId), delay: settings.followUpDelayMinutes * 60_000 },
+        {
+          ...DEFAULT_JOB_OPTIONS,
+          jobId: leadJobId.followUp(leadId),
+          delay: settings.followUpDelayMinutes * 60_000,
+        },
+      );
+    }
+
+    // Chaque canal et chaque destinataire est indépendant et marqué une fois envoyé : un job
+    // rejoué ne renvoie que ce qui a échoué.
+    if (settings.emailOnLead) {
+      for (const owner of owners) {
+        await this.attempt(
+          failures,
+          NOTIFICATION_SENT_KEYS.leadEmail(`${leadId}:${owner.email}`),
+          () => this.mailer.send(newLeadMail({ ...context, to: owner.email })),
+        );
+      }
+    }
+
+    if (context.lead.isUrgent && settings.smsOnUrgentLead) {
+      if (smsPhone && toInternationalNumber(smsPhone)) {
+        await this.attempt(failures, NOTIFICATION_SENT_KEYS.leadSms(leadId), () =>
+          this.sms.send(smsPhone, urgentLeadSms(context)),
+        );
+      } else {
+        // Numéro absent ou inexploitable : rien à réessayer (erreur de réglage, pas de panne).
+        this.logger.warn(`SMS de la demande ${leadId} non envoyé : aucun numéro exploitable.`);
+      }
+    }
+
+    if (failures.length) {
+      // Le job est rejoué (backoff) : seuls les envois en échec repartent.
+      throw new Error(
+        `Notification incomplète de la demande ${leadId} : ${failures.map(String).join(' ; ')}`,
       );
     }
     this.logger.log(`Demande ${leadId} notifiée (site ${siteId})`);
@@ -85,21 +109,34 @@ export class LeadNotificationsService {
     const { settings, owners, context, status, contacted } = loaded;
     if (!settings.followUpReminder || status !== 'NEW' || contacted) return;
 
-    await this.once(NOTIFICATION_SENT_KEYS.leadFollowUp(leadId), async () => {
-      for (const owner of owners) {
-        await this.mailer.send(
-          followUpMail({ ...context, to: owner.email }, settings.followUpDelayMinutes),
-        );
-      }
-    });
+    const failures: unknown[] = [];
+    for (const owner of owners) {
+      await this.attempt(
+        failures,
+        NOTIFICATION_SENT_KEYS.leadFollowUp(`${leadId}:${owner.email}`),
+        () =>
+          this.mailer.send(
+            followUpMail({ ...context, to: owner.email }, settings.followUpDelayMinutes),
+          ),
+      );
+    }
+    if (failures.length) throw new Error(`Relance incomplète de la demande ${leadId}.`);
     this.logger.log(`Relance envoyée pour la demande ${leadId}`);
   }
 
-  /** Exécute `send` une seule fois pour cette clé (marqueur posé après un envoi réussi). */
-  private async once(key: string, send: () => Promise<void>): Promise<void> {
-    if (await this.redis.exists(key)) return;
-    await send();
-    await this.redis.set(key, '1', 'EX', NOTIFICATION_SENT_KEYS.ttlSeconds);
+  /** Envoie une fois (marqueur posé après succès) ; une erreur est notée, pas propagée. */
+  private async attempt(
+    failures: unknown[],
+    key: string,
+    send: () => Promise<void>,
+  ): Promise<void> {
+    try {
+      if (await this.redis.exists(key)) return;
+      await send();
+      await this.redis.set(key, '1', 'EX', NOTIFICATION_SENT_KEYS.ttlSeconds);
+    } catch (error) {
+      failures.push(error);
+    }
   }
 
   /** Demande, site, propriétaires et réglages ; `null` si la demande n'existe plus. */

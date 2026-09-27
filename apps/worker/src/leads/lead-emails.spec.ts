@@ -4,6 +4,7 @@ import {
   formatReceived,
   type LeadMailContext,
   newLeadMail,
+  toGsm,
   urgentLeadSms,
 } from './lead-emails';
 
@@ -33,7 +34,7 @@ describe('newLeadMail', () => {
     expect(mail.subject).toBe('[Urgent] Nouvelle demande : Sophie Lambert (Fuite sous l’évier)');
     expect(mail.replyTo).toBe('sophie@example.fr');
     expect(mail.html).toContain('Nouvelle demande de devis sur plomberie-martin.fr');
-    expect(mail.html).toContain('06 45 78 12 90, Orléans');
+    expect(mail.html).toContain('white-space:nowrap">06 45 78 12 90</span>, Orléans');
     expect(mail.html).toContain('Hier, 18:42');
     expect(mail.html).toContain('href="tel:0645781290"');
     expect(mail.html).toContain('Appeler Sophie');
@@ -57,8 +58,14 @@ describe('followUpMail et SMS', () => {
   it('résume la demande urgente en un SMS', () => {
     const sms = urgentLeadSms(context);
     expect(sms).toBe(
-      'Vitrio : demande urgente de Sophie Lambert (06 45 78 12 90) : Fuite sous l’évier. http://localhost:4200/prospects/lead-1',
+      "Vitrio : demande urgente de Sophie Lambert (06 45 78 12 90) : Fuite sous l'évier. http://localhost:4200/prospects/lead-1",
     );
+  });
+
+  it('ramène le SMS à l’alphabet GSM et tronque un nom trop long', () => {
+    expect(toGsm('L’évier « cassé »… Józef')).toBe('L\'évier " cassé "... Jozef');
+    const long = urgentLeadSms({ ...context, lead: { ...context.lead, name: 'A'.repeat(120) } });
+    expect(long).toContain(`${'A'.repeat(27)}...`);
   });
 
   it('formate dates et délais', () => {

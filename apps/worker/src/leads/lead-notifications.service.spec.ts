@@ -7,6 +7,8 @@ function setup(options: {
   status?: string;
   firstContactAt?: Date | null;
   sent?: string[];
+  smsError?: Error;
+  ownerPhone?: string | null;
 }) {
   const lead = {
     id: 'lead-1',
@@ -26,13 +28,24 @@ function setup(options: {
       status: 'ACTIVE',
       notificationSettings: options.settings ?? null,
       domains: [{ hostname: 'plomberie-martin.fr', isPrimary: true, type: 'CUSTOM' }],
-      members: [{ user: { email: 'julien@plomberie-martin.fr', phone: '06 39 98 00 00' } }],
+      members: [
+        {
+          user: {
+            email: 'julien@plomberie-martin.fr',
+            phone: options.ownerPhone === undefined ? '06 39 98 00 00' : options.ownerPhone,
+          },
+        },
+      ],
     },
   };
   const sent = new Set(options.sent ?? []);
   const prisma = { lead: { findUnique: vi.fn().mockResolvedValue(lead) } };
   const mailer = { send: vi.fn().mockResolvedValue(undefined) };
-  const sms = { send: vi.fn().mockResolvedValue(undefined) };
+  const sms = {
+    send: options.smsError
+      ? vi.fn().mockRejectedValue(options.smsError)
+      : vi.fn().mockResolvedValue(undefined),
+  };
   const redis = {
     exists: vi.fn(async (key: string) => (sent.has(key) ? 1 : 0)),
     set: vi.fn(async (key: string) => {
@@ -62,10 +75,16 @@ describe('LeadNotificationsService', () => {
     expect(mailer.send).toHaveBeenCalledTimes(1);
     expect(mailer.send.mock.calls[0]?.[0]).toMatchObject({ to: 'julien@plomberie-martin.fr' });
     expect(sms.send).not.toHaveBeenCalled();
-    expect(queue.add).toHaveBeenCalledWith('lead-follow-up', job, {
-      jobId: 'lead-follow-up-lead-1',
-      delay: 120 * 60_000,
-    });
+    expect(queue.add).toHaveBeenCalledWith(
+      'lead-follow-up',
+      job,
+      expect.objectContaining({
+        jobId: 'lead-follow-up-lead-1',
+        delay: 120 * 60_000,
+        attempts: 5,
+        removeOnComplete: true,
+      }),
+    );
   });
 
   it('respecte les réglages : pas d’e-mail, SMS si urgent, délai choisi, pas de relance', async () => {
@@ -92,9 +111,37 @@ describe('LeadNotificationsService', () => {
   });
 
   it('ne renvoie pas un e-mail déjà parti quand le job est rejoué', async () => {
-    const { service, mailer } = setup({ sent: [NOTIFICATION_SENT_KEYS.leadEmail('lead-1')] });
+    const { service, mailer } = setup({
+      sent: [NOTIFICATION_SENT_KEYS.leadEmail('lead-1:julien@plomberie-martin.fr')],
+    });
     await service.leadReceived(job);
     expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  it('un SMS en panne n’empêche ni l’e-mail ni la relance, puis le job est rejoué', async () => {
+    const { service, mailer, queue, sent } = setup({
+      isUrgent: true,
+      settings: { smsOnUrgentLead: true },
+      smsError: new Error('Brevo indisponible'),
+    });
+    await expect(service.leadReceived(job)).rejects.toThrow(/Notification incomplète/);
+    expect(queue.add).toHaveBeenCalled();
+    expect(mailer.send).toHaveBeenCalledTimes(1);
+    // L'e-mail est marqué envoyé : la nouvelle tentative ne renverra que le SMS.
+    expect(sent.has(NOTIFICATION_SENT_KEYS.leadEmail('lead-1:julien@plomberie-martin.fr'))).toBe(
+      true,
+    );
+    expect(sent.has(NOTIFICATION_SENT_KEYS.leadSms('lead-1'))).toBe(false);
+  });
+
+  it('ignore sans erreur un SMS sans numéro exploitable', async () => {
+    const { service, sms } = setup({
+      isUrgent: true,
+      settings: { smsOnUrgentLead: true },
+      ownerPhone: null,
+    });
+    await expect(service.leadReceived(job)).resolves.toBeUndefined();
+    expect(sms.send).not.toHaveBeenCalled();
   });
 
   it('relance seulement une demande toujours sans réponse', async () => {

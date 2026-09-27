@@ -58,7 +58,7 @@ export function newLeadMail(context: LeadMailContext, now = new Date()): Outgoin
         ${actions(context)}
         ${
           originSentence(lead)
-            ? `<p style="margin:0;font-size:13px;line-height:1.55;color:#5b6472">${escapeHtml(originSentence(lead) ?? '')}</p>`
+            ? `<p style="margin:22px 0 0;font-size:13px;line-height:1.55;color:#5b6472">${escapeHtml(originSentence(lead) ?? '')}</p>`
             : ''
         }`,
       appUrl: context.appUrl,
@@ -91,7 +91,7 @@ export function followUpMail(
     html: layout({
       badge: lead.isUrgent ? 'Urgent' : null,
       title: `${lead.name} attend votre réponse depuis ${delay}`,
-      body: `<p style="margin:0;font-size:15px;line-height:1.55;color:#334155">Plus vous rappelez vite, plus vous avez de chances de signer.</p>
+      body: `<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#334155">Plus vous rappelez vite, plus vous avez de chances de signer.</p>
         ${leadCard(context, now)}
         ${actions(context)}`,
       appUrl: context.appUrl,
@@ -99,12 +99,36 @@ export function followUpMail(
   };
 }
 
-/** SMS d'une demande urgente (court : un seul SMS de 160 caractères si possible). */
+/**
+ * SMS d'une demande urgente. Texte ramené à l'alphabet GSM (sinon chaque SMS ne contient que
+ * 70 caractères et la demande est facturée en plusieurs SMS), nom et demande tronqués.
+ */
 export function urgentLeadSms(context: LeadMailContext): string {
   const { lead } = context;
   const phone = lead.phone ? ` (${lead.phone})` : '';
-  const subject = lead.subject.length > 50 ? `${lead.subject.slice(0, 49)}…` : lead.subject;
-  return `Vitrio : demande urgente de ${lead.name}${phone} : ${subject}. ${leadUrl(context)}`;
+  const text = `Vitrio : demande urgente de ${truncate(lead.name, 30)}${phone} : ${truncate(lead.subject, 40)}. ${leadUrl(context)}`;
+  return toGsm(text);
+}
+
+function truncate(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 3)}...` : value;
+}
+
+/** Remplace les caractères hors alphabet GSM 03.38 courants (apostrophes typographiques…). */
+export function toGsm(value: string): string {
+  return (
+    value
+      .replace(/[’‘]/g, "'")
+      .replace(/[«»“”]/g, '"')
+      .replace(/…/g, '...')
+      .replace(/[\u00a0\u202f]/g, ' ')
+      .normalize('NFD')
+      // Garde les lettres accentuées de l'alphabet GSM (é, è, à, ù, ì, ò, Ç, É), retire les autres accents.
+      .replace(/([a-zA-Z])[\u0300-\u036f]+/g, (match, letter: string) => {
+        const composed = match.normalize('NFC');
+        return 'éèàùìòÇÉ'.includes(composed) ? composed : letter;
+      })
+  );
 }
 
 function layout(options: {
@@ -115,11 +139,23 @@ function layout(options: {
 }): string {
   return `<!doctype html>
 <html lang="fr">
-  <body style="margin:0;padding:32px 12px;background:#f5f6f2;font-family:Figtree,Arial,sans-serif;color:#0f172a">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Polices de la marque (Apple Mail, iOS) ; les autres clients prennent la pile de repli. -->
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Figtree:wght@400;600&amp;display=swap" rel="stylesheet">
+    <style>
+      @media (max-width: 480px) {
+        .vt-block { padding: 20px !important; }
+        .vt-title { font-size: 24px !important; }
+      }
+    </style>
+  </head>
+  <body style="margin:0;padding:32px 12px;background:#f5f6f2;font-family:Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:#0f172a">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4e6e1;border-radius:16px">
-      <tr><td style="padding:22px 32px;border-bottom:1px solid #eef0ec">
+      <tr><td class="vt-block" style="padding:22px 32px;border-bottom:1px solid #eef0ec">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td style="font-size:16px;font-weight:700"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#0e7c66;color:#ffffff;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</td>
+          <td style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#0e7c66;color:#ffffff;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</td>
           ${
             options.badge
               ? `<td align="right"><span style="display:inline-block;padding:3px 9px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:600">${escapeHtml(options.badge)}</span></td>`
@@ -127,27 +163,30 @@ function layout(options: {
           }
         </tr></table>
       </td></tr>
-      <tr><td style="padding:32px">
-        <h1 style="margin:0 0 22px;font-size:28px;line-height:1.15;font-weight:800">${escapeHtml(options.title)}</h1>
+      <tr><td class="vt-block" style="padding:32px">
+        <h1 class="vt-title" style="margin:0 0 22px;font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.02em">${escapeHtml(options.title)}</h1>
         ${options.body}
       </td></tr>
     </table>
-    <p style="margin:18px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#66707c">Vous recevez cet e-mail car vous êtes client Vitrio.<br><a href="${escapeHtml(`${options.appUrl}/parametres`)}" style="color:#66707c">Gérer mes notifications</a></p>
+    <p style="margin:18px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#66707c">Vous recevez cet e-mail car vous êtes client Vitrio.<br><a href="${escapeHtml(`${options.appUrl}/parametres`)}" style="color:#0e7c66;text-decoration:none;font-weight:600">Gérer mes notifications</a></p>
   </body>
 </html>`;
 }
 
+/** Carte du prospect : avatar, nom, coordonnées (numéro jamais coupé) et heure de réception. */
 function leadCard(context: LeadMailContext, now: Date): string {
   const { lead } = context;
-  const contact = contactLine(lead);
+  const phone = lead.phone
+    ? `<span style="white-space:nowrap">${escapeHtml(lead.phone)}</span>`
+    : '';
+  const contact = [phone, lead.city ? escapeHtml(lead.city) : ''].filter(Boolean).join(', ');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f2;border-radius:14px;margin:0 0 22px"><tr>
-    <td width="64" style="padding:16px 0 16px 16px"><span style="display:inline-block;width:48px;height:48px;line-height:48px;border-radius:24px;background:#7c3aed;color:#ffffff;text-align:center;font-size:18px;font-weight:700">${escapeHtml(initials(lead.name))}</span></td>
-    <td style="padding:16px 14px"><div style="font-size:17px;font-weight:600">${escapeHtml(lead.name)}</div>${
-      contact
-        ? `<div style="font-size:14px;color:#5b6472;margin-top:3px">${escapeHtml(contact)}</div>`
-        : ''
-    }</td>
-    <td align="right" style="padding:16px;font-size:13px;color:#66707c;white-space:nowrap">${escapeHtml(formatReceived(lead.receivedAt, now))}</td>
+    <td style="width:48px;padding:16px 0 16px 16px;vertical-align:top"><span style="display:inline-block;width:48px;height:48px;line-height:48px;border-radius:24px;background:#7c3aed;color:#ffffff;text-align:center;font-size:18px;font-weight:700">${escapeHtml(initials(lead.name))}</span></td>
+    <td style="padding:16px 16px 16px 14px;vertical-align:top">
+      <div style="font-size:17px;font-weight:600">${escapeHtml(lead.name)}</div>
+      ${contact ? `<div style="font-size:14px;color:#5b6472;margin-top:3px">${contact}</div>` : ''}
+      <div style="font-size:13px;color:#66707c;margin-top:3px">${escapeHtml(formatReceived(lead.receivedAt, now))}</div>
+    </td>
   </tr></table>`;
 }
 

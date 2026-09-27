@@ -3,7 +3,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from '@vitrio/server-prisma';
-import { QUEUES } from '@vitrio/server-queues';
+import { DEFAULT_JOB_OPTIONS, QUEUES } from '@vitrio/server-queues';
 import Redis from 'ioredis';
 import { validateWorkerEnv, type WorkerEnv } from '../config/env';
 import { LeadNotificationsService } from '../leads/lead-notifications.service';
@@ -27,6 +27,8 @@ import { SitesProcessor } from '../sites/sites.processor';
       inject: [ConfigService],
       useFactory: (config: ConfigService<WorkerEnv, true>) => ({
         connection: { url: config.get('REDIS_URL', { infer: true }) },
+        // Jobs ajoutés par le worker (relances) : mêmes tentatives et nettoyage que l'API.
+        defaultJobOptions: DEFAULT_JOB_OPTIONS,
       }),
     }),
     BullModule.registerQueue({ name: QUEUES.notifications }, { name: QUEUES.sites }),
