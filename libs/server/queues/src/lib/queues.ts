@@ -6,6 +6,7 @@ import type { DefaultJobOptions } from 'bullmq';
  */
 export const QUEUES = {
   notifications: 'notifications',
+  sites: 'sites',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -23,6 +24,48 @@ export const NOTIFICATION_JOBS = {
 export interface PasswordResetJob {
   email: string;
 }
+
+/** Jobs de la file `sites`. */
+export const SITE_JOBS = {
+  purgeCache: 'purge-cache',
+} as const;
+
+/**
+ * Purge du cache d'un site après un changement visible (publication, couleur, statut,
+ * domaines). Le worker supprime d'abord les clés Redis, puis purge le CDN, dans cet ordre :
+ * purger le CDN avant Redis le ferait recharger l'ancienne version et la garder 24 h.
+ * `hostnames` : hôtes à purger en plus des domaines actuels du site (domaine retiré).
+ */
+export interface PurgeSiteCacheJob {
+  siteId: string;
+  hostnames?: string[];
+}
+
+/**
+ * Regroupe les purges rapprochées d'un même site (plusieurs enregistrements en quelques
+ * secondes) : le job attend 2 s et chaque nouvelle demande remplace celle en attente.
+ */
+export function purgeSiteCacheOptions(siteId: string): {
+  delay: number;
+  deduplication: { id: string; ttl: number; extend: boolean; replace: boolean };
+} {
+  return {
+    delay: 2_000,
+    deduplication: { id: `purge-site-${siteId}`, ttl: 2_000, extend: true, replace: true },
+  };
+}
+
+/**
+ * Clés Redis du cache de rendu, partagées par l'API (lecture, écriture) et le worker (purge).
+ * Deux niveaux : l'hôte pointe vers le site, le site vers son contenu publié. La clé d'un
+ * hôte ne dépend que du nom d'hôte normalisé : deux sites ne partagent jamais une entrée.
+ */
+export const SITE_CACHE_KEYS = {
+  host: (hostname: string) => `site:host:${hostname}`,
+  content: (siteId: string) => `site:content:${siteId}`,
+  /** Valeur d'un hôte inconnu (cache négatif). */
+  unknownHost: 'none',
+} as const;
 
 /**
  * Options par défaut : jobs idempotents, 5 tentatives avec attente exponentielle, rien ne
