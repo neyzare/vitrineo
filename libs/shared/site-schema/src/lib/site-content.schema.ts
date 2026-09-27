@@ -14,7 +14,12 @@ const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 /** Image hébergée (S3 ou CDN), en https uniquement ; dimensions pour réserver la place. */
 export const mediaSchema = z.object({
-  url: z.url({ protocol: /^https$/, hostname: z.regexes.domain }).max(500),
+  // Sans paramètre ni fragment : une URL d'image ne doit porter aucun identifiant de suivi.
+  // Le domaine autorisé (stockage des médias Vitrio) est vérifié par l'API au rendu.
+  url: z
+    .url({ protocol: /^https$/, hostname: z.regexes.domain })
+    .max(500)
+    .refine((url) => !/[?#]/.test(url), 'URL d’image sans paramètre ni fragment.'),
   /** Texte alternatif ; vide pour une image décorative. */
   alt: z.string().trim().max(160),
   width: z.number().int().min(1).max(8000),
@@ -73,6 +78,13 @@ export const businessSchema = z.object({
     insurance: z
       .object({ insurer: text(80), policyNumber: text(40), coverage: optionalText(120) })
       .optional(),
+    /**
+     * Médiateur de la consommation (C. conso. L616-1), obligatoire pour un professionnel qui
+     * travaille pour des particuliers ; demandé à l'onboarding (étape 10).
+     */
+    mediator: z
+      .object({ name: text(120), url: z.url({ protocol: /^https$/ }).max(300) })
+      .optional(),
   }),
 });
 export type Business = z.infer<typeof businessSchema>;
@@ -123,9 +135,19 @@ export const reviewsSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('reviews'),
   title: text(60),
-  rating: z.number().min(0).max(5),
-  count: z.number().int().min(0),
-  sourceLabel: text(30),
+  /**
+   * Note moyenne et nombre d'avis, écrits UNIQUEMENT par la synchronisation Google (étape 13),
+   * jamais par l'éditeur : une note saisie à la main ne doit pas être affichée comme une note
+   * Google ni exposée dans les données structurées.
+   */
+  googleSummary: z
+    .object({
+      rating: z.number().min(1).max(5),
+      count: z.number().int().min(1),
+      syncedAt: z.iso.datetime(),
+    })
+    .optional(),
+  /** Témoignages affichés (choisis parmi les avis synchronisés ou saisis par l'artisan). */
   items: z
     .array(z.object({ author: text(40), text: text(300), rating: z.number().int().min(1).max(5) }))
     .max(6),

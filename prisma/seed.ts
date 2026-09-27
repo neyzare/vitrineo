@@ -8,6 +8,8 @@
  */
 import 'dotenv/config';
 import { hash } from '@node-rs/argon2';
+import Redis from 'ioredis';
+import { SITE_CACHE_KEYS } from '../libs/server/queues/src/lib/queues';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
@@ -1049,10 +1051,32 @@ async function main(): Promise<void> {
       { timeout: 60_000 },
     );
 
+    await clearDemoSiteCache();
     console.log(`Seed : site de démo « Plomberie Martin » créé (${LEADS.length} prospects).`);
     console.log(`Connexion : ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
     await prisma.$disconnect();
+  }
+}
+
+/**
+ * Le site de démo est recréé avec un nouvel identifiant : les entrées du cache de rendu de
+ * ses domaines (hôte → ancien site) sont supprimées, sinon il répondrait 404 jusqu'à leur
+ * expiration. Redis absent : rien à vider.
+ */
+async function clearDemoSiteCache(): Promise<void> {
+  const url = process.env['REDIS_URL'];
+  if (!url) return;
+  const redis = new Redis(url, { maxRetriesPerRequest: 1, lazyConnect: true });
+  try {
+    await redis.connect();
+    await redis.del(
+      ...['plomberie-martin.fr', `${DEMO_SLUG}.${SUBDOMAIN_BASE}`].map(SITE_CACHE_KEYS.host),
+    );
+  } catch (error) {
+    console.warn(`Cache des sites non vidé (Redis indisponible) : ${String(error)}`);
+  } finally {
+    redis.disconnect();
   }
 }
 
@@ -1090,8 +1114,17 @@ function demoContent(): SiteContentInput {
           policyNumber: 'DEC-2024-45871',
           coverage: 'France métropolitaine',
         },
+        mediator: {
+          name: 'Médiateur de la consommation CNPM',
+          url: 'https://www.cnpm-mediation-consommation.eu',
+        },
       },
     },
+    // Réponses de l'artisan de démo à l'onboarding (aucune promesse par défaut).
+    rge: true,
+    emergency247: true,
+    interventionDelay: '1 h',
+    freeQuote: true,
     cities: [
       'Orléans',
       'Olivet',
@@ -1111,22 +1144,29 @@ function demoContent(): SiteContentInput {
   return {
     ...content,
     sections: content.sections.map((section) =>
-      section.type === 'reviews'
-        ? {
-            ...section,
-            rating: 4.9,
-            count: 127,
-            items: [
-              { author: 'Hugo B.', text: 'Arrivé en 40 min un dimanche.', rating: 5 },
-              { author: 'Emma L.', text: 'Travail propre, prix respecté.', rating: 5 },
-              {
-                author: 'Nathalie R.',
-                text: 'Devis clair, chantier tenu dans les délais. Je recommande.',
-                rating: 5,
+      section.type === 'emergency'
+        ? // Section proposée mais pas encore activée, comme dans la maquette AppMonSite.
+          { ...section, enabled: false }
+        : section.type === 'reviews'
+          ? {
+              ...section,
+              // Tel que l'écrira la synchronisation Google (étape 13).
+              googleSummary: {
+                rating: 4.9,
+                count: 127,
+                syncedAt: at('2026-09-26T06:00:00').toISOString(),
               },
-            ],
-          }
-        : section,
+              items: [
+                { author: 'Hugo B.', text: 'Arrivé en 40 min un dimanche.', rating: 5 },
+                { author: 'Emma L.', text: 'Travail propre, prix respecté.', rating: 5 },
+                {
+                  author: 'Nathalie R.',
+                  text: 'Devis clair, chantier tenu dans les délais. Je recommande.',
+                  rating: 5,
+                },
+              ],
+            }
+          : section,
     ),
   };
 }
