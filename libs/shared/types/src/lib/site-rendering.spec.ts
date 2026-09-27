@@ -1,4 +1,10 @@
-import { isServableDomain, normalizeHostname } from './site-rendering';
+import {
+  contrastWithWhite,
+  DEFAULT_SITE_COLOR,
+  isServableDomain,
+  normalizeHostname,
+  siteColor,
+} from './site-rendering';
 
 describe('normalizeHostname', () => {
   it.each([
@@ -29,5 +35,14 @@ describe('isServableDomain', () => {
     for (const status of ['PENDING_VERIFICATION', 'VERIFIED', 'FAILED', 'EXPIRED'] as const) {
       expect(isServableDomain(status)).toBe(false);
     }
+  });
+});
+
+describe('siteColor', () => {
+  it('garde une couleur sombre valide et remplace le reste', () => {
+    expect(siteColor('#0B3B33')).toBe('#0B3B33');
+    expect(siteColor('#FDE68A')).toBe(DEFAULT_SITE_COLOR);
+    expect(siteColor('red; background: url(x)')).toBe(DEFAULT_SITE_COLOR);
+    expect(contrastWithWhite('#000000')).toBeCloseTo(21);
   });
 });

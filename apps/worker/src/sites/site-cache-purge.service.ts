@@ -19,14 +19,17 @@ export class SiteCachePurgeService implements OnApplicationShutdown {
     private readonly cdn: CdnPurger,
   ) {}
 
-  async purge({ siteId, hostnames = [] }: PurgeSiteCacheJob): Promise<void> {
-    const domains = await this.prisma.domain.findMany({
-      where: { siteId },
-      select: { hostname: true },
-    });
-    const hosts = [...new Set([...domains.map((domain) => domain.hostname), ...hostnames])];
+  async purge({ siteId }: PurgeSiteCacheJob): Promise<void> {
+    const [domains, removed] = await Promise.all([
+      this.prisma.domain.findMany({ where: { siteId }, select: { hostname: true } }),
+      this.redis.smembers(SITE_CACHE_KEYS.purgeHosts(siteId)),
+    ]);
+    const hosts = [...new Set([...domains.map((domain) => domain.hostname), ...removed])];
     await this.redis.del(SITE_CACHE_KEYS.content(siteId), ...hosts.map(SITE_CACHE_KEYS.host));
     await this.cdn.purgeHosts(hosts);
+    // Retirés de l'ensemble seulement une fois purgés (un échec les garde pour la tentative
+    // suivante) ; un hôte ajouté entre-temps reste pour la purge suivante.
+    if (removed.length) await this.redis.srem(SITE_CACHE_KEYS.purgeHosts(siteId), ...removed);
   }
 
   async onApplicationShutdown(): Promise<void> {

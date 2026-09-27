@@ -34,11 +34,10 @@ export const SITE_JOBS = {
  * Purge du cache d'un site après un changement visible (publication, couleur, statut,
  * domaines). Le worker supprime d'abord les clés Redis, puis purge le CDN, dans cet ordre :
  * purger le CDN avant Redis le ferait recharger l'ancienne version et la garder 24 h.
- * `hostnames` : hôtes à purger en plus des domaines actuels du site (domaine retiré).
+ * Les hôtes retirés du site sont dans l'ensemble `SITE_CACHE_KEYS.purgeHosts(siteId)`.
  */
 export interface PurgeSiteCacheJob {
   siteId: string;
-  hostnames?: string[];
 }
 
 /**
@@ -63,6 +62,8 @@ export function purgeSiteCacheOptions(siteId: string): {
 export const SITE_CACHE_KEYS = {
   host: (hostname: string) => `site:host:${hostname}`,
   content: (siteId: string) => `site:content:${siteId}`,
+  /** Hôtes retirés d'un site, à purger en plus de ses domaines actuels (vidé par le worker). */
+  purgeHosts: (siteId: string) => `site:purge-hosts:${siteId}`,
   /** Valeur d'un hôte inconnu (cache négatif). */
   unknownHost: 'none',
 } as const;

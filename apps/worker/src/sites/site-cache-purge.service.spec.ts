@@ -10,9 +10,14 @@ describe('SiteCachePurgeService', () => {
       },
     };
     const redis = {
+      smembers: vi.fn().mockResolvedValue(['ancien.fr', 'a.fr']),
       del: vi.fn(async (...keys: string[]) => {
         calls.push(`redis:${keys.join(',')}`);
         return keys.length;
+      }),
+      srem: vi.fn(async (_key: string, ...members: string[]) => {
+        calls.push(`srem:${members.join(',')}`);
+        return members.length;
       }),
     };
     const cdn = {
@@ -22,7 +27,7 @@ describe('SiteCachePurgeService', () => {
     };
     const service = new SiteCachePurgeService(prisma as never, redis as never, cdn);
 
-    await service.purge({ siteId: 'site-1', hostnames: ['ancien.fr', 'a.fr'] });
+    await service.purge({ siteId: 'site-1' });
 
     expect(prisma.domain.findMany).toHaveBeenCalledWith({
       where: { siteId: 'site-1' },
@@ -36,14 +41,20 @@ describe('SiteCachePurgeService', () => {
         SITE_CACHE_KEYS.host('ancien.fr'),
       ].join(',')}`,
       'cdn:a.fr,a.vitrio.fr,ancien.fr',
+      'srem:ancien.fr,a.fr',
     ]);
+    expect(redis.smembers).toHaveBeenCalledWith(SITE_CACHE_KEYS.purgeHosts('site-1'));
   });
 
-  it('ne purge pas le CDN si Redis échoue (nouvelle tentative du job)', async () => {
+  it('garde les hôtes retirés et ne purge pas le CDN si Redis échoue (nouvelle tentative)', async () => {
     const cdn = { purgeHosts: vi.fn() };
     const service = new SiteCachePurgeService(
       { domain: { findMany: vi.fn().mockResolvedValue([]) } } as never,
-      { del: vi.fn().mockRejectedValue(new Error('Redis coupé')) } as never,
+      {
+        smembers: vi.fn().mockResolvedValue(['ancien.fr']),
+        del: vi.fn().mockRejectedValue(new Error('Redis coupé')),
+        srem: vi.fn(),
+      } as never,
       cdn,
     );
     await expect(service.purge({ siteId: 'site-1' })).rejects.toThrow('Redis coupé');

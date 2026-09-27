@@ -25,6 +25,30 @@ export function isServableDomain(status: DomainStatus): boolean {
 /** Couleur principale acceptée dans le CSS d'un site (`#RRGGBB`). */
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
+/** Couleur principale par défaut des sites (fond du héros de la maquette, token site-hero). */
+export const DEFAULT_SITE_COLOR = '#0b3b33';
+
+/**
+ * Rapport de contraste WCAG entre une couleur `#RRGGBB` et le blanc (texte des bandeaux
+ * colorés). 4,5 au moins pour du texte courant (AA).
+ */
+export function contrastWithWhite(hex: string): number {
+  const channel = (index: number) => {
+    const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return 1.05 / (luminance + 0.05);
+}
+
+/**
+ * Couleur utilisable comme fond sous du texte blanc : la couleur choisie si elle est valide et
+ * assez sombre, sinon la couleur par défaut (jamais une valeur libre dans le CSS).
+ */
+export function siteColor(hex: string): string {
+  return HEX_COLOR.test(hex) && contrastWithWhite(hex) >= 4.5 ? hex : DEFAULT_SITE_COLOR;
+}
+
 /**
  * Nom d'hôte normalisé (minuscules, sans port ni point final), ou `null` s'il n'est pas un
  * nom d'hôte valide. Sert de clé de cache : deux écritures d'un même hôte donnent la même clé,
