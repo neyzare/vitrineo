@@ -14,6 +14,40 @@ export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 /** Jobs de la file `notifications`. */
 export const NOTIFICATION_JOBS = {
   passwordReset: 'password-reset',
+  leadReceived: 'lead-received',
+  leadFollowUp: 'lead-follow-up',
+} as const;
+
+/**
+ * Nouvelle demande reçue par un site : e-mail à l'artisan, SMS si urgente, puis relance
+ * programmée. Le worker relit tout en base (réglages de notification compris).
+ */
+export interface LeadReceivedJob {
+  siteId: string;
+  leadId: string;
+}
+
+/** Relance : n'envoie rien si la demande a été traitée entre-temps. */
+export type LeadFollowUpJob = LeadReceivedJob;
+
+/**
+ * Identifiants de job déterministes : une même demande n'est mise en file qu'une fois, même
+ * si l'API ou le worker rejoue l'ajout (BullMQ ignore un jobId déjà présent).
+ */
+export const leadJobId = {
+  received: (leadId: string) => `lead-received-${leadId}`,
+  followUp: (leadId: string) => `lead-follow-up-${leadId}`,
+};
+
+/**
+ * Marqueurs « déjà envoyé » (Redis) : un job rejoué après une erreur ne renvoie pas l'e-mail
+ * ou le SMS déjà partis. Posés après l'envoi, gardés 7 jours.
+ */
+export const NOTIFICATION_SENT_KEYS = {
+  leadEmail: (leadId: string) => `notif:lead-email:${leadId}`,
+  leadSms: (leadId: string) => `notif:lead-sms:${leadId}`,
+  leadFollowUp: (leadId: string) => `notif:lead-follow-up:${leadId}`,
+  ttlSeconds: 7 * 24 * 60 * 60,
 } as const;
 
 /**
@@ -24,6 +58,8 @@ export const NOTIFICATION_JOBS = {
 export interface PasswordResetJob {
   email: string;
 }
+
+export type NotificationJob = PasswordResetJob | LeadReceivedJob;
 
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
