@@ -48,8 +48,16 @@ describe('validateApiEnv', () => {
       validateApiEnv({ ...validEnv, NODE_ENV: 'production', INTERNAL_API_TOKEN: 'court' }),
     ).toThrow(/Configuration invalide/);
     const token = 'x'.repeat(32);
-    const production = { ...validEnv, NODE_ENV: 'production', INTERNAL_API_TOKEN: token };
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      INTERNAL_API_TOKEN: token,
+      IP_HASH_SECRET: 'y'.repeat(32),
+    };
     expect(() => validateApiEnv(production)).toThrow(/TURNSTILE_SECRET_KEY est obligatoire/);
+    expect(() =>
+      validateApiEnv({ ...production, TURNSTILE_SECRET_KEY: 'secret', IP_HASH_SECRET: '' }),
+    ).toThrow(/IP_HASH_SECRET est obligatoire/);
     expect(
       validateApiEnv({ ...production, TURNSTILE_SECRET_KEY: 'secret' }).INTERNAL_API_TOKEN,
     ).toBe(token);

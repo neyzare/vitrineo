@@ -5,12 +5,14 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from '@vitrio/server-prisma';
 import { DEFAULT_JOB_OPTIONS } from '@vitrio/server-queues';
 import type Redis from 'ioredis';
+import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
 import { REDIS, RedisModule } from '../common/redis.module';
 import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.storage';
 import { type ApiEnv, validateApiEnv } from '../config/env';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { HealthController } from '../health/health.controller';
+import { IntegrationsModule } from '../integrations/integrations.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { LeadsModule } from '../leads/leads.module';
 import { SitesModule } from '../sites/sites.module';
@@ -45,6 +47,8 @@ import { SitesModule } from '../sites/sites.module';
     DashboardModule,
     LeadsModule,
     InternalSitesModule,
+    AnalyticsModule,
+    IntegrationsModule,
   ],
   controllers: [HealthController],
 })

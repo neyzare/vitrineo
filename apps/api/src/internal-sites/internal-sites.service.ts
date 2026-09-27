@@ -34,16 +34,7 @@ export class InternalSitesService {
   }
 
   async byHost(rawHost: string): Promise<SiteRenderResponse> {
-    // En local, le sous-domaine du site est `<slug>.localhost` (SITES_BASE_DOMAIN) : il est
-    // en base comme n'importe quel domaine, aucune règle propre au développement ici.
-    const hostname = normalizeHostname(rawHost);
-    if (!hostname) throw new NotFoundException();
-
-    let siteId = await this.cache.getHostSite(hostname);
-    if (siteId === undefined) {
-      siteId = await this.findSiteId(hostname);
-      await this.cache.setHostSite(hostname, siteId);
-    }
+    const siteId = await this.siteIdForHost(rawHost);
     if (!siteId) throw new NotFoundException();
 
     const cached = await this.cache.getContent(siteId);
@@ -66,6 +57,23 @@ export class InternalSitesService {
     }
     await this.cache.setContent(site);
     return site;
+  }
+
+  /**
+   * Site actif servi pour ce Host (domaine actif), sans charger son contenu : un seul accès
+   * Redis en régime normal. Sert aussi à la collecte des statistiques, appelée à chaque page vue.
+   */
+  async siteIdForHost(rawHost: string): Promise<string | null> {
+    // En local, le sous-domaine du site est `<slug>.localhost` (SITES_BASE_DOMAIN) : il est
+    // en base comme n'importe quel domaine, aucune règle propre au développement ici.
+    const hostname = normalizeHostname(rawHost);
+    if (!hostname) return null;
+    let siteId = await this.cache.getHostSite(hostname);
+    if (siteId === undefined) {
+      siteId = await this.findSiteId(hostname);
+      await this.cache.setHostSite(hostname, siteId);
+    }
+    return siteId;
   }
 
   private async findSiteId(hostname: string): Promise<string | null> {

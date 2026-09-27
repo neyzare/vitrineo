@@ -2,10 +2,12 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { QUEUES } from '@vitrio/server-queues';
 import { SiteCacheModule } from '../site-cache/site-cache.module';
+import { AnalyticsEventQueue } from './analytics-event-queue';
 import { InternalSitesController } from './internal-sites.controller';
 import { InternalSitesService } from './internal-sites.service';
 import { InternalTokenGuard } from './internal-token.guard';
 import { SiteRateLimiter } from './rate-limiter';
+import { SiteAnalyticsService } from './site-analytics.service';
 import { SiteLeadsService } from './site-leads.service';
 import { TurnstileService } from './turnstile.service';
 
@@ -13,8 +15,10 @@ import { TurnstileService } from './turnstile.service';
   imports: [SiteCacheModule, BullModule.registerQueue({ name: QUEUES.notifications })],
   controllers: [InternalSitesController],
   providers: [
+    AnalyticsEventQueue,
     InternalSitesService,
     InternalTokenGuard,
+    SiteAnalyticsService,
     SiteLeadsService,
     SiteRateLimiter,
     TurnstileService,

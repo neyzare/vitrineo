@@ -20,7 +20,7 @@ export class SiteRateLimiter {
     config: ConfigService<ApiEnv, true>,
   ) {
     // Clé de l'empreinte : sans secret, une empreinte d'IPv4 se retrouve par force brute.
-    this.secret = config.get('INTERNAL_API_TOKEN', { infer: true });
+    this.secret = config.get('IP_HASH_SECRET', { infer: true });
   }
 
   /** Lève 429 au-delà de `limit` appels sur `windowSeconds` pour cette clé. */
@@ -31,21 +31,27 @@ export class SiteRateLimiter {
     windowSeconds: number,
     message = 'Trop de demandes envoyées. Réessayez dans quelques minutes.',
   ): Promise<void> {
+    if (!(await this.allow(scope, key, limit, windowSeconds))) {
+      throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  /**
+   * Même compteur, sans exception : `false` au-delà de la limite (l'appel est alors ignoré en
+   * silence, ex. statistiques). Redis indisponible : `true`.
+   */
+  async allow(scope: string, key: string, limit: number, windowSeconds: number): Promise<boolean> {
     const redisKey = `rate:${scope}:${key}`;
-    let count: number;
     try {
       const result = await this.redis
         .multi()
         .incr(redisKey)
         .expire(redisKey, windowSeconds, 'NX')
         .exec();
-      count = Number(result?.[0]?.[1] ?? 0);
+      return Number(result?.[0]?.[1] ?? 0) <= limit;
     } catch (error) {
       this.logger.warn(`Limitation de débit indisponible : ${String(error)}`);
-      return;
-    }
-    if (count > limit) {
-      throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
+      return true;
     }
   }
 

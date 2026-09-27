@@ -5,7 +5,7 @@ import { plumberModernContent, SITE_CONTENT_VERSION } from '@vitrio/site-schema'
 import type { Queue } from 'bullmq';
 import { createE2eApp, createSite, createUser, type E2eApp, uniqueEmail } from './support';
 
-describe('Formulaire des sites et clics (e2e)', () => {
+describe('Formulaire des sites (e2e)', () => {
   let e2e: E2eApp;
   let siteId: string;
   let otherSiteId: string;
@@ -108,7 +108,7 @@ describe('Formulaire des sites et clics (e2e)', () => {
   it('exige le jeton interne', async () => {
     await post('leads', form(), null).expect(401);
     await post(
-      'events',
+      'collect',
       { host: hostA, clientIp: nextIp(), type: 'CALL_CLICK', path: '/' },
       null,
     ).expect(401);
@@ -130,25 +130,5 @@ describe('Formulaire des sites et clics (e2e)', () => {
     await post('leads', form({ clientIp, name: 'Rafale 6' })).expect(429);
     // Une autre IP n'est pas bloquée.
     await post('leads', form({ name: 'Autre visiteur' })).expect(204);
-  });
-
-  it('enregistre un clic sur « Appeler » sur le bon site', async () => {
-    await post('events', {
-      host: hostB,
-      clientIp: nextIp(),
-      type: 'CALL_CLICK',
-      path: '/',
-      referrer: 'https://www.google.fr/',
-      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148',
-    }).expect(204);
-    const event = await e2e.prisma.analyticsEvent.findFirstOrThrow({
-      where: { siteId: otherSiteId },
-    });
-    expect(event).toMatchObject({
-      type: 'CALL_CLICK',
-      path: '/',
-      trafficSource: 'GOOGLE_SEARCH',
-      device: 'MOBILE',
-    });
   });
 });

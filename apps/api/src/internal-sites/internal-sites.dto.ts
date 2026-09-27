@@ -1,6 +1,7 @@
 import {
+  ANALYTICS_LIMITS,
+  type InternalCollectRequest,
   type InternalLeadRequest,
-  type InternalSiteEventRequest,
   LEAD_FORM_LIMITS,
   LEAD_PHONE,
   SITE_EVENT_TYPES,
@@ -14,11 +15,14 @@ import {
   IsBoolean,
   IsEmail,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
   ValidateIf,
 } from 'class-validator';
 
@@ -104,9 +108,15 @@ export class InternalLeadDto implements InternalLeadRequest {
   @MaxLength(LEAD_FORM_LIMITS.path, { each: true })
   @Matches(PATH, { each: true })
   pagesViewed?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(ANALYTICS_LIMITS.userAgent)
+  userAgent?: string;
 }
 
-export class InternalSiteEventDto implements InternalSiteEventRequest {
+/** Statistique relayée par le serveur de rendu (voir SiteAnalyticsService). */
+export class InternalCollectDto implements InternalCollectRequest {
   @IsString()
   @MaxLength(260)
   host!: string;
@@ -119,17 +129,33 @@ export class InternalSiteEventDto implements InternalSiteEventRequest {
   type!: SiteEventType;
 
   @IsString()
-  @MaxLength(LEAD_FORM_LIMITS.path)
+  @MaxLength(ANALYTICS_LIMITS.path)
   @Matches(PATH)
   path!: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(LEAD_FORM_LIMITS.referrer)
+  @MaxLength(ANALYTICS_LIMITS.referrer)
   referrer?: string;
 
   @IsOptional()
+  @IsBoolean()
+  entry?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(ANALYTICS_LIMITS.engagedSecondsMax)
+  seconds?: number;
+
+  @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(ANALYTICS_LIMITS.userAgent)
   userAgent?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(ANALYTICS_LIMITS.city)
+  city?: string;
 }
