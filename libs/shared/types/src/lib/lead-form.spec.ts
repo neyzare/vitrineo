@@ -11,6 +11,9 @@ describe('classifyTrafficSource', () => {
     ['https://l.facebook.com/l.php', 'SOCIAL'],
     ['https://www.instagram.com/', 'SOCIAL'],
     ['https://www.bing.com/', 'OTHER'],
+    ['https://google.evil.com/', 'OTHER'],
+    ['https://www.google.co.uk/', 'GOOGLE_SEARCH'],
+    ['android-app://com.google.android.googlequicksearchbox/', 'GOOGLE_SEARCH'],
   ] as const)('%s → %s', (referrer, source) => {
     expect(classifyTrafficSource(referrer)).toBe(source);
   });

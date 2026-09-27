@@ -7,6 +7,17 @@
 import type { TrafficSource } from './enums';
 import { LEAD_LIMITS } from './leads';
 
+/** Chemin de page d'un site (`/`, `/mentions-legales`) : pas de domaine, pas d'espace. */
+export const SITE_PATH = /^\/[^\s]*$/;
+
+/** Téléphone accepté par le formulaire (API). */
+export const LEAD_PHONE = /^\+?[0-9 ().-]{6,20}$/;
+/**
+ * Même règle pour l'attribut HTML `pattern` (compilé avec le drapeau `v` : parenthèses et
+ * tiret échappés dans la classe).
+ */
+export const LEAD_PHONE_HTML_PATTERN = '\\+?[0-9 .\\(\\)\\-]{6,20}';
+
 /** Limites du formulaire public (plus strictes que la saisie dans le dashboard). */
 export const LEAD_FORM_LIMITS = {
   ...LEAD_LIMITS,
@@ -78,11 +89,18 @@ export function classifyTrafficSource(
   }
   const host = url.hostname.replace(/^www\./, '').toLowerCase();
   if (siteHost && host === siteHost.replace(/^www\./, '').toLowerCase()) return 'DIRECT';
-  if (/^(maps\.google\.|google\.[a-z.]+$)/.test(host) && url.pathname.startsWith('/maps')) {
+  // Application Google (Android) : recherche.
+  if (url.protocol === 'android-app:') {
+    return url.hostname.startsWith('com.google.android') ? 'GOOGLE_SEARCH' : 'OTHER';
+  }
+  const google = /^(?:maps\.)?google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/.test(host);
+  if (
+    (google && (host.startsWith('maps.') || url.pathname.startsWith('/maps'))) ||
+    host === 'maps.app.goo.gl'
+  ) {
     return 'GOOGLE_MAPS';
   }
-  if (host.startsWith('maps.google.') || host === 'maps.app.goo.gl') return 'GOOGLE_MAPS';
-  if (/^google\.[a-z.]+$/.test(host)) return 'GOOGLE_SEARCH';
+  if (google) return 'GOOGLE_SEARCH';
   if (/(^|\.)(facebook|instagram)\.com$|^(l\.|lm\.)?facebook\.com$|^fb\.me$/.test(host))
     return 'SOCIAL';
   return 'OTHER';
