@@ -6,6 +6,8 @@ import { PrismaModule } from '@vitrio/server-prisma';
 import { QUEUES } from '@vitrio/server-queues';
 import Redis from 'ioredis';
 import { validateWorkerEnv, type WorkerEnv } from '../config/env';
+import { LeadNotificationsService } from '../leads/lead-notifications.service';
+import { BrevoSmsSender, LoggingSmsSender, SmsSender } from '../leads/sms-sender';
 import { AuthCleanupTask } from '../maintenance/auth-cleanup.task';
 import { MailerService } from '../notifications/mailer.service';
 import { NotificationsProcessor } from '../notifications/notifications.processor';
@@ -41,6 +43,16 @@ import { SitesProcessor } from '../sites/sites.processor';
         new Redis(config.get('REDIS_URL', { infer: true }), { maxRetriesPerRequest: 3 }),
     },
     { provide: CdnPurger, useClass: LoggingCdnPurger },
+    {
+      // Brevo si la clé est fournie ; sinon SMS simulés dans les journaux (local).
+      provide: SmsSender,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) =>
+        config.get('BREVO_API_KEY', { infer: true })
+          ? new BrevoSmsSender(config)
+          : new LoggingSmsSender(),
+    },
+    LeadNotificationsService,
     SiteCachePurgeService,
     SitesProcessor,
   ],

@@ -13,6 +13,16 @@ export const workerEnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().min(3),
+  /** SMS transactionnels (Brevo). Vide : SMS simulés dans les journaux (local). */
+  BREVO_API_KEY: z
+    .string()
+    .optional()
+    .transform((value) => value || undefined),
+  /** Expéditeur affiché des SMS (11 caractères alphanumériques au plus). */
+  BREVO_SMS_SENDER: z
+    .string()
+    .regex(/^[A-Za-z0-9]{1,11}$/)
+    .default('Vitrio'),
 });
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
