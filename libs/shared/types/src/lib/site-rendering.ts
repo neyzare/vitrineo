@@ -6,6 +6,15 @@ import type { DomainStatus, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /**
+ * Jeton interne de développement (routes `/api/internal/*`), partagé par défaut entre l'API et
+ * le SSR des sites hors production. Jamais accepté en production.
+ */
+export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-vitrio-not-for-production';
+
+/** En-tête qui porte le jeton interne. */
+export const INTERNAL_TOKEN_HEADER = 'x-internal-token';
+
+/**
  * Seuls les domaines actifs (vérifiés, certificat en place) sont servis. Même règle pour la
  * résolution du Host et pour l'endpoint `ask` de Caddy (étape 12).
  */
@@ -44,5 +53,7 @@ export interface SiteRenderResponse<TContent = unknown> {
   /** Domaine des URL absolues (canonical, sitemap) : jamais le Host de la requête. */
   canonicalHost: string;
   publishedAt: IsoDateTime | null;
+  /** Conservation des demandes reçues (politique de confidentialité), en mois. */
+  retentionMonths: number;
   content: TContent;
 }

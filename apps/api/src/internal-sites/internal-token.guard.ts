@@ -6,10 +6,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
 import type { AppRequest } from '../common/http/request';
 import type { ApiEnv } from '../config/env';
-
-export const INTERNAL_TOKEN_HEADER = 'x-internal-token';
 
 /**
  * Routes internes (`/api/internal/*`), appelées par les autres services Vitrio (SSR des

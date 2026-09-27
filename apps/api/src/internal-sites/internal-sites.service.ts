@@ -70,6 +70,7 @@ export class InternalSitesService {
         style: true,
         status: true,
         primaryColor: true,
+        leadRetentionMonths: true,
         publishedContent: { select: { data: true, schemaVersion: true, publishedAt: true } },
         domains: { select: { hostname: true, type: true, status: true, isPrimary: true } },
       },
@@ -100,6 +101,7 @@ export class InternalSitesService {
       primaryColor: HEX_COLOR.test(site.primaryColor) ? site.primaryColor : FALLBACK_COLOR,
       canonicalHost: canonical.hostname,
       publishedAt: site.publishedContent.publishedAt?.toISOString() ?? null,
+      retentionMonths: site.leadRetentionMonths,
       content: content.data,
     };
   }

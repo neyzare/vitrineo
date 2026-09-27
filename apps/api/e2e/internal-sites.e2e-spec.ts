@@ -1,15 +1,16 @@
 import { getQueueToken } from '@nestjs/bullmq';
-import type { SiteRenderResponse } from '@vitrio/shared-types';
+import {
+  DEV_INTERNAL_API_TOKEN,
+  INTERNAL_TOKEN_HEADER,
+  type SiteRenderResponse,
+} from '@vitrio/shared-types';
 import { QUEUES, SITE_CACHE_KEYS } from '@vitrio/server-queues';
 import { plumberModernContent, SITE_CONTENT_VERSION, type SiteContent } from '@vitrio/site-schema';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../src/common/redis.module';
-import { DEV_INTERNAL_API_TOKEN } from '../src/config/env';
 import { SiteCacheService } from '../src/site-cache/site-cache.service';
 import { createE2eApp, createSite, createUser, type E2eApp, uniqueEmail } from './support';
-
-const TOKEN_HEADER = 'x-internal-token';
 
 describe('Rendu des sites : API interne by-host (e2e)', () => {
   let e2e: E2eApp;
@@ -83,7 +84,7 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
 
   function byHost(hostname: string, token: string | null = DEV_INTERNAL_API_TOKEN) {
     const request = e2e.http().get('/api/internal/sites/by-host').query({ host: hostname });
-    return token === null ? request : request.set(TOKEN_HEADER, token);
+    return token === null ? request : request.set(INTERNAL_TOKEN_HEADER, token);
   }
 
   beforeAll(async () => {

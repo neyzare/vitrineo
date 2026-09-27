@@ -1,4 +1,5 @@
-import { DEV_INTERNAL_API_TOKEN, validateApiEnv } from './env';
+import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { validateApiEnv } from './env';
 
 const validEnv = {
   DATABASE_URL: 'postgresql://vitrio:vitrio@localhost:5433/vitrio',

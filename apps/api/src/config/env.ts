@@ -1,12 +1,10 @@
+import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 import { z } from 'zod';
 
 const optionalString = z
   .string()
   .optional()
   .transform((value) => (value ? value : undefined));
-
-/** Jeton interne de développement : jamais accepté en production (voir INTERNAL_API_TOKEN). */
-export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-vitrio-not-for-production';
 
 /** Variables d'environnement de l'API, validées au démarrage (fail fast). */
 export const apiEnvSchema = z
