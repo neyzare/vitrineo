@@ -90,7 +90,8 @@ export class DataTableCell<T = unknown> {
         <tbody>
           @for (row of rows(); track trackBy()(row, $index)) {
             <tr
-              [class]="rowClasses()"
+              [class]="rowClass(row)"
+              [attr.aria-current]="activeRow()?.(row) ? 'true' : null"
               [attr.tabindex]="clickable() ? 0 : null"
               (click)="activate($event, row)"
               (keydown.enter)="activate($event, row)"
@@ -135,6 +136,8 @@ export class DataTable<T> {
   readonly caption = input<string>();
   readonly emptyLabel = input('Aucun élément.');
   readonly clickable = input(false, { transform: booleanAttribute });
+  /** Ligne mise en avant (élément ouvert à côté du tableau), annoncée par `aria-current`. */
+  readonly activeRow = input<(row: T) => boolean>();
 
   readonly rowClick = output<T>();
 
@@ -143,6 +146,12 @@ export class DataTable<T> {
       ? 'cursor-pointer border-b border-line-soft last:border-b-0 hover:bg-surface-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary'
       : 'border-b border-line-soft last:border-b-0',
   );
+
+  protected rowClass(row: T): string {
+    return this.activeRow()?.(row)
+      ? `${this.rowClasses()} bg-row-active shadow-[inset_3px_0_0_var(--color-primary)]`
+      : this.rowClasses();
+  }
 
   /**
    * Active une ligne (clic, Entrée, Espace), sauf si l'événement vient d'un élément
