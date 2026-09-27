@@ -15,6 +15,16 @@ export interface SitesEnv {
   /** API interne (`…/api`), jamais exposée publiquement en production. */
   internalApiUrl: string;
   internalApiToken: string;
+  /**
+   * Proxys de confiance devant ce serveur (CDN, Caddy) : l'IP du visiteur est lue dans
+   * X-Forwarded-For à cette profondeur. 0 : IP de la connexion (local).
+   */
+  trustProxyHops: number;
+  /**
+   * En-tête du CDN qui donne la commune du visiteur (ex. `cf-ipcity`), lu seulement derrière
+   * un proxy de confiance : sinon n'importe qui pourrait l'inventer.
+   */
+  geoCityHeader?: string;
 }
 
 /**
@@ -47,6 +57,14 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
       'HOSTING_PROVIDER_NAME, HOSTING_PROVIDER_ADDRESS et HOSTING_PROVIDER_PHONE sont obligatoires (mentions légales).',
     );
   }
+  const trustProxyHops = Number(env['TRUST_PROXY_HOPS'] || 0);
+  if (!Number.isInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 5) {
+    errors.push('TRUST_PROXY_HOPS doit être un entier entre 0 et 5.');
+  }
+  const geoCityHeader = env['GEO_CITY_HEADER']?.trim().toLowerCase() || undefined;
+  if (geoCityHeader && !(trustProxyHops > 0)) {
+    errors.push('GEO_CITY_HEADER exige un proxy de confiance (TRUST_PROXY_HOPS ≥ 1).');
+  }
   const turnstileSiteKey = env['TURNSTILE_SITE_KEY'] || undefined;
   if (production && !turnstileSiteKey) {
     errors.push('TURNSTILE_SITE_KEY est obligatoire en production (formulaire des sites).');
@@ -59,5 +77,7 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
     ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
     internalApiUrl: internalApiUrl.replace(/\/$/, ''),
     internalApiToken,
+    trustProxyHops,
+    ...(geoCityHeader ? { geoCityHeader } : {}),
   };
 }

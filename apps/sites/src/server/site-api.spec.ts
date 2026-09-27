@@ -6,6 +6,7 @@ const env = {
   hosting: { name: 'h', address: 'a', phone: 'p' },
   internalApiUrl: 'http://api/api',
   internalApiToken: 'jeton',
+  trustProxyHops: 0,
 };
 
 function fetcher(response: Response | Error) {

@@ -7,6 +7,7 @@ describe('readSitesEnv', () => {
       production: false,
       internalApiUrl: 'http://localhost:3000/api',
       internalApiToken: DEV_INTERNAL_API_TOKEN,
+      trustProxyHops: 0,
     });
   });
 
@@ -35,5 +36,14 @@ describe('readSitesEnv', () => {
         TURNSTILE_SITE_KEY: '0x4AAAAAAA',
       }).internalApiUrl,
     ).toBe('http://api:3000/api');
+  });
+
+  it('ne lit l’en-tête de commune que derrière un proxy de confiance', () => {
+    expect(() => readSitesEnv({ GEO_CITY_HEADER: 'cf-ipcity' })).toThrow(/TRUST_PROXY_HOPS/);
+    expect(readSitesEnv({ GEO_CITY_HEADER: 'CF-IPCity', TRUST_PROXY_HOPS: '1' })).toMatchObject({
+      trustProxyHops: 1,
+      geoCityHeader: 'cf-ipcity',
+    });
+    expect(() => readSitesEnv({ TRUST_PROXY_HOPS: '9' })).toThrow(/TRUST_PROXY_HOPS/);
   });
 });

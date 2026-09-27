@@ -61,3 +61,6 @@ libs/server/prisma/src/generated
 
 # Captures des vérifications visuelles (agent ui-verifier)
 .playwright-mcp/
+
+# Script des sites minifié, généré par `nx run sites:tracker` (source : apps/sites/src/tracker)
+apps/sites/public/site.js

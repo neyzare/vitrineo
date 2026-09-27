@@ -4,10 +4,12 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
+import { normalizeHostname } from '@vitrio/shared-types';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './server/collect';
 import {
   FORBIDDEN_PAGE,
   NOT_FOUND_PAGE,
@@ -20,10 +22,8 @@ import { readSitesEnv } from './server/env';
 import {
   isSameSiteRequest,
   isSpamTrap,
-  submitEvent,
   submitLead,
   submittedValues,
-  toEventRequest,
   toLeadRequest,
 } from './server/lead-form';
 import { lookupSite, type RenderedSite } from './server/site-api';
@@ -88,6 +88,35 @@ app.use((req, _res, next) => {
   next();
 });
 
+/** IP du visiteur (limitation de débit, Turnstile) : jamais conservée. */
+function clientIp(req: express.Request): string {
+  return clientIpOf(req.headers['x-forwarded-for'], req.socket.remoteAddress, env.trustProxyHops);
+}
+
+// Statistiques anonymes envoyées par le script du site (sendBeacon). Avant la résolution du
+// site : ce chemin, appelé à chaque page vue, ne coûte qu'un relais vers l'API (qui résout le
+// Host dans son cache). Réponse immédiate, relais sans attendre. `/e` : ancien nom (clics).
+const collect: express.RequestHandler = (req, res) => {
+  res.setHeader('cache-control', ERROR_CACHE_CONTROL);
+  const host = normalizeHostname(req.headers.host);
+  if (!isSameSiteRequest(req.headers as Record<string, string>)) {
+    res.status(403).end();
+    return;
+  }
+  res.status(204).end();
+  if (!host) return;
+  const request = toCollectRequest(req.body, {
+    host,
+    clientIp: clientIp(req),
+    userAgent: req.get('user-agent'),
+    city: env.geoCityHeader ? cityFromHeader(req.headers[env.geoCityHeader]) : undefined,
+  });
+  if (request) void submitCollect(request, env);
+};
+const collectBody = express.json({ limit: '2kb', type: () => true });
+app.post('/collect', collectBody, collect);
+app.post('/e', collectBody, collect);
+
 // Site servi pour ce Host, résolu une fois par requête.
 app.use((req, res, next) => {
   lookupSite(req.headers.host, env)
@@ -109,11 +138,6 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
-/** IP du visiteur (limitation de débit, Turnstile) : jamais conservée. Proxy de confiance : étape 16. */
-function clientIp(req: express.Request): string {
-  return req.socket.remoteAddress ?? 'inconnue';
-}
-
 // Formulaire de demande : vrai formulaire HTML envoyé au domaine du site (sans JavaScript).
 // Envoi réussi : redirection vers /merci (Post/Redirect/Get). Envoi refusé : la page d'accueil
 // est rendue de nouveau avec la saisie et un message qui reçoit le focus (jamais mise en cache).
@@ -129,7 +153,7 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
     res.redirect(303, '/merci');
     return;
   }
-  submitLead(toLeadRequest(body, req.headers.host ?? '', clientIp(req)), env)
+  submitLead(toLeadRequest(body, req.headers.host ?? '', clientIp(req), req.get('user-agent')), env)
     .then(async (outcome) => {
       if (outcome.kind === 'sent') return res.redirect(303, '/merci');
       if (outcome.kind === 'unknown-site') return res.status(404).type('html').send(NOT_FOUND_PAGE);
@@ -154,23 +178,6 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
       return undefined;
     })
     .catch(next);
-});
-
-// Clics sur « Appeler » et l'e-mail, envoyés par le script du site (sendBeacon).
-app.post('/e', express.json({ limit: '2kb', type: () => true }), (req, res) => {
-  res.setHeader('cache-control', ERROR_CACHE_CONTROL);
-  if (!isSameSiteRequest(req.headers as Record<string, string>)) {
-    res.status(403).end();
-    return;
-  }
-  const request = toEventRequest(
-    req.body,
-    req.headers.host ?? '',
-    clientIp(req),
-    req.get('user-agent'),
-  );
-  if (request) void submitEvent(request, env);
-  res.status(204).end();
 });
 
 app.get('/robots.txt', (_req, res) => {
