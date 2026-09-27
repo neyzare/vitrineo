@@ -9,6 +9,7 @@ import { AuthModule } from '../auth/auth.module';
 import { REDIS, RedisModule } from '../common/redis.module';
 import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.storage';
 import { type ApiEnv, validateApiEnv } from '../config/env';
+import { DashboardModule } from '../dashboard/dashboard.module';
 import { HealthController } from '../health/health.controller';
 import { SitesModule } from '../sites/sites.module';
 
@@ -39,6 +40,7 @@ import { SitesModule } from '../sites/sites.module';
     }),
     AuthModule,
     SitesModule,
+    DashboardModule,
   ],
   controllers: [HealthController],
 })
