@@ -1,3 +1,5 @@
+import { sitePlan } from '@vitrio/site-schema';
+import { hasFeature } from '@vitrio/shared-types';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -160,6 +162,8 @@ export class LeadNotificationsService {
         site: {
           select: {
             status: true,
+            onboarding: true,
+            subscription: { select: { plan: true, status: true } },
             notificationSettings: true,
             domains: { select: { hostname: true, isPrimary: true, type: true } },
             members: {
@@ -176,6 +180,8 @@ export class LeadNotificationsService {
     if (site.status === 'CLOSED') return null;
 
     const settings = { ...DEFAULT_SETTINGS, ...(site.notificationSettings ?? {}) };
+    // Alertes SMS : réservées aux formules qui les comprennent (Pro et plus).
+    if (!hasFeature(sitePlan(site), 'smsAlerts')) settings.smsOnUrgentLead = false;
     const owners = site.members.map((member) => member.user);
     const domain =
       site.domains.find((item) => item.isPrimary) ??

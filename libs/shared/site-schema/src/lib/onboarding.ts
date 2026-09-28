@@ -1,9 +1,12 @@
 import {
   AVAILABLE_SITE_STYLES,
+  effectivePlan,
   PLAN_IDS,
+  type PlanId,
   SITE_COLOR_PALETTE,
   SITE_FONTS,
   SITE_STYLES,
+  type SubscriptionStatus,
 } from '@vitrio/shared-types';
 import { z } from 'zod';
 import {
@@ -444,4 +447,16 @@ export function reachedStep(answers: OnboardingAnswers): number {
   if (!answers.style) return 3;
   if (!answers.domain) return 4;
   return 5;
+}
+
+/**
+ * Formule effective d'un site (droits), pour l'API et le worker : celle de l'abonnement, ou à
+ * défaut la formule choisie à l'inscription (`Site.onboarding`, site mis en ligne sans paiement).
+ */
+export function sitePlan(site: {
+  onboarding: unknown;
+  subscription: { plan: PlanId; status: SubscriptionStatus } | null;
+}): PlanId | null {
+  const chosen = planStepSchema.safeParse((site.onboarding as { plan?: unknown } | null)?.plan);
+  return effectivePlan(site.subscription, chosen.success ? chosen.data.plan : null);
 }
