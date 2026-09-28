@@ -52,7 +52,7 @@ export const workerEnvSchema = z
      * API interne (mise en ligne d'une inscription payée) : même jeton que l'API et le rendu
      * des sites. Valeur de développement hors production.
      */
-    INTERNAL_API_URL: z.url().default('http://localhost:3000/api'),
+    INTERNAL_API_URL: optionalString.pipe(z.url().optional()),
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
     /** Relances de Stripe après un paiement refusé (réglage du compte), en jours. */
     BILLING_GRACE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
@@ -72,15 +72,22 @@ export const workerEnvSchema = z
       env.TOKEN_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? '' : DEV_TOKEN_ENCRYPTION_KEY),
     INTERNAL_API_TOKEN:
       env.INTERNAL_API_TOKEN ?? (env.NODE_ENV === 'production' ? '' : DEV_INTERNAL_API_TOKEN),
+    INTERNAL_API_URL:
+      env.INTERNAL_API_URL ?? (env.NODE_ENV === 'production' ? '' : 'http://localhost:3000/api'),
   }))
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
-    if (env.STRIPE_SECRET_KEY && !env.INTERNAL_API_TOKEN) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['INTERNAL_API_TOKEN'],
-        message: 'INTERNAL_API_TOKEN est obligatoire en production avec Stripe.',
-      });
+    // Production : sans Stripe ni API interne, aucune inscription payée ne serait publiée.
+    if (env.NODE_ENV === 'production') {
+      for (const key of ['STRIPE_SECRET_KEY', 'INTERNAL_API_URL', 'INTERNAL_API_TOKEN'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} est obligatoire en production (abonnements).`,
+          });
+        }
+      }
     }
     if (env.GOOGLE_OAUTH_CLIENT_ID && !env.TOKEN_ENCRYPTION_KEY) {
       ctx.addIssue({

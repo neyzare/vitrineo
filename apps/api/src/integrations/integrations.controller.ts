@@ -28,13 +28,14 @@ import { SearchConsoleService } from './search-console.service';
 /** Connexion de Google Search Console à un site (propriétaire uniquement). */
 @Controller('sites/:siteId/integrations/search-console')
 @UseGuards(SiteAccessGuard, FeatureGuard)
-@RequiresFeature('searchConsole')
 @SiteRoles('OWNER')
 export class SearchConsoleController {
   constructor(private readonly searchConsole: SearchConsoleService) {}
 
   /** Page de consentement Google à ouvrir (le navigateur y est redirigé par le dashboard). */
+  /** Connexion : formule Pro et plus. La déconnexion reste possible sans (jetons révoqués). */
   @Post()
+  @RequiresFeature('searchConsole')
   async connect(
     @CurrentSite() site: RequestSite,
     @CurrentUser() user: RequestUser,

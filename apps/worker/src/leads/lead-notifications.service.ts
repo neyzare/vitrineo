@@ -50,7 +50,11 @@ export class LeadNotificationsService {
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.appUrl = config.get('APP_URL', { infer: true });
+    this.billingEnabled = !!config.get('STRIPE_SECRET_KEY', { infer: true });
   }
+
+  /** Paiement configuré : les droits ne viennent que de l'abonnement (`sitePlan`). */
+  private readonly billingEnabled: boolean;
 
   async leadReceived({ siteId, leadId }: LeadReceivedJob): Promise<void> {
     const loaded = await this.load(siteId, leadId);
@@ -181,7 +185,9 @@ export class LeadNotificationsService {
 
     const settings = { ...DEFAULT_SETTINGS, ...(site.notificationSettings ?? {}) };
     // Alertes SMS : réservées aux formules qui les comprennent (Pro et plus).
-    if (!hasFeature(sitePlan(site), 'smsAlerts')) settings.smsOnUrgentLead = false;
+    if (!hasFeature(sitePlan(site, this.billingEnabled), 'smsAlerts')) {
+      settings.smsOnUrgentLead = false;
+    }
     const owners = site.members.map((member) => member.user);
     const domain =
       site.domains.find((item) => item.isPrimary) ??

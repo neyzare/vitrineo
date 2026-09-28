@@ -16,8 +16,10 @@ import {
 } from '@vitrio/server-queues';
 import {
   invoiceData,
+  canceledForNonPayment,
   invoiceSubscriptionId,
   type Stripe,
+  SUBSCRIPTION_EXPAND,
   STRIPE_METADATA,
   stripeId,
   subscriptionData,
@@ -33,8 +35,16 @@ export const WORKER_STRIPE = Symbol('WORKER_STRIPE');
 
 /** Abonnement payé : une inscription peut être mise en ligne. */
 const PAID: readonly SubscriptionStatus[] = ['ACTIVE', 'TRIALING'];
-/** Abonnement qui donne accès au site (relances Stripe comprises). */
-const ACCESS: readonly SubscriptionStatus[] = ['ACTIVE', 'TRIALING', 'PAST_DUE'];
+/**
+ * Abonnements qu'un nouvel abonnement peut remplacer (terminé, ou impayé après relances :
+ * l'artisan souscrit de nouveau).
+ */
+const REPLACEABLE: readonly SubscriptionStatus[] = [
+  'CANCELED',
+  'INCOMPLETE_EXPIRED',
+  'UNPAID',
+  'INCOMPLETE',
+];
 /** Abonnement terminé : le site est mis en pause. */
 const ENDED: readonly SubscriptionStatus[] = ['CANCELED', 'UNPAID', 'INCOMPLETE_EXPIRED'];
 
@@ -129,7 +139,8 @@ export class StripeSyncService {
     }
     if (pending.length) this.logger.warn(`Événements Stripe repris : ${pending.length}.`);
 
-    // Filet de sécurité : impayé bien au-delà des relances de Stripe, site toujours en ligne.
+    // Filet de sécurité : impayé bien au-delà des relances de Stripe (relances mal réglées),
+    // site toujours en ligne. Relu chez Stripe, puis mis en pause s'il est encore impayé.
     if (this.stripe) {
       const overdue = await this.prisma.subscription.findMany({
         where: {
@@ -138,11 +149,25 @@ export class StripeSyncService {
           stripeSubscriptionId: { not: null },
           site: { status: 'ACTIVE' },
         },
-        select: { stripeSubscriptionId: true },
+        select: { siteId: true, stripeSubscriptionId: true },
         take: 50,
       });
       for (const subscription of overdue) {
         await this.syncSubscription(this.stripe, subscription.stripeSubscriptionId ?? '');
+        const current = await this.prisma.subscription.findUnique({
+          where: { siteId: subscription.siteId },
+          select: { status: true },
+        });
+        if (current?.status === 'PAST_DUE') {
+          this.logger.error(
+            `Site ${subscription.siteId} impayé depuis plus de ${this.graceDays + 2} jours : mis en pause (vérifier les relances Stripe).`,
+          );
+          await this.pause(
+            subscription.siteId,
+            'UNPAID',
+            `${subscription.stripeSubscriptionId}-overdue`,
+          );
+        }
       }
     }
 
@@ -167,10 +192,14 @@ export class StripeSyncService {
     if (type.startsWith('invoice.')) await this.syncInvoice(stripe, objectId, type);
   }
 
-  /** Relit l'abonnement chez Stripe et l'écrit en base, puis applique ses effets sur le site. */
+  /**
+   * Relit l'abonnement chez Stripe et l'écrit en base, puis applique ses effets sur le site.
+   * Lecture et écriture de l'abonnement du site se font sous verrou du site : deux événements
+   * traités en parallèle (deux workers) ne peuvent pas écrire chacun leur abonnement.
+   */
   async syncSubscription(stripe: Stripe, subscriptionId: string): Promise<void> {
     const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
-      expand: ['default_payment_method'],
+      expand: SUBSCRIPTION_EXPAND,
     });
     const site = await this.siteOf(subscription.customer, subscription.metadata);
     if (!site) return;
@@ -180,36 +209,83 @@ export class StripeSyncService {
       return;
     }
 
-    const existing = await this.prisma.subscription.findUnique({
-      where: { siteId: site.id },
-      select: { stripeSubscriptionId: true, status: true, pastDueSince: true },
-    });
-    // Un second abonnement pour un site qui en a déjà un en cours (deux Checkout payés) :
-    // annulé chez Stripe, l'existant est gardé. Remboursement éventuel à faire à la main.
-    if (
-      existing?.stripeSubscriptionId &&
-      existing.stripeSubscriptionId !== subscription.id &&
-      !ENDED.includes(existing.status) &&
-      existing.status !== 'INCOMPLETE'
-    ) {
-      if (!ENDED.includes(data.status)) {
-        await stripe.subscriptions.cancel(subscription.id);
-        this.logger.error(
-          `Second abonnement ${subscription.id} annulé pour le site ${site.id} (déjà ${existing.stripeSubscriptionId}) : vérifier un remboursement.`,
-        );
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${site.id}::uuid FOR UPDATE`;
+      const existing = await tx.subscription.findUnique({
+        where: { siteId: site.id },
+        select: { stripeSubscriptionId: true, status: true, pastDueSince: true },
+      });
+      const other =
+        existing?.stripeSubscriptionId && existing.stripeSubscriptionId !== subscription.id
+          ? existing
+          : null;
+      if (other && !REPLACEABLE.includes(other.status)) {
+        // Un autre abonnement est en cours : celui-ci est un doublon (deux Checkout payés).
+        return { kind: 'duplicate' as const, keep: other.stripeSubscriptionId };
       }
+      if (other && ENDED.includes(data.status)) {
+        // Événement tardif d'un ancien abonnement terminé : l'abonnement en base est plus récent.
+        return { kind: 'stale' as const };
+      }
+      const pastDueSince = PAID.includes(data.status)
+        ? null
+        : ((other ? null : existing?.pastDueSince) ??
+          (data.status === 'PAST_DUE' ? new Date() : null));
+      await tx.subscription.upsert({
+        where: { siteId: site.id },
+        update: { ...data, pastDueSince },
+        create: { siteId: site.id, ...data, pastDueSince },
+      });
+      return {
+        kind: 'saved' as const,
+        replaced: other?.stripeSubscriptionId ?? null,
+        wasPastDue: !!existing?.pastDueSince,
+      };
+    });
+
+    if (outcome.kind === 'duplicate') {
+      if (!ENDED.includes(data.status)) await this.cancelDuplicate(stripe, subscription, site.id);
       return;
     }
+    if (outcome.kind === 'stale') return;
+    // Nouvel abonnement payé qui remplace un abonnement impayé : l'ancien est résilié.
+    if (outcome.replaced && PAID.includes(data.status)) {
+      await stripe.subscriptions.cancel(outcome.replaced).catch((error: unknown) => {
+        this.logger.warn(`Ancien abonnement ${outcome.replaced} non résilié : ${String(error)}`);
+      });
+    }
+    const unpaid =
+      data.status === 'UNPAID' || canceledForNonPayment(subscription) || outcome.wasPastDue;
+    await this.applySiteStatus(site, data.status, subscription.id, unpaid);
+  }
 
-    const pastDueSince = PAID.includes(data.status)
-      ? null
-      : (existing?.pastDueSince ?? (data.status === 'PAST_DUE' ? new Date() : null));
-    await this.prisma.subscription.upsert({
-      where: { siteId: site.id },
-      update: { ...data, pastDueSince },
-      create: { siteId: site.id, ...data, pastDueSince },
-    });
-    await this.applySiteStatus(site, data.status, subscription.id);
+  /**
+   * Second abonnement payé pour un site qui en a déjà un : résilié tout de suite et remboursé,
+   * puis signalé (journal d'erreur) pour vérification.
+   */
+  private async cancelDuplicate(
+    stripe: Stripe,
+    subscription: Stripe.Subscription,
+    siteId: string,
+  ): Promise<void> {
+    await stripe.subscriptions.cancel(subscription.id);
+    const invoiceId = stripeId(subscription.latest_invoice);
+    let refunded = false;
+    if (invoiceId) {
+      const invoice = await stripe.invoices.retrieve(invoiceId, { expand: ['payments'] });
+      for (const payment of invoice.payments?.data ?? []) {
+        const intent = stripeId(payment.payment.payment_intent);
+        if (payment.status !== 'paid' || !intent) continue;
+        await stripe.refunds.create(
+          { payment_intent: intent, reason: 'duplicate' },
+          { idempotencyKey: `refund-duplicate-${subscription.id}-${intent}` },
+        );
+        refunded = true;
+      }
+    }
+    this.logger.error(
+      `Abonnement en double ${subscription.id} résilié pour le site ${siteId}${refunded ? ' et remboursé' : ' (aucun paiement à rembourser)'}.`,
+    );
   }
 
   private async syncInvoice(stripe: Stripe, invoiceId: string, type: string): Promise<void> {
@@ -224,9 +300,11 @@ export class StripeSyncService {
         })
       : null;
     const data = invoiceData(invoice);
+    // Abonnement rattaché dès qu'il est connu (facture traitée avant son abonnement).
+    const link = subscription ? { subscriptionId: subscription.id } : {};
     await this.prisma.invoice.upsert({
       where: { stripeInvoiceId: data.stripeInvoiceId },
-      update: data,
+      update: { ...data, ...link },
       create: { siteId: site.id, subscriptionId: subscription?.id ?? null, ...data },
     });
 
@@ -279,27 +357,33 @@ export class StripeSyncService {
     site: SiteRef,
     status: SubscriptionStatus,
     subscriptionId: string,
+    unpaid: boolean,
   ): Promise<void> {
     // Inscription payée : mise en ligne (idempotente) par l'API, seule à publier.
     if (site.status === 'ONBOARDING' && PAID.includes(status)) {
       await this.internalApi.launchOnboarding(site.id);
       return;
     }
-    if (ACCESS.includes(status) && site.status === 'SUSPENDED' && site.suspendedReason) {
+    // Seul un vrai paiement réactive (jamais un abonnement encore en relance).
+    if (PAID.includes(status) && site.status === 'SUSPENDED' && site.suspendedReason) {
       await this.setSuspension(site.id, null);
       this.logger.log(`Site ${site.id} réactivé (abonnement ${status}).`);
       return;
     }
     if (ENDED.includes(status) && site.status === 'ACTIVE') {
-      const reason: SuspensionReason = status === 'UNPAID' ? 'UNPAID' : 'CANCELED';
-      await this.setSuspension(site.id, reason);
-      await this.notifications.add(
-        NOTIFICATION_JOBS.sitePaused,
-        { siteId: site.id, reference: `${subscriptionId}-${status}` },
-        { jobId: billingNotificationJobId.sitePaused(`${subscriptionId}-${status}`) },
-      );
-      this.logger.log(`Site ${site.id} mis en pause (${reason}).`);
+      await this.pause(site.id, unpaid ? 'UNPAID' : 'CANCELED', `${subscriptionId}-${status}`);
     }
+  }
+
+  /** Met le site en pause et prévient les propriétaires (une fois par référence). */
+  private async pause(siteId: string, reason: SuspensionReason, reference: string): Promise<void> {
+    await this.setSuspension(siteId, reason);
+    await this.notifications.add(
+      NOTIFICATION_JOBS.sitePaused,
+      { siteId, reference },
+      { jobId: billingNotificationJobId.sitePaused(reference) },
+    );
+    this.logger.log(`Site ${siteId} mis en pause (${reason}).`);
   }
 
   /**

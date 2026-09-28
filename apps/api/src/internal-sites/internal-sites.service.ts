@@ -48,14 +48,7 @@ export class InternalSitesService {
   async hostResponse(rawHost: string): Promise<SiteHostResponse> {
     const host = await this.hostSite(rawHost);
     if (!host) throw new NotFoundException();
-    if (host.suspended) {
-      const site = await this.prisma.site.findUnique({
-        where: { id: host.siteId },
-        select: { name: true },
-      });
-      if (!site) throw new NotFoundException();
-      return { suspended: true, siteId: host.siteId, name: site.name };
-    }
+    if (host.suspended) return { suspended: true, siteId: host.siteId, name: host.name };
     return this.renderSite(host.siteId);
   }
 
@@ -116,11 +109,12 @@ export class InternalSitesService {
   private async findHost(hostname: string): Promise<HostSite | null> {
     const domain = await this.prisma.domain.findUnique({
       where: { hostname },
-      select: { status: true, site: { select: { id: true, status: true } } },
+      select: { status: true, site: { select: { id: true, status: true, name: true } } },
     });
     if (!domain || !isServableDomain(domain.status)) return null;
-    if (domain.site.status === 'ACTIVE') return { siteId: domain.site.id, suspended: false };
-    if (domain.site.status === 'SUSPENDED') return { siteId: domain.site.id, suspended: true };
+    const site = domain.site;
+    if (site.status === 'ACTIVE') return { siteId: site.id, suspended: false };
+    if (site.status === 'SUSPENDED') return { siteId: site.id, suspended: true, name: site.name };
     return null;
   }
 

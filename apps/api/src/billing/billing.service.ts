@@ -24,15 +24,27 @@ import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 import { sitePlan, SITE_PLAN_SELECT } from './site-plan';
 import { STRIPE, type StripeContext } from './stripe.module';
 
-/** Abonnements qui empêchent d'en ouvrir un autre (un seul abonnement par site). */
+/**
+ * Abonnements qui empêchent d'en ouvrir un autre (un seul abonnement par site). Un abonnement
+ * impayé après relances (`UNPAID`) peut être remplacé : le nouveau, une fois payé, le résilie.
+ */
 const OPEN_STATUSES: readonly SubscriptionStatus[] = [
   'TRIALING',
   'ACTIVE',
   'PAST_DUE',
-  'UNPAID',
   'INCOMPLETE',
   'PAUSED',
 ];
+/** Mêmes statuts, côté Stripe. */
+const STRIPE_OPEN: ReadonlySet<string> = new Set([
+  'trialing',
+  'active',
+  'past_due',
+  'incomplete',
+  'paused',
+]);
+/** Abonnements terminés : plus rien à gérer dans le portail. */
+const ENDED_STATUSES: readonly SubscriptionStatus[] = ['CANCELED', 'INCOMPLETE_EXPIRED'];
 
 /** Durée des relances de Stripe après un paiement refusé (réglage du compte Stripe). */
 export const BILLING_GRACE_DAYS = 7;
@@ -72,17 +84,29 @@ export class BillingService {
     purpose: CheckoutPurpose,
   ): Promise<CheckoutResponse> {
     const stripe = this.require();
-    const existing = await this.prisma.subscription.findUnique({
-      where: { siteId },
-      select: { status: true },
-    });
-    if (existing && OPEN_STATUSES.includes(existing.status)) {
-      throw new ConflictException({
-        message: 'Un abonnement est déjà en cours pour ce site.',
-        code: BILLING_ERRORS.alreadySubscribed,
-      });
+    const [existing, site] = await Promise.all([
+      this.prisma.subscription.findUnique({ where: { siteId }, select: { status: true } }),
+      this.prisma.site.findUniqueOrThrow({ where: { id: siteId }, select: { status: true } }),
+    ]);
+    // Un site en création paie par l'inscription (réponses vérifiées, adresse réservée).
+    if (purpose === 'subscribe' && site.status === 'ONBOARDING') {
+      throw new ConflictException('Terminez votre inscription pour souscrire.');
     }
+    if (existing && OPEN_STATUSES.includes(existing.status)) throw alreadySubscribed();
     const customer = await this.ensureCustomer(siteId, email);
+    // Vérifié aussi chez Stripe : la base n'est à jour qu'après les webhooks.
+    const [subscriptions, sessions] = await Promise.all([
+      stripe.client.subscriptions.list({ customer, status: 'all', limit: 20 }),
+      stripe.client.checkout.sessions.list({ customer, status: 'open', limit: 20 }),
+    ]);
+    if (subscriptions.data.some((item) => STRIPE_OPEN.has(item.status))) throw alreadySubscribed();
+    // Une seule page de paiement ouverte par site : les précédentes (autre onglet, autre
+    // formule) ne peuvent plus aboutir à un second abonnement.
+    await Promise.all(
+      sessions.data.map((open) =>
+        stripe.client.checkout.sessions.expire(open.id).catch(() => null),
+      ),
+    );
     const [price, taxRate] = await Promise.all([
       stripe.catalog.priceId(request.plan, request.interval),
       stripe.catalog.taxRateId(),
@@ -112,7 +136,7 @@ export class BillingService {
       },
       // Même demande dans la même minute (double clic) : même session.
       {
-        idempotencyKey: `checkout-${siteId}-${request.plan}-${request.interval}-${Math.floor(Date.now() / 60_000)}`,
+        idempotencyKey: `checkout-${siteId}-${purpose}-${request.plan}-${request.interval}-${Math.floor(Date.now() / 60_000)}`,
       },
     );
     if (!session.url) throw new ServiceUnavailableException('Paiement indisponible. Réessayez.');
@@ -129,7 +153,8 @@ export class BillingService {
         subscription: { select: { stripeSubscriptionId: true, status: true } },
       },
     });
-    const subscriptionId = site.subscription?.stripeSubscriptionId;
+    const ended = !site.subscription || ENDED_STATUSES.includes(site.subscription.status);
+    const subscriptionId = ended ? null : site.subscription?.stripeSubscriptionId;
     if (!site.stripeCustomerId || (request.flow !== 'home' && !subscriptionId)) {
       throw new ConflictException({
         message: 'Aucun abonnement à gérer pour ce site.',
@@ -157,6 +182,8 @@ export class BillingService {
         const subscription = await stripe.client.subscriptions.retrieve(subscriptionId ?? '');
         const item = subscription.items.data[0];
         if (!item) throw new ConflictException('Abonnement sans formule.');
+        const price = await stripe.catalog.priceId(request.plan, request.interval);
+        if (item.price.id === price) throw new ConflictException('C’est déjà votre formule.');
         flow = {
           type: 'subscription_update_confirm',
           subscription_update_confirm: {
@@ -164,7 +191,7 @@ export class BillingService {
             items: [
               {
                 id: item.id,
-                price: await stripe.catalog.priceId(request.plan, request.interval),
+                price,
                 quantity: 1,
               },
             ],
@@ -233,7 +260,7 @@ export class BillingService {
     const domain = site.domains.find((item) => item.hostname === hostname);
     return {
       enabled: this.enabled,
-      plan: sitePlan(site),
+      plan: sitePlan(site, this.enabled),
       subscription: subscription
         ? {
             plan: subscription.plan,
@@ -327,4 +354,11 @@ export function billingAlert(
     return { kind: 'canceling', until: subscription.currentPeriodEnd?.toISOString() ?? null };
   }
   return null;
+}
+
+function alreadySubscribed(): ConflictException {
+  return new ConflictException({
+    message: 'Un abonnement est déjà en cours pour ce site.',
+    code: BILLING_ERRORS.alreadySubscribed,
+  });
 }

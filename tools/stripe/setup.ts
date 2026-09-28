@@ -154,7 +154,8 @@ async function ensurePortal(
       subscription_update: {
         enabled: true,
         default_allowed_updates: ['price'] as 'price'[],
-        proration_behavior: 'create_prorations' as const,
+        // Montée en gamme facturée tout de suite (les droits suivent immédiatement).
+        proration_behavior: 'always_invoice' as const,
         products: PLAN_IDS.map((plan) => ({
           product: products.get(plan)?.id ?? '',
           prices: BILLING_INTERVALS.map((i) => prices.get(stripeLookupKey(plan, i))?.id ?? ''),

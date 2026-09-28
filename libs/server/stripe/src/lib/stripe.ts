@@ -142,17 +142,59 @@ export function stripeId(value: string | { id: string } | null | undefined): str
 const date = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000) : null);
 
 /**
- * Données de `Subscription` depuis l'abonnement Stripe relu (avec `default_payment_method`
- * développé). `null` pour un abonnement dont le prix n'est pas une formule Vitrio.
+ * Formule et période d'un prix Stripe : la formule vient de la metadata du produit (le prix doit
+ * être relu avec `items.data.price.product` développé), la période de sa récurrence. La
+ * `lookup_key` ne sert que de repli : un nouveau prix la reprend, les abonnements restés sur
+ * l'ancien doivent rester reconnus.
+ */
+export function planFromPrice(
+  price: Stripe.Price,
+): { plan: PlanId; interval: BillingInterval } | null {
+  const product = typeof price.product === 'object' ? price.product : null;
+  const plan = product && 'metadata' in product ? product.metadata?.[STRIPE_METADATA.plan] : null;
+  const recurring = price.recurring?.interval;
+  if (
+    plan &&
+    (PLAN_IDS as readonly string[]).includes(plan) &&
+    (recurring === 'month' || recurring === 'year')
+  ) {
+    return { plan: plan as PlanId, interval: recurring === 'month' ? 'MONTH' : 'YEAR' };
+  }
+  return planFromLookupKey(price.lookup_key);
+}
+
+/** Développements nécessaires à `subscriptionData` (formule du produit, carte). */
+export const SUBSCRIPTION_EXPAND = [
+  'default_payment_method',
+  'items.data.price.product',
+  'customer.invoice_settings.default_payment_method',
+];
+
+/** Abonnement résilié par Stripe faute de paiement (relances épuisées), pas par le client. */
+export function canceledForNonPayment(subscription: Stripe.Subscription): boolean {
+  return subscription.cancellation_details?.reason === 'payment_failed';
+}
+
+/**
+ * Données de `Subscription` depuis l'abonnement Stripe relu (avec `SUBSCRIPTION_EXPAND`).
+ * `null` pour un abonnement dont le prix n'est pas une formule Vitrio.
  */
 export function subscriptionData(subscription: Stripe.Subscription) {
   const item = subscription.items.data[0];
-  const planInfo = planFromLookupKey(item?.price.lookup_key);
+  const planInfo = item ? planFromPrice(item.price) : null;
   if (!item || !planInfo) return null;
-  const method =
-    typeof subscription.default_payment_method === 'object'
-      ? subscription.default_payment_method
+  // Carte de l'abonnement, sinon carte par défaut du client (changée dans le portail).
+  const customer = typeof subscription.customer === 'object' ? subscription.customer : null;
+  const customerMethod =
+    customer && 'invoice_settings' in customer
+      ? customer.invoice_settings?.default_payment_method
       : null;
+  const method =
+    typeof subscription.default_payment_method === 'object' && subscription.default_payment_method
+      ? subscription.default_payment_method
+      : typeof customerMethod === 'object'
+        ? customerMethod
+        : null;
   const card = method?.card ?? null;
   return {
     plan: planInfo.plan,

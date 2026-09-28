@@ -7,11 +7,19 @@ import type { StripeContext } from './stripe.module';
 
 const SITE_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 
-function setup(options: { subscription?: object | null; customerId?: string | null } = {}) {
+function setup(
+  options: {
+    subscription?: object | null;
+    customerId?: string | null;
+    siteStatus?: string;
+    stripeSubscriptions?: { status: string }[];
+  } = {},
+) {
   const prisma = {
     subscription: { findUnique: vi.fn().mockResolvedValue(options.subscription ?? null) },
     site: {
       findUniqueOrThrow: vi.fn().mockResolvedValue({
+        status: options.siteStatus ?? 'ACTIVE',
         name: 'Plomberie Martin',
         stripeCustomerId: options.customerId === undefined ? 'cus_1' : options.customerId,
         subscription: { stripeSubscriptionId: 'sub_1', status: 'ACTIVE' },
@@ -21,10 +29,22 @@ function setup(options: { subscription?: object | null; customerId?: string | nu
   };
   const client = {
     customers: { create: vi.fn().mockResolvedValue({ id: 'cus_new' }) },
-    checkout: { sessions: { create: vi.fn().mockResolvedValue({ url: 'https://checkout' }) } },
+    checkout: {
+      sessions: {
+        create: vi.fn().mockResolvedValue({ url: 'https://checkout' }),
+        list: vi.fn().mockResolvedValue({ data: [{ id: 'cs_old' }] }),
+        expire: vi.fn().mockResolvedValue({}),
+      },
+    },
     billingPortal: { sessions: { create: vi.fn().mockResolvedValue({ url: 'https://portal' }) } },
     subscriptions: {
-      retrieve: vi.fn().mockResolvedValue({ id: 'sub_1', items: { data: [{ id: 'si_1' }] } }),
+      list: vi.fn().mockResolvedValue({ data: options.stripeSubscriptions ?? [] }),
+      retrieve: vi
+        .fn()
+        .mockResolvedValue({
+          id: 'sub_1',
+          items: { data: [{ id: 'si_1', price: { id: 'price_pro_MONTH' } }] },
+        }),
     },
   };
   const catalog = {
@@ -63,7 +83,24 @@ describe('BillingService', () => {
       billing_address_collection: 'required',
       success_url: 'http://localhost:4200/inscription/paiement?session_id={CHECKOUT_SESSION_ID}',
     });
-    expect(options.idempotencyKey).toMatch(/^checkout-/);
+    expect(options.idempotencyKey).toMatch(/^checkout-.+-onboarding-pro-YEAR-/);
+    // La page de paiement précédente ne peut plus aboutir à un second abonnement.
+    expect(client.checkout.sessions.expire).toHaveBeenCalledWith('cs_old');
+  });
+
+  it('refuse le Checkout si Stripe a déjà un abonnement en cours (base pas encore à jour)', async () => {
+    const { service, client } = setup({ stripeSubscriptions: [{ status: 'active' }] });
+    await expect(
+      service.checkout(SITE_ID, 'a@b.fr', { plan: 'pro', interval: 'MONTH' }, 'subscribe'),
+    ).rejects.toMatchObject({ response: { code: 'ALREADY_SUBSCRIBED' } });
+    expect(client.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('renvoie un site en inscription vers le paiement de l’inscription', async () => {
+    const { service } = setup({ siteStatus: 'ONBOARDING' });
+    await expect(
+      service.checkout(SITE_ID, 'a@b.fr', { plan: 'pro', interval: 'MONTH' }, 'subscribe'),
+    ).rejects.toThrow(/Terminez votre inscription/);
   });
 
   it('refuse un second abonnement pour le même site', async () => {
@@ -100,6 +137,13 @@ describe('BillingService', () => {
         },
       },
     });
+  });
+
+  it('refuse un changement vers la formule déjà en cours', async () => {
+    const { service } = setup();
+    await expect(
+      service.portal(SITE_ID, { flow: 'change_plan', plan: 'pro', interval: 'MONTH' }),
+    ).rejects.toThrow(/déjà votre formule/);
   });
 
   it('refuse le portail sans client Stripe', async () => {

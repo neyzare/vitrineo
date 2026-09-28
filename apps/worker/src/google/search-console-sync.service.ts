@@ -1,3 +1,5 @@
+import { sitePlan } from '@vitrio/site-schema';
+import { hasFeature } from '@vitrio/shared-types';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
@@ -44,10 +46,14 @@ export class SearchConsoleSyncService {
   private readonly clientSecret: string | undefined;
   private readonly cipher: TokenCipher | null;
 
+  private readonly billingEnabled: boolean;
+
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService<WorkerEnv, true>,
   ) {
+    // Paiement configuré : les droits ne viennent que de l'abonnement (`sitePlan`).
+    this.billingEnabled = !!config.get('STRIPE_SECRET_KEY', { infer: true });
     this.clientId = config.get('GOOGLE_OAUTH_CLIENT_ID', { infer: true });
     this.clientSecret = config.get('GOOGLE_OAUTH_CLIENT_SECRET', { infer: true });
     this.cipher =
@@ -107,6 +113,12 @@ export class SearchConsoleSyncService {
     ) {
       return;
     }
+    // Formule sans Search Console (passage à Essentiel, résiliation) : plus de synchro.
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: { onboarding: true, subscription: { select: { plan: true, status: true } } },
+    });
+    if (!site || !hasFeature(sitePlan(site, this.billingEnabled), 'searchConsole')) return;
 
     const refreshToken = this.cipher.decrypt(
       integration.refreshTokenEncrypted,

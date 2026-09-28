@@ -8,7 +8,7 @@ import { MailerService } from '../notifications/mailer.service';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
 import { paymentFailedMail, sitePausedMail } from './billing-emails';
 
-/** Marqueur « déjà envoyé » (30 jours) : un job rejoué n'envoie pas deux fois. */
+/** Marqueurs « déjà envoyé » (30 jours, par destinataire) : un job rejoué n'envoie pas deux fois. */
 const SENT_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 /** E-mails de facturation aux propriétaires du site (paiement refusé, site en pause). */
@@ -56,7 +56,6 @@ export class BillingMailService {
       to: string,
     ) => Promise<Parameters<MailerService['send']>[0]>,
   ): Promise<void> {
-    if (await this.redis.exists(key)) return;
     const site = await this.prisma.site.findUnique({
       where: { id: siteId },
       select: {
@@ -67,9 +66,13 @@ export class BillingMailService {
       },
     });
     if (!site) return;
+    // Un marqueur par destinataire : un job rejoué après un échec n'écrit pas deux fois à ceux
+    // déjà servis.
     for (const member of site.members) {
+      const sent = `${key}:${member.user.email}`;
+      if (await this.redis.exists(sent)) continue;
       await this.mailer.send(await build(site, member.user.email));
+      await this.redis.set(sent, '1', 'EX', SENT_TTL_SECONDS);
     }
-    await this.redis.set(key, '1', 'EX', SENT_TTL_SECONDS);
   }
 }

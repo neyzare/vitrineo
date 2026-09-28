@@ -1,3 +1,4 @@
+import { hasFeature } from '@vitrio/shared-types';
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import {
   DASHBOARD_PERIODS,
@@ -23,11 +24,20 @@ export class DashboardController {
 
   /** Écran Accueil : chiffres clés, série quotidienne, demandes à traiter, sources… */
   @Get('dashboard')
-  get(
+  async get(
     @CurrentSite() site: RequestSite,
     @Query() query: DashboardQueryDto,
   ): Promise<DashboardResponse> {
-    return this.dashboard.dashboard(site.id, query.period);
+    const dashboard = await this.dashboard.dashboard(site.id, query.period);
+    // Droits par formule : ni fiches de prospects, ni conseil, ni recherches Google sans eux.
+    return {
+      ...dashboard,
+      pending: hasFeature(site.plan, 'leads')
+        ? dashboard.pending
+        : { ...dashboard.pending, items: [] },
+      advice: hasFeature(site.plan, 'advice') ? dashboard.advice : null,
+      searches: hasFeature(site.plan, 'searchConsole') ? dashboard.searches : [],
+    };
   }
 
   /** Coquille du dashboard : badges, formule, prochain rapport. */

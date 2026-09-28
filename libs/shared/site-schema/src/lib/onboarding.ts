@@ -450,13 +450,18 @@ export function reachedStep(answers: OnboardingAnswers): number {
 }
 
 /**
- * Formule effective d'un site (droits), pour l'API et le worker : celle de l'abonnement, ou à
- * défaut la formule choisie à l'inscription (`Site.onboarding`, site mis en ligne sans paiement).
+ * Formule effective d'un site (droits), pour l'API et le worker : celle de l'abonnement. La
+ * formule choisie à l'inscription (`Site.onboarding`, écrite par l'utilisateur) ne compte que
+ * si le paiement n'est pas configuré (développement, démo) : jamais de droits sans payer.
  */
-export function sitePlan(site: {
-  onboarding: unknown;
-  subscription: { plan: PlanId; status: SubscriptionStatus } | null;
-}): PlanId | null {
+export function sitePlan(
+  site: {
+    onboarding: unknown;
+    subscription: { plan: PlanId; status: SubscriptionStatus } | null;
+  },
+  billingEnabled: boolean,
+): PlanId | null {
+  if (billingEnabled) return effectivePlan(site.subscription, null);
   const chosen = planStepSchema.safeParse((site.onboarding as { plan?: unknown } | null)?.plan);
   return effectivePlan(site.subscription, chosen.success ? chosen.data.plan : null);
 }

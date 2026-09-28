@@ -15,6 +15,7 @@ import {
   type PlanId,
   planFor,
   type PortalRequest,
+  type SubscriptionStatus,
 } from '@vitrio/shared-types';
 import { Badge, Button, Card, cn, PageHeader, SegmentedControl, type Tone } from '@vitrio/ui';
 import { map } from 'rxjs';
@@ -39,6 +40,9 @@ const INVOICE_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone
   DRAFT: { label: 'Brouillon', tone: 'neutral' },
   VOID: { label: 'Annulée', tone: 'neutral' },
 };
+
+/** Abonnements remplacés par une nouvelle souscription (Checkout), pas modifiés au portail. */
+const REPLACEABLE: readonly SubscriptionStatus[] = ['CANCELED', 'INCOMPLETE_EXPIRED', 'UNPAID'];
 
 const longDate = new Intl.DateTimeFormat('fr-FR', {
   day: 'numeric',
@@ -474,10 +478,7 @@ export class BillingPage {
     const data = this.billing();
     if (!data) return false;
     const subscription = data.subscription;
-    if (
-      subscription &&
-      !['CANCELED', 'INCOMPLETE_EXPIRED', 'UNPAID'].includes(subscription.status)
-    ) {
+    if (subscription && !REPLACEABLE.includes(subscription.status)) {
       return subscription.plan === plan && subscription.interval === this.interval();
     }
     return !subscription && data.plan === plan && this.interval() === 'MONTH';
@@ -512,8 +513,9 @@ export class BillingPage {
     const data = this.billing();
     if (!siteId || !data || !this.canChoose() || this.pending()) return;
     const subscription = data.subscription;
-    const active =
-      subscription && !['CANCELED', 'INCOMPLETE_EXPIRED'].includes(subscription.status);
+    // Abonnement en cours : changement dans le portail. Terminé ou impayé après relances :
+    // nouvel abonnement par Checkout (il remplace l'impayé une fois payé).
+    const active = subscription && !REPLACEABLE.includes(subscription.status);
     if (active) {
       await this.openPortal({ flow: 'change_plan', plan, interval: this.interval() });
       return;

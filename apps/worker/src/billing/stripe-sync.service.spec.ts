@@ -68,14 +68,20 @@ function setup(options: {
     },
     invoice: { upsert: vi.fn().mockResolvedValue({}) },
     domain: { findMany: vi.fn().mockResolvedValue([{ hostname: 'martin.vitrio.fr' }]) },
+    $queryRaw: vi.fn().mockResolvedValue([]),
+    $transaction: vi.fn(),
   };
+  // Transaction : même client (les appels sont visibles dans les assertions).
+  prisma.$transaction.mockImplementation(async (fn: (tx: typeof prisma) => unknown) => fn(prisma));
   const stripe = {
     subscriptions: {
       retrieve: vi.fn().mockResolvedValue(options.subscription ?? stripeSubscription('active')),
       cancel: vi.fn().mockResolvedValue({}),
     },
+    refunds: { create: vi.fn().mockResolvedValue({}) },
     invoices: {
       retrieve: vi.fn().mockResolvedValue({
+        payments: { data: [{ status: 'paid', payment: { payment_intent: 'pi_2' } }] },
         id: 'in_1',
         customer: 'cus_1',
         status: 'open',
@@ -198,14 +204,56 @@ describe('StripeSyncService', () => {
     expect(prisma.subscription.upsert).not.toHaveBeenCalled();
   });
 
-  it('annule un second abonnement payé pour un site qui en a déjà un', async () => {
+  it('annule et rembourse un second abonnement payé pour un site qui en a déjà un', async () => {
     const { service, prisma, stripe } = setup({
-      subscription: stripeSubscription('active', { id: 'sub_2' }),
+      subscription: stripeSubscription('active', { id: 'sub_2', latest_invoice: 'in_2' }),
       existing: { stripeSubscriptionId: 'sub_1', status: 'ACTIVE', pastDueSince: null },
     });
     await service.processEvent({ eventId: 'evt_1' });
+    expect(prisma.$queryRaw).toHaveBeenCalled();
     expect(stripe.subscriptions.cancel).toHaveBeenCalledWith('sub_2');
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      { payment_intent: 'pi_2', reason: 'duplicate' },
+      { idempotencyKey: 'refund-duplicate-sub_2-pi_2' },
+    );
     expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+  });
+
+  it('remplace un abonnement impayé par le nouvel abonnement payé', async () => {
+    const { service, prisma, stripe } = setup({
+      siteStatus: 'SUSPENDED',
+      suspendedReason: 'UNPAID',
+      subscription: stripeSubscription('active', { id: 'sub_2' }),
+      existing: { stripeSubscriptionId: 'sub_1', status: 'UNPAID', pastDueSince: new Date() },
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(prisma.subscription.upsert).toHaveBeenCalled();
+    expect(stripe.subscriptions.cancel).toHaveBeenCalledWith('sub_1');
+    expect(prisma.site.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'ACTIVE' }) }),
+    );
+  });
+
+  it('ne réactive pas un site en pause pendant les relances (paiement pas encore passé)', async () => {
+    const { service, prisma } = setup({
+      siteStatus: 'SUSPENDED',
+      suspendedReason: 'UNPAID',
+      subscription: stripeSubscription('past_due'),
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(prisma.site.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('distingue un impayé d’une résiliation volontaire', async () => {
+    const { service, prisma } = setup({
+      subscription: stripeSubscription('canceled', {
+        cancellation_details: { reason: 'payment_failed' },
+      }),
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(prisma.site.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ suspendedReason: 'UNPAID' }) }),
+    );
   });
 
   it('enregistre la facture refusée, note l’impayé et prévient une seule fois', async () => {

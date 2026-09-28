@@ -148,9 +148,24 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
       siteId: ids['suspendu'],
       name: expect.any(String),
     });
-    expect(await redis.get(SITE_CACHE_KEYS.host(host('suspendu')))).toBe(
-      `suspended:${ids['suspendu']}`,
+    expect(await redis.get(SITE_CACHE_KEYS.host(host('suspendu')))).toMatch(
+      new RegExp(`^suspended:${ids['suspendu']}:`),
     );
+    // Ni demande ni statistique pour un site en pause.
+    await e2e
+      .http()
+      .post('/api/internal/sites/leads')
+      .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+      .send({
+        host: host('suspendu'),
+        clientIp: '198.51.100.200',
+        name: 'Sophie Lambert',
+        phone: '06 45 78 12 90',
+        subject: 'Fuite',
+        message: 'Fuite sous l’évier',
+        isUrgent: false,
+      })
+      .expect(404);
   });
 
   it('répond 503 à un contenu publié illisible, sans le servir', async () => {

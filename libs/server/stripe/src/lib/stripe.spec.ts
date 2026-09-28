@@ -57,6 +57,26 @@ describe('stripe', () => {
     });
   });
 
+  it('reconnaît un ancien prix sans lookup_key grâce à son produit', () => {
+    const legacy = {
+      ...subscription,
+      items: {
+        data: [
+          {
+            ...subscription.items.data[0],
+            price: {
+              id: 'price_old',
+              lookup_key: null,
+              recurring: { interval: 'year' },
+              product: { id: 'prod_premium', metadata: { vitrio_plan: 'premium' } },
+            },
+          },
+        ],
+      },
+    } as unknown as Stripe.Subscription;
+    expect(subscriptionData(legacy)).toMatchObject({ plan: 'premium', interval: 'YEAR' });
+  });
+
   it('ignore un abonnement dont le prix n’est pas une formule Vitrio', () => {
     const foreign = {
       ...subscription,

@@ -219,6 +219,11 @@ export class OnboardingService {
     if (key === 'domain') {
       const { slug } = value as NonNullable<OnboardingAnswers['domain']>;
       if (!(await this.slugAvailable(slug, siteId))) throw slugTaken();
+      // Paiement déjà ouvert : l'adresse réservée suit la nouvelle réponse (réservée à son tour).
+      const reserved = await this.prisma.domain.count({
+        where: { siteId, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+      });
+      if (reserved) await this.reserveSubdomain(siteId, slug);
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -400,7 +405,14 @@ export class OnboardingService {
     const built = buildContent(answers, copy);
     const { style, primaryColor, font } = answers.style;
     const content = this.publisher.validate(siteId, { content: built, primaryColor, style });
-    const hostname = `${answers.domain.slug}.${this.baseDomain}`;
+    // Adresse réservée au paiement (et non la réponse, modifiable ensuite) : c'est celle que
+    // l'artisan a payée, garantie libre.
+    const reserved = await this.prisma.domain.findFirst({
+      where: { siteId, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+      select: { hostname: true },
+    });
+    const hostname = reserved?.hostname ?? `${answers.domain.slug}.${this.baseDomain}`;
+    const slug = hostname.slice(0, -(this.baseDomain.length + 1));
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -414,7 +426,7 @@ export class OnboardingService {
         await tx.siteContent.deleteMany({ where: { siteId, status: 'DRAFT' } });
         await tx.site.update({
           where: { id: siteId },
-          data: { slug: answers.domain.slug, status: 'ACTIVE', onboardingStep: 6 },
+          data: { slug, status: 'ACTIVE', onboardingStep: 6 },
         });
         await this.publisher.publishNew(tx, siteId, content, { primaryColor, style, font });
         // Sous-domaine réservé avant le paiement : il devient actif (sinon il est créé).
@@ -426,18 +438,28 @@ export class OnboardingService {
             hostname: { not: hostname },
           },
         });
-        await tx.domain.upsert({
+        const domain = await tx.domain.findUnique({
           where: { hostname },
-          update: { status: 'ACTIVE', isPrimary: true, verifiedAt: new Date() },
-          create: {
-            siteId,
-            hostname,
-            type: 'SUBDOMAIN',
-            status: 'ACTIVE',
-            isPrimary: true,
-            verifiedAt: new Date(),
-          },
+          select: { id: true, siteId: true },
         });
+        if (domain && domain.siteId !== siteId) throw slugTaken();
+        if (domain) {
+          await tx.domain.update({
+            where: { id: domain.id },
+            data: { status: 'ACTIVE', isPrimary: true, verifiedAt: new Date() },
+          });
+        } else {
+          await tx.domain.create({
+            data: {
+              siteId,
+              hostname,
+              type: 'SUBDOMAIN',
+              status: 'ACTIVE',
+              isPrimary: true,
+              verifiedAt: new Date(),
+            },
+          });
+        }
       });
     } catch (error) {
       // Sous-domaine pris entre la vérification et la mise en ligne (rien n'est réservé avant).
@@ -479,6 +501,7 @@ export class OnboardingService {
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockSite(tx, siteId);
+        await releaseStaleReservation(tx, hostname, siteId);
         const taken = await tx.domain.findUnique({ where: { hostname }, select: { siteId: true } });
         if (taken && taken.siteId !== siteId) throw slugTaken();
         await tx.domain.deleteMany({
@@ -619,13 +642,16 @@ export class OnboardingService {
 
   /** Sous-domaine libre : ni slug d'un autre site, ni domaine déjà enregistré. */
   private async slugAvailable(slug: string, siteId?: string): Promise<boolean> {
+    const hostname = `${slug}.${this.baseDomain}`;
     const [site, domain] = await Promise.all([
       this.prisma.site.findUnique({ where: { slug }, select: { id: true } }),
       this.prisma.domain.findUnique({
-        where: { hostname: `${slug}.${this.baseDomain}` },
-        select: { siteId: true },
+        where: { hostname },
+        select: { siteId: true, ...STALE_RESERVATION_SELECT },
       }),
     ]);
+    // Réservation abandonnée (paiement jamais fait) : l'adresse est libre.
+    if (domain && domain.siteId !== siteId && isStaleReservation(domain)) return true;
     return (!site || site.id === siteId) && (!domain || domain.siteId === siteId);
   }
 }
@@ -650,6 +676,53 @@ function buildContent(...args: Parameters<typeof buildOnboardingContent>): SiteC
 /** Ville d'une zone saisie en clair : « Orléans et 20 km autour » → « Orléans ». */
 function zoneCity(zone: string): string {
   return (zone.split(/,| et | - |\(/)[0] ?? zone).trim().slice(0, 60) || 'votre ville';
+}
+
+/** Réservation d'adresse (paiement ouvert à l'inscription) libérée au bout de ce délai. */
+const RESERVATION_TTL_MS = 24 * 60 * 60_000;
+
+const STALE_RESERVATION_SELECT = {
+  type: true,
+  status: true,
+  createdAt: true,
+  site: { select: { status: true, subscription: { select: { status: true } } } },
+} as const;
+
+/**
+ * Réservation abandonnée : sous-domaine en attente d'une inscription jamais payée, depuis
+ * plus de 24 h. Évite qu'un paiement annulé bloque une adresse pour toujours.
+ */
+function isStaleReservation(domain: {
+  type: string;
+  status: string;
+  createdAt: Date;
+  site: { status: string; subscription: { status: SubscriptionStatus } | null };
+}): boolean {
+  return (
+    domain.type === 'SUBDOMAIN' &&
+    domain.status === 'PENDING_VERIFICATION' &&
+    domain.site.status === 'ONBOARDING' &&
+    !domain.site.subscription &&
+    domain.createdAt.getTime() < Date.now() - RESERVATION_TTL_MS
+  );
+}
+
+/** Libère la réservation abandonnée d'un autre site sur cet hôte (transaction en cours). */
+async function releaseStaleReservation(
+  tx: Prisma.TransactionClient,
+  hostname: string,
+  siteId: string,
+): Promise<void> {
+  const domain = await tx.domain.findUnique({
+    where: { hostname },
+    select: { id: true, siteId: true, ...STALE_RESERVATION_SELECT },
+  });
+  if (!domain || domain.siteId === siteId || !isStaleReservation(domain)) return;
+  await tx.domain.delete({ where: { id: domain.id } });
+  await tx.site.update({
+    where: { id: domain.siteId },
+    data: { slug: `tmp-${crypto.randomUUID()}` },
+  });
 }
 
 /** Abonnement payé : la mise en ligne peut se faire. */
