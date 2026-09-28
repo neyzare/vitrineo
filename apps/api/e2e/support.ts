@@ -31,7 +31,8 @@ export async function createE2eApp(env: Record<string, string> = {}): Promise<E2
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule, DiscoveryModule],
     }).compile();
-    const app = moduleRef.createNestApplication();
+    // Comme main.ts : corps brut conservé pour la signature des webhooks Stripe.
+    const app = moduleRef.createNestApplication({ rawBody: true });
     configureApp(app);
     await app.init();
     return { app, prisma: app.get(PrismaService), http: () => request(app.getHttpServer()) };
@@ -82,6 +83,9 @@ export async function createSite(
       slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}-${counter}`,
       trade: 'plombier',
       status,
+      // Formule Premium sans abonnement (comme une mise en ligne sans paiement) : toutes les
+      // fonctionnalités ; les droits par formule ont leurs propres tests.
+      onboarding: { plan: { plan: 'premium' } },
       members: { create: { userId: ownerId, role: 'OWNER' } },
     },
     select: { id: true },

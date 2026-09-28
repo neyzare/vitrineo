@@ -1,3 +1,4 @@
+import { FeatureGuard, RequiresFeature } from '../sites/feature.guard';
 import {
   type ArgumentsHost,
   Catch,
@@ -26,7 +27,8 @@ import { SearchConsoleService } from './search-console.service';
 
 /** Connexion de Google Search Console à un site (propriétaire uniquement). */
 @Controller('sites/:siteId/integrations/search-console')
-@UseGuards(SiteAccessGuard)
+@UseGuards(SiteAccessGuard, FeatureGuard)
+@RequiresFeature('searchConsole')
 @SiteRoles('OWNER')
 export class SearchConsoleController {
   constructor(private readonly searchConsole: SearchConsoleService) {}

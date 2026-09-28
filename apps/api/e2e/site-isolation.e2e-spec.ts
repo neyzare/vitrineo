@@ -1,3 +1,4 @@
+import { InternalTokenGuard } from '../src/internal-sites/internal-token.guard';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import type { MeResponse, SiteSummary } from '@vitrio/shared-types';
@@ -96,7 +97,9 @@ describe('Isolation entre sites (e2e)', () => {
           ...classGuards,
           ...(Reflect.getMetadata('__guards__', handler) ?? []),
         ];
-        if (fullPath.includes(':siteId') && !guards.includes(SiteAccessGuard)) {
+        // Routes internes (worker) : réseau interne et jeton partagé, jamais une session.
+        const internal = guards.includes(InternalTokenGuard);
+        if (fullPath.includes(':siteId') && !guards.includes(SiteAccessGuard) && !internal) {
           unprotected.push(`${controller.name}.${method} (${fullPath})`);
         }
       }

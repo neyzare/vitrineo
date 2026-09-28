@@ -135,16 +135,22 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
     expect((sub.body as SiteRenderResponse).canonicalHost).toBe(host('a'));
   });
 
-  it('répond 404 aux hôtes inconnus, non actifs, suspendus ou jamais publiés', async () => {
-    for (const hostname of [
-      host('inconnu'),
-      'pas un hote',
-      host('suspendu'),
-      host('attente'),
-      host('brouillon'),
-    ]) {
+  it('répond 404 aux hôtes inconnus, non actifs ou jamais publiés', async () => {
+    for (const hostname of [host('inconnu'), 'pas un hote', host('attente'), host('brouillon')]) {
       await byHost(hostname).expect(404);
     }
+  });
+
+  it('signale un site en pause (page propre) sans servir son contenu', async () => {
+    const response = await byHost(host('suspendu')).expect(200);
+    expect(response.body).toEqual({
+      suspended: true,
+      siteId: ids['suspendu'],
+      name: expect.any(String),
+    });
+    expect(await redis.get(SITE_CACHE_KEYS.host(host('suspendu')))).toBe(
+      `suspended:${ids['suspendu']}`,
+    );
   });
 
   it('répond 503 à un contenu publié illisible, sans le servir', async () => {

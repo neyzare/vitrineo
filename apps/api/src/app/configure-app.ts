@@ -8,9 +8,9 @@ import type { ApiEnv } from '../config/env';
 
 /**
  * Routes appelées par des tiers ou des services avec leur propre vérification : API interne
- * (jeton, serveur de rendu des sites), webhook Stripe signé (étape 11).
+ * (jeton, serveur de rendu des sites), webhook Stripe (signature vérifiée).
  */
-const ORIGIN_CHECK_EXEMPT: readonly string[] = ['/internal'];
+const ORIGIN_CHECK_EXEMPT: readonly string[] = ['/internal', '/webhooks/stripe'];
 
 /**
  * Réglages HTTP communs à `main.ts` et aux tests e2e : préfixe, sécurité, cookies, CORS,

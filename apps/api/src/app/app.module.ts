@@ -18,6 +18,8 @@ import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { LeadsModule } from '../leads/leads.module';
 import { MediaModule } from '../media/media.module';
 import { OnboardingModule } from '../onboarding/onboarding.module';
+import { BillingModule } from '../billing/billing.module';
+import { StripeModule } from '../billing/stripe.module';
 import { SitesModule } from '../sites/sites.module';
 
 @Module({
@@ -55,6 +57,8 @@ import { SitesModule } from '../sites/sites.module';
     ContentModule,
     MediaModule,
     OnboardingModule,
+    StripeModule,
+    BillingModule,
   ],
   controllers: [HealthController],
 })

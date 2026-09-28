@@ -15,6 +15,7 @@ import {
   aiCopyInput,
   aiCopySchema,
   buildOnboardingContent,
+  type CompleteOnboarding,
   completeOnboardingSchema,
   deepEqual,
   mediaHostMatcher,
@@ -31,6 +32,9 @@ import {
 } from '@vitrio/site-schema';
 import {
   type AiGenerationResponse,
+  BILLING_ERRORS,
+  type CheckoutResponse,
+  type SubscriptionStatus,
   type LaunchCheck,
   type LaunchChecklistResponse,
   ONBOARDING_ERRORS,
@@ -46,6 +50,7 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import type { ApiEnv } from '../config/env';
 import { REDIS } from '../common/redis.module';
 import { lockSite, SitePublisher } from '../content/site-publisher.service';
+import { BillingService } from '../billing/billing.service';
 import { InternalSitesService } from '../internal-sites/internal-sites.service';
 import { MediaService } from '../media/media.service';
 
@@ -108,6 +113,7 @@ export class OnboardingService {
     private readonly publisher: SitePublisher,
     private readonly media: MediaService,
     private readonly sites: InternalSitesService,
+    private readonly billing: BillingService,
     @InjectQueue(QUEUES.ai) private readonly queue: Queue<GenerateCopyJob>,
     @Inject(REDIS) private readonly redis: Redis,
     config: ConfigService<ApiEnv, true>,
@@ -190,7 +196,7 @@ export class OnboardingService {
         (businessName ? await this.freeSlug(businessName, answers.legal?.city) : null),
       baseDomain: this.baseDomain,
       freeLaunch: this.freeLaunch,
-      billingEnabled: false,
+      billingEnabled: this.billing.enabled,
       uploadsEnabled: this.media.enabled,
     };
   }
@@ -375,22 +381,20 @@ export class OnboardingService {
     const site = await this.load(siteId);
     if (site.status === 'ACTIVE') return this.get(siteId);
     assertOnboarding(site);
+    // Paiement : un abonnement actif (webhook Stripe traité), sauf développement sans Stripe.
     if (!this.freeLaunch) {
-      throw new ConflictException({
-        message: 'Le paiement en ligne arrive bientôt : votre site n’est pas encore publié.',
-        code: ONBOARDING_ERRORS.paymentRequired,
+      const subscription = await this.prisma.subscription.findUnique({
+        where: { siteId },
+        select: { status: true },
       });
+      if (!subscription || !PAID_STATUSES.includes(subscription.status)) {
+        throw new ConflictException({
+          message: 'Le paiement de votre abonnement n’est pas encore confirmé.',
+          code: ONBOARDING_ERRORS.paymentRequired,
+        });
+      }
     }
-    const parsed = completeOnboardingSchema.safeParse(readAnswers(site));
-    if (!parsed.success) {
-      throw new BadRequestException({
-        message: 'Des étapes sont incomplètes. Vérifiez vos réponses avant la mise en ligne.',
-        issues: schemaIssues(completeOnboardingSchema, readAnswers(site)),
-      });
-    }
-    const answers = parsed.data;
-    const issue = slugIssue(answers.domain.slug);
-    if (issue) throw new BadRequestException(issue);
+    const answers = completeAnswers(site);
 
     const copy = await this.currentCopy(siteId, answers);
     const built = buildContent(answers, copy);
@@ -413,8 +417,19 @@ export class OnboardingService {
           data: { slug: answers.domain.slug, status: 'ACTIVE', onboardingStep: 6 },
         });
         await this.publisher.publishNew(tx, siteId, content, { primaryColor, style, font });
-        await tx.domain.create({
-          data: {
+        // Sous-domaine réservé avant le paiement : il devient actif (sinon il est créé).
+        await tx.domain.deleteMany({
+          where: {
+            siteId,
+            type: 'SUBDOMAIN',
+            status: 'PENDING_VERIFICATION',
+            hostname: { not: hostname },
+          },
+        });
+        await tx.domain.upsert({
+          where: { hostname },
+          update: { status: 'ACTIVE', isPrimary: true, verifiedAt: new Date() },
+          create: {
             siteId,
             hostname,
             type: 'SUBDOMAIN',
@@ -432,6 +447,59 @@ export class OnboardingService {
     // Le cache négatif de l'hôte (« inconnu ») est effacé avec les domaines du site.
     await this.publisher.invalidateCache(siteId, [hostname]);
     return this.get(siteId);
+  }
+
+  /**
+   * Paiement de l'abonnement à la fin de l'inscription : réponses et adresse vérifiées, puis
+   * adresse réservée (domaine en attente et slug du site) avant de partir chez Stripe. Un
+   * paiement ne peut donc pas aboutir à un site impossible à mettre en ligne.
+   */
+  async checkout(siteId: string, email: string): Promise<CheckoutResponse> {
+    const site = await this.load(siteId);
+    assertOnboarding(site);
+    if (!this.billing.enabled) {
+      throw new ConflictException({
+        message: 'Le paiement en ligne n’est pas encore disponible.',
+        code: BILLING_ERRORS.disabled,
+      });
+    }
+    const answers = completeAnswers(site);
+    await this.reserveSubdomain(siteId, answers.domain.slug);
+    return this.billing.checkout(
+      siteId,
+      email,
+      { plan: answers.plan.plan, interval: 'MONTH' },
+      'onboarding',
+    );
+  }
+
+  /** Réserve le sous-domaine du site (domaine en attente, slug), ou 409 s'il est pris. */
+  private async reserveSubdomain(siteId: string, slug: string): Promise<void> {
+    const hostname = `${slug}.${this.baseDomain}`;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await lockSite(tx, siteId);
+        const taken = await tx.domain.findUnique({ where: { hostname }, select: { siteId: true } });
+        if (taken && taken.siteId !== siteId) throw slugTaken();
+        await tx.domain.deleteMany({
+          where: {
+            siteId,
+            type: 'SUBDOMAIN',
+            status: 'PENDING_VERIFICATION',
+            hostname: { not: hostname },
+          },
+        });
+        if (!taken) {
+          await tx.domain.create({
+            data: { siteId, hostname, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+          });
+        }
+        await tx.site.update({ where: { id: siteId }, data: { slug } });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw slugTaken();
+      throw error;
+    }
   }
 
   /**
@@ -582,6 +650,24 @@ function buildContent(...args: Parameters<typeof buildOnboardingContent>): SiteC
 /** Ville d'une zone saisie en clair : « Orléans et 20 km autour » → « Orléans ». */
 function zoneCity(zone: string): string {
   return (zone.split(/,| et | - |\(/)[0] ?? zone).trim().slice(0, 60) || 'votre ville';
+}
+
+/** Abonnement payé : la mise en ligne peut se faire. */
+const PAID_STATUSES: readonly SubscriptionStatus[] = ['ACTIVE', 'TRIALING'];
+
+/** Toutes les réponses de l'inscription, ou 400 avec les étapes à compléter. */
+function completeAnswers(site: { onboarding: Prisma.JsonValue }): CompleteOnboarding {
+  const answers = readAnswers(site);
+  const parsed = completeOnboardingSchema.safeParse(answers);
+  if (!parsed.success) {
+    throw new BadRequestException({
+      message: 'Des étapes sont incomplètes. Vérifiez vos réponses avant la mise en ligne.',
+      issues: schemaIssues(completeOnboardingSchema, answers),
+    });
+  }
+  const issue = slugIssue(parsed.data.domain.slug);
+  if (issue) throw new BadRequestException(issue);
+  return parsed.data;
 }
 
 /** Réponses enregistrées ; une valeur illisible (format changé) repart de zéro. */

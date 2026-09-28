@@ -15,6 +15,14 @@ import { REDIS } from '../common/redis.module';
 
 /** Durée de vie de la correspondance hôte → site (courte : couvre un domaine retiré). */
 const HOST_TTL_SECONDS = 10 * 60;
+/** Valeur en cache d'un hôte dont le site est en pause : `suspended:<siteId>`. */
+const SUSPENDED_PREFIX = 'suspended:';
+
+/** Site servi pour un hôte ; `suspended` : en pause (page d'indisponibilité). */
+export interface HostSite {
+  siteId: string;
+  suspended: boolean;
+}
 /** Hôte inconnu : court, pour qu'un domaine tout juste activé réponde vite. */
 const UNKNOWN_HOST_TTL_SECONDS = 60;
 /** Contenu publié : invalidé à chaque changement, la durée n'est qu'un filet. */
@@ -47,20 +55,29 @@ export class SiteCacheService {
     @InjectQueue(QUEUES.sites) private readonly queue: Queue<PurgeSiteCacheJob>,
   ) {}
 
-  /** `undefined` : absent ou Redis indisponible ; `null` : hôte connu comme inconnu. */
-  async getHostSite(hostname: string): Promise<string | null | undefined> {
+  /**
+   * `undefined` : absent ou Redis indisponible ; `null` : hôte connu comme inconnu. Un site en
+   * pause reste résolu (`suspended`) : sa page d'indisponibilité n'est pas une 404.
+   */
+  async getHostSite(hostname: string): Promise<HostSite | null | undefined> {
     const value = await this.safely(() => this.redis.get(SITE_CACHE_KEYS.host(hostname)));
     if (value === undefined || value === null) return undefined;
-    return value === SITE_CACHE_KEYS.unknownHost ? null : value;
+    if (value === SITE_CACHE_KEYS.unknownHost) return null;
+    return value.startsWith(SUSPENDED_PREFIX)
+      ? { siteId: value.slice(SUSPENDED_PREFIX.length), suspended: true }
+      : { siteId: value, suspended: false };
   }
 
-  async setHostSite(hostname: string, siteId: string | null): Promise<void> {
+  async setHostSite(hostname: string, site: HostSite | null): Promise<void> {
+    const value = site
+      ? `${site.suspended ? SUSPENDED_PREFIX : ''}${site.siteId}`
+      : SITE_CACHE_KEYS.unknownHost;
     await this.safely(() =>
       this.redis.set(
         SITE_CACHE_KEYS.host(hostname),
-        siteId ?? SITE_CACHE_KEYS.unknownHost,
+        value,
         'EX',
-        siteId ? HOST_TTL_SECONDS : UNKNOWN_HOST_TTL_SECONDS,
+        site ? HOST_TTL_SECONDS : UNKNOWN_HOST_TTL_SECONDS,
       ),
     );
   }

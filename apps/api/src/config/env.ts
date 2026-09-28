@@ -97,10 +97,13 @@ export const apiEnvSchema = z
     /** Port public des sites (4300 en local, vide derrière le proxy en production). */
     SITES_PUBLIC_PORT: z.coerce.number().int().positive().optional(),
     /**
-     * Mise en ligne sans paiement à la fin de l'onboarding. Désactivée par défaut en
-     * production : l'étape 11 (Stripe Checkout) passe avant la publication.
+     * Mise en ligne sans paiement à la fin de l'onboarding : développement sans Stripe
+     * uniquement. Refusée en production et dès que Stripe est configuré.
      */
     ONBOARDING_FREE_LAUNCH: z.enum(['true', 'false']).optional(),
+    /** Abonnements Stripe (clé secrète et secret des webhooks, ensemble). */
+    STRIPE_SECRET_KEY: optionalString,
+    STRIPE_WEBHOOK_SECRET: optionalString,
     /** Générations IA par site pendant l'onboarding (chaque appel à Claude est payant). */
     AI_GENERATIONS_PER_SITE: z.coerce.number().int().positive().default(5),
     /** Coupe-circuit : générations IA par jour, tous sites confondus. */
@@ -125,10 +128,32 @@ export const apiEnvSchema = z
       env.PREVIEW_TOKEN_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_PREVIEW_TOKEN_SECRET),
     ONBOARDING_FREE_LAUNCH: env.ONBOARDING_FREE_LAUNCH
       ? env.ONBOARDING_FREE_LAUNCH === 'true'
-      : env.NODE_ENV !== 'production',
+      : env.NODE_ENV !== 'production' && !env.STRIPE_SECRET_KEY,
   }))
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
+    if (!!env.STRIPE_SECRET_KEY !== !!env.STRIPE_WEBHOOK_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_WEBHOOK_SECRET'],
+        message: 'STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET vont ensemble.',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.STRIPE_SECRET_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'STRIPE_SECRET_KEY est obligatoire en production (abonnements).',
+      });
+    }
+    // Mise en ligne gratuite : jamais en production ni à côté d'un paiement configuré.
+    if (env.ONBOARDING_FREE_LAUNCH && (env.NODE_ENV === 'production' || env.STRIPE_SECRET_KEY)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ONBOARDING_FREE_LAUNCH'],
+        message: 'ONBOARDING_FREE_LAUNCH est réservé au développement sans Stripe.',
+      });
+    }
     if (env.NODE_ENV === 'production' && !env.PREVIEW_TOKEN_SECRET) {
       ctx.addIssue({
         code: 'custom',
