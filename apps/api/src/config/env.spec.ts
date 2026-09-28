@@ -53,6 +53,8 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       INTERNAL_API_TOKEN: token,
       IP_HASH_SECRET: 'y'.repeat(32),
+      PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
+      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
     };
     expect(() => validateApiEnv(production)).toThrow(/TURNSTILE_SECRET_KEY est obligatoire/);
     expect(() =>
@@ -61,5 +63,24 @@ describe('validateApiEnv', () => {
     expect(
       validateApiEnv({ ...production, TURNSTILE_SECRET_KEY: 'secret' }).INTERNAL_API_TOKEN,
     ).toBe(token);
+  });
+
+  it('protège l’aperçu des brouillons en production', () => {
+    expect(validateApiEnv(validEnv).SITES_PREVIEW_URL).toBe('http://apercu.localhost:4300');
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      INTERNAL_API_TOKEN: 'x'.repeat(32),
+      IP_HASH_SECRET: 'y'.repeat(32),
+      TURNSTILE_SECRET_KEY: 'secret',
+    };
+    expect(() => validateApiEnv(production)).toThrow(/PREVIEW_TOKEN_SECRET est obligatoire/);
+    expect(() =>
+      validateApiEnv({
+        ...production,
+        PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
+        SITES_PREVIEW_URL: 'http://apercu.vitrio.fr',
+      }),
+    ).toThrow(/SITES_PREVIEW_URL doit être en https/);
   });
 });

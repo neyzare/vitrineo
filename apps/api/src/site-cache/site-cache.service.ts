@@ -121,7 +121,7 @@ export class SiteCacheService {
     }
     // Ne bloque jamais l'appelant (le changement est déjà enregistré en base) : si Redis est
     // indisponible, la purge est perdue et les caches expirent d'eux-mêmes (1 h côté Redis,
-    // 24 h côté CDN). Une file persistante en base (outbox) fiabilisera la publication (étape 09).
+    // 24 h côté CDN). Pour une publication, l'outbox `Site.cachePurgePendingSince` la rattrape.
     try {
       await withTimeout(
         this.queue.add(SITE_JOBS.purgeCache, { siteId }, purgeSiteCacheOptions(siteId)),

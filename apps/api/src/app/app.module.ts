@@ -7,6 +7,7 @@ import { DEFAULT_JOB_OPTIONS } from '@vitrio/server-queues';
 import type Redis from 'ioredis';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
+import { ContentModule } from '../content/content.module';
 import { REDIS, RedisModule } from '../common/redis.module';
 import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.storage';
 import { type ApiEnv, validateApiEnv } from '../config/env';
@@ -15,6 +16,7 @@ import { HealthController } from '../health/health.controller';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { LeadsModule } from '../leads/leads.module';
+import { MediaModule } from '../media/media.module';
 import { SitesModule } from '../sites/sites.module';
 
 @Module({
@@ -49,6 +51,8 @@ import { SitesModule } from '../sites/sites.module';
     InternalSitesModule,
     AnalyticsModule,
     IntegrationsModule,
+    ContentModule,
+    MediaModule,
   ],
   controllers: [HealthController],
 })

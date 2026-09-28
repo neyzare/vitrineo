@@ -1,9 +1,13 @@
 import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
+import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
 import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 import { z } from 'zod';
 
 /** Valeur de développement de IP_HASH_SECRET (jamais en production). */
 const DEV_IP_HASH_SECRET = 'dev-ip-hash-secret-vitrio-not-for-production';
+
+/** Valeur de développement de PREVIEW_TOKEN_SECRET (jamais en production). */
+const DEV_PREVIEW_TOKEN_SECRET = 'dev-preview-token-secret-vitrio-not-for-production';
 
 const optionalString = z
   .string()
@@ -65,8 +69,21 @@ export const apiEnvSchema = z
     IP_HASH_SECRET: optionalString.pipe(z.string().min(32).optional()),
     /** Demandes acceptées par IP de visiteur sur 10 minutes (formulaire des sites). */
     LEAD_FORM_LIMIT_PER_IP: z.coerce.number().int().positive().default(5),
-    /** URL publique du stockage des images : seules ses images sont servies sur les sites. */
-    S3_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
+    /** Stockage des photos (S3_*, voir libs/server/storage) ; sans lui, envoi de photos désactivé. */
+    ...storageEnvShape,
+    /**
+     * Clé HMAC des liens d'aperçu du brouillon (éditeur « Mon site »). Distincte des autres
+     * secrets. Obligatoire en production (32 caractères au moins).
+     */
+    PREVIEW_TOKEN_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    /**
+     * Adresse de l'aperçu des brouillons, servie par apps/sites sur un hôte dédié
+     * (production : `https://apercu.vitrio.fr`). En local : `http://apercu.localhost:4300`.
+     */
+    SITES_PREVIEW_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('http://apercu.localhost:4300')
+      .transform((url) => new URL(url).origin),
   })
   .transform((env) => ({
     ...env,
@@ -75,8 +92,25 @@ export const apiEnvSchema = z
     TOKEN_ENCRYPTION_KEY:
       env.TOKEN_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? '' : DEV_TOKEN_ENCRYPTION_KEY),
     IP_HASH_SECRET: env.IP_HASH_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_IP_HASH_SECRET),
+    PREVIEW_TOKEN_SECRET:
+      env.PREVIEW_TOKEN_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_PREVIEW_TOKEN_SECRET),
   }))
   .superRefine((env, ctx) => {
+    checkStorageEnv(env, ctx);
+    if (env.NODE_ENV === 'production' && !env.PREVIEW_TOKEN_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PREVIEW_TOKEN_SECRET'],
+        message: 'PREVIEW_TOKEN_SECRET est obligatoire en production (32 caractères au moins).',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.SITES_PREVIEW_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SITES_PREVIEW_URL'],
+        message: 'SITES_PREVIEW_URL doit être en https en production.',
+      });
+    }
     if (env.NODE_ENV === 'production' && !env.TURNSTILE_SECRET_KEY) {
       ctx.addIssue({
         code: 'custom',

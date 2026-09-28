@@ -38,6 +38,8 @@ describe('Formulaire des sites (e2e)', () => {
         status: 'PUBLISHED',
         schemaVersion: SITE_CONTENT_VERSION,
         data: content as object,
+        primaryColor: '#0b3b33',
+        style: 'MODERN',
         publishedAt: new Date(),
       },
     });

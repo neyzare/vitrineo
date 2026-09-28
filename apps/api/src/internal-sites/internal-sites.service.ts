@@ -9,7 +9,9 @@ import {
   type SiteRenderResponse,
 } from '@vitrio/shared-types';
 import type { ApiEnv } from '../config/env';
+import { PreviewTokenService } from '../content/preview-token.service';
 import { SiteCacheService } from '../site-cache/site-cache.service';
+import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 
 /**
  * Résolution Host → site publié pour le SSR, avec cache Redis à deux niveaux (hôte → site,
@@ -22,15 +24,19 @@ import { SiteCacheService } from '../site-cache/site-cache.service';
 export class InternalSitesService {
   private readonly logger = new Logger(InternalSitesService.name);
 
-  /** Images servies : uniquement celles du stockage de médias Vitrio (S3_PUBLIC_URL). */
-  private readonly isMediaAllowed: (url: string) => boolean;
+  /** Images servies : uniquement celles du dossier du site dans le stockage (S3_PUBLIC_URL). */
+  private readonly mediaPublicUrl: string | undefined;
+  /** Hôte de l'aperçu : domaine des URL absolues d'un site encore sans domaine actif. */
+  private readonly previewHost: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: SiteCacheService,
+    private readonly previewTokens: PreviewTokenService,
     config: ConfigService<ApiEnv, true>,
   ) {
-    this.isMediaAllowed = mediaHostMatcher(config.get('S3_PUBLIC_URL', { infer: true }));
+    this.mediaPublicUrl = config.get('S3_PUBLIC_URL', { infer: true });
+    this.previewHost = new URL(config.get('SITES_PREVIEW_URL', { infer: true })).host;
   }
 
   async byHost(rawHost: string): Promise<SiteRenderResponse> {
@@ -86,6 +92,61 @@ export class InternalSitesService {
       : null;
   }
 
+  /**
+   * Aperçu du brouillon (éditeur) pour un jeton valide : le brouillon, sinon la version en
+   * ligne. Jamais mis en cache (chaque enregistrement doit s'y voir), servi quel que soit le
+   * statut du site sauf fermé, même sans domaine actif (site en cours de création).
+   */
+  async preview(token: string): Promise<SiteRenderResponse> {
+    const siteId = this.previewTokens.verify(token);
+    if (!siteId) throw new NotFoundException();
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: {
+        id: true,
+        name: true,
+        trade: true,
+        status: true,
+        leadRetentionMonths: true,
+        publishedContent: { select: { publishedAt: true } },
+        contents: {
+          where: { status: { in: ['DRAFT', 'PUBLISHED'] } },
+          select: {
+            status: true,
+            data: true,
+            schemaVersion: true,
+            primaryColor: true,
+            style: true,
+          },
+        },
+        domains: { select: SITE_DOMAIN_SELECT },
+      },
+    });
+    if (!site || site.status === 'CLOSED') throw new NotFoundException();
+    const version =
+      site.contents.find((row) => row.status === 'DRAFT') ??
+      site.contents.find((row) => row.status === 'PUBLISHED');
+    if (!version) throw new NotFoundException();
+
+    const content = parseSiteContent(version.data, version.schemaVersion);
+    if (!content.success) {
+      this.logger.error(`Brouillon invalide pour le site ${siteId} : ${content.error}`);
+      throw new ServiceUnavailableException();
+    }
+    return {
+      siteId: site.id,
+      name: site.name,
+      trade: site.trade,
+      style: version.style,
+      primaryColor: siteColor(version.primaryColor),
+      canonicalHost: canonicalHostname(site.domains) ?? this.previewHost,
+      publishedAt: site.publishedContent?.publishedAt?.toISOString() ?? null,
+      retentionMonths: site.leadRetentionMonths,
+      content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
+      preview: true,
+    };
+  }
+
   private async loadSite(siteId: string): Promise<SiteRenderResponse | null> {
     const site = await this.prisma.site.findUnique({
       where: { id: siteId },
@@ -98,7 +159,7 @@ export class InternalSitesService {
         primaryColor: true,
         leadRetentionMonths: true,
         publishedContent: { select: { data: true, schemaVersion: true, publishedAt: true } },
-        domains: { select: { hostname: true, type: true, status: true, isPrimary: true } },
+        domains: { select: SITE_DOMAIN_SELECT },
       },
     });
     if (!site || site.status !== 'ACTIVE' || !site.publishedContent) return null;
@@ -112,12 +173,8 @@ export class InternalSitesService {
       throw new ServiceUnavailableException();
     }
 
-    const active = site.domains.filter((domain) => isServableDomain(domain.status));
-    const canonical =
-      active.find((domain) => domain.isPrimary) ??
-      active.find((domain) => domain.type === 'SUBDOMAIN') ??
-      active[0];
-    if (!canonical) return null;
+    const canonicalHost = canonicalHostname(site.domains);
+    if (!canonicalHost) return null;
 
     return {
       siteId: site.id,
@@ -125,10 +182,10 @@ export class InternalSitesService {
       trade: site.trade,
       style: site.style,
       primaryColor: siteColor(site.primaryColor),
-      canonicalHost: canonical.hostname,
+      canonicalHost,
       publishedAt: site.publishedContent.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
-      content: withoutForeignMedia(content.data, this.isMediaAllowed),
+      content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
     };
   }
 }

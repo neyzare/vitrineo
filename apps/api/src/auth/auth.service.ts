@@ -26,6 +26,7 @@ import type { ApiEnv } from '../config/env';
 import type { LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto';
 import { PasswordHasher } from './password-hasher.service';
 import { SessionService } from './session.service';
+import { isUniqueViolation } from '../common/prisma-errors';
 
 /** Fenêtre de comptage des échecs de connexion par e-mail. */
 const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
@@ -248,8 +249,4 @@ export class AuthService {
 
 function loginFailureKey(email: string): string {
   return `login-fail:${sha256(email)}`;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }

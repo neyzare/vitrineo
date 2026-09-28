@@ -23,6 +23,12 @@ export class ByHostQueryDto {
   host!: string;
 }
 
+export class PreviewQueryDto {
+  @IsString()
+  @MaxLength(300)
+  token!: string;
+}
+
 /**
  * API interne du SSR des sites. Sans session (`@Public`), mais réservée au réseau interne et
  * protégée par un jeton : jamais appelée par un navigateur.
@@ -41,6 +47,12 @@ export class InternalSitesController {
   @Get('by-host')
   byHost(@Query() query: ByHostQueryDto): Promise<SiteRenderResponse> {
     return this.sites.byHost(query.host);
+  }
+
+  /** Aperçu du brouillon d'un site (lien signé de l'éditeur), jamais mis en cache. */
+  @Get('preview')
+  preview(@Query() query: PreviewQueryDto): Promise<SiteRenderResponse> {
+    return this.sites.preview(query.token);
   }
 
   /** Demande envoyée par le formulaire d'un site (relayée par le serveur de rendu). */
