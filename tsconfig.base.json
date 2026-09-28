@@ -25,6 +25,7 @@
       "@vitrio/server-crypto": ["./libs/server/crypto/src/index.ts"],
       "@vitrio/server-prisma": ["./libs/server/prisma/src/index.ts"],
       "@vitrio/server-queues": ["./libs/server/queues/src/index.ts"],
+      "@vitrio/server-storage": ["./libs/server/storage/src/index.ts"],
       "@vitrio/ui": ["./libs/ui/src/index.ts"],
       "@vitrio/ui/icons": ["./libs/ui/src/lib/core/icons.ts"]
     }
