@@ -1,4 +1,5 @@
 import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
+import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
 import { z } from 'zod';
 
 const optionalString = z
@@ -39,6 +40,8 @@ export const workerEnvSchema = z
     TOKEN_ENCRYPTION_OLD_KEYS: optionalString,
     /** Mois d'événements bruts gardés (déjà résumés dans DailyStat), 2 au minimum. */
     ANALYTICS_RAW_RETENTION_MONTHS: z.coerce.number().int().min(2).default(13),
+    /** Stockage des photos (S3_*, voir libs/server/storage) ; sans lui, photos non traitées. */
+    ...storageEnvShape,
   })
   .transform((env) => ({
     ...env,
@@ -46,6 +49,7 @@ export const workerEnvSchema = z
       env.TOKEN_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? '' : DEV_TOKEN_ENCRYPTION_KEY),
   }))
   .superRefine((env, ctx) => {
+    checkStorageEnv(env, ctx);
     if (env.GOOGLE_OAUTH_CLIENT_ID && !env.TOKEN_ENCRYPTION_KEY) {
       ctx.addIssue({
         code: 'custom',

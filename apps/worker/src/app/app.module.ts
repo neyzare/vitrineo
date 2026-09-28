@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from '@vitrio/server-prisma';
 import { DEFAULT_JOB_OPTIONS, QUEUES } from '@vitrio/server-queues';
+import { createS3Client, storageConfigFrom } from '@vitrio/server-storage';
 import Redis from 'ioredis';
 import { AnalyticsProcessor } from '../analytics/analytics.processor';
 import { DailyStatsService } from '../analytics/daily-stats.service';
@@ -18,6 +19,8 @@ import { AuthCleanupTask } from '../maintenance/auth-cleanup.task';
 import { MailerService } from '../notifications/mailer.service';
 import { NotificationsProcessor } from '../notifications/notifications.processor';
 import { PasswordResetService } from '../notifications/password-reset.service';
+import { MediaProcessingService, WORKER_STORAGE } from '../media/media-processing.service';
+import { MediaProcessor } from '../media/media.processor';
 import { CdnPurger, LoggingCdnPurger } from '../sites/cdn-purger';
 import { SiteCachePurgeService, WORKER_REDIS } from '../sites/site-cache-purge.service';
 import { SitesProcessor } from '../sites/sites.processor';
@@ -42,6 +45,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.sites },
       { name: QUEUES.analytics },
       { name: QUEUES.googleSync },
+      { name: QUEUES.media },
     ),
   ],
   providers: [
@@ -74,6 +78,25 @@ import { SitesProcessor } from '../sites/sites.processor';
     AnalyticsProcessor,
     SearchConsoleSyncService,
     GoogleSyncProcessor,
+    {
+      // Stockage des photos ; `null` sans configuration S3 (les photos restent en attente).
+      provide: WORKER_STORAGE,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) => {
+        const storage = storageConfigFrom({
+          S3_ENDPOINT: config.get('S3_ENDPOINT', { infer: true }),
+          S3_REGION: config.get('S3_REGION', { infer: true }),
+          S3_BUCKET: config.get('S3_BUCKET', { infer: true }),
+          S3_ACCESS_KEY_ID: config.get('S3_ACCESS_KEY_ID', { infer: true }),
+          S3_SECRET_ACCESS_KEY: config.get('S3_SECRET_ACCESS_KEY', { infer: true }),
+          S3_FORCE_PATH_STYLE: config.get('S3_FORCE_PATH_STYLE', { infer: true }),
+          S3_PUBLIC_URL: config.get('S3_PUBLIC_URL', { infer: true }),
+        });
+        return storage ? { config: storage, s3: createS3Client(storage) } : null;
+      },
+    },
+    MediaProcessingService,
+    MediaProcessor,
   ],
 })
 export class AppModule {}

@@ -20,7 +20,11 @@ export class SiteCachePurgeService implements OnApplicationShutdown {
   ) {}
 
   async purge({ siteId }: PurgeSiteCacheJob): Promise<void> {
-    const [domains, removed] = await Promise.all([
+    const [site, domains, removed] = await Promise.all([
+      this.prisma.site.findUnique({
+        where: { id: siteId },
+        select: { cachePurgePendingSince: true },
+      }),
       this.prisma.domain.findMany({ where: { siteId }, select: { hostname: true } }),
       this.redis.smembers(SITE_CACHE_KEYS.purgeHosts(siteId)),
     ]);
@@ -30,6 +34,30 @@ export class SiteCachePurgeService implements OnApplicationShutdown {
     // Retirés de l'ensemble seulement une fois purgés (un échec les garde pour la tentative
     // suivante) ; un hôte ajouté entre-temps reste pour la purge suivante.
     if (removed.length) await this.redis.srem(SITE_CACHE_KEYS.purgeHosts(siteId), ...removed);
+    // Purge demandée (outbox) confirmée, seulement si aucune publication n'a eu lieu depuis la
+    // lecture : sinon la demande plus récente reste, et le balayage la reprendra.
+    const pending = site?.cachePurgePendingSince;
+    if (pending) {
+      await this.prisma.site.updateMany({
+        where: { id: siteId, cachePurgePendingSince: pending },
+        data: { cachePurgePendingSince: null },
+      });
+    }
+  }
+
+  /**
+   * Sites dont la purge a été demandée il y a plus de `graceMs` sans être confirmée (job
+   * perdu : Redis indisponible au moment de publier, worker arrêté). Tâche système, tous
+   * sites confondus.
+   */
+  async pendingSites(graceMs: number, limit = 100): Promise<string[]> {
+    const sites = await this.prisma.site.findMany({
+      where: { cachePurgePendingSince: { lt: new Date(Date.now() - graceMs) } },
+      orderBy: { cachePurgePendingSince: 'asc' },
+      take: limit,
+      select: { id: true },
+    });
+    return sites.map((site) => site.id);
   }
 
   async onApplicationShutdown(): Promise<void> {
