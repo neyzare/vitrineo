@@ -1,9 +1,42 @@
-import { PLAN_IDS, PLAN_MONTHLY_PRICE_CENTS } from './plans';
+import {
+  effectivePlan,
+  hasFeature,
+  PLAN_IDS,
+  PLAN_MONTHLY_PRICE_CENTS,
+  PLAN_PRICE_CENTS,
+  planFor,
+  stripeLookupKey,
+} from './plans';
 
 describe('plans', () => {
-  it('définit un prix pour chaque formule', () => {
+  it('définit un prix pour chaque formule, l’annuel offrant 2 mois', () => {
     for (const plan of PLAN_IDS) {
       expect(PLAN_MONTHLY_PRICE_CENTS[plan]).toBeGreaterThan(0);
+      expect(PLAN_PRICE_CENTS[plan].MONTH).toBe(PLAN_MONTHLY_PRICE_CENTS[plan]);
+      expect(PLAN_PRICE_CENTS[plan].YEAR).toBe(PLAN_MONTHLY_PRICE_CENTS[plan] * 10);
     }
+  });
+
+  it('réserve les prospects et les conseils aux formules Pro et plus', () => {
+    expect(hasFeature('essentiel', 'leads')).toBe(false);
+    expect(hasFeature('pro', 'leads')).toBe(true);
+    expect(hasFeature('pro', 'cityPages')).toBe(false);
+    expect(hasFeature('premium', 'cityPages')).toBe(true);
+    expect(hasFeature(null, 'leads')).toBe(false);
+    expect(planFor('leads')).toBe('pro');
+    expect(planFor('appointments')).toBe('premium');
+  });
+
+  it('ne donne les droits que d’un abonnement actif, en essai ou en relance', () => {
+    expect(effectivePlan({ plan: 'pro', status: 'ACTIVE' }, 'essentiel')).toBe('pro');
+    expect(effectivePlan({ plan: 'pro', status: 'PAST_DUE' }, null)).toBe('pro');
+    expect(effectivePlan({ plan: 'pro', status: 'CANCELED' }, 'pro')).toBeNull();
+    expect(effectivePlan({ plan: 'pro', status: 'UNPAID' }, 'pro')).toBeNull();
+    // Sans abonnement (mise en ligne sans paiement) : la formule choisie à l'inscription.
+    expect(effectivePlan(null, 'premium')).toBe('premium');
+  });
+
+  it('nomme les prix Stripe de façon stable', () => {
+    expect(stripeLookupKey('pro', 'YEAR')).toBe('vitrio_pro_yearly');
   });
 });

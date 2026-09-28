@@ -2,6 +2,7 @@
  * Contrats de l'écran Accueil (`GET /sites/:siteId/dashboard`) et de la coquille du
  * dashboard (`GET /sites/:siteId/layout`).
  */
+import type { BillingAlert } from './billing';
 import type { LeadChannel, TrafficSource } from './enums';
 import type { IsoDate, IsoDateTime } from './models';
 import type { PlanId } from './plans';
@@ -103,7 +104,10 @@ export interface DashboardResponse {
 export interface SiteLayoutResponse {
   newLeads: number;
   adviceTodo: number;
+  /** Formule effective (`effectivePlan`) : le dashboard en déduit les droits (`hasFeature`). */
   plan: PlanId | null;
   /** Date d'envoi du prochain rapport mensuel (1er du mois suivant). */
   nextReportOn: IsoDate;
+  /** Impayé, site en pause ou résiliation demandée : bandeau du tableau de bord. */
+  billingAlert: BillingAlert | null;
 }

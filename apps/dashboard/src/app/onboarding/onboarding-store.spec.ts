@@ -13,6 +13,7 @@ const STATE: OnboardingState = {
   suggestedSlug: null,
   baseDomain: 'localhost',
   freeLaunch: true,
+  billingEnabled: false,
   uploadsEnabled: false,
 };
 

@@ -205,7 +205,13 @@ export class DashboardService {
     ]);
     const [year, month] = parisDay(now).split('-').map(Number) as [number, number];
     const nextReportOn = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-    return { newLeads, adviceTodo, plan: subscription?.plan ?? null, nextReportOn };
+    return {
+      newLeads,
+      adviceTodo,
+      plan: subscription?.plan ?? null,
+      nextReportOn,
+      billingAlert: null,
+    };
   }
 
   /**

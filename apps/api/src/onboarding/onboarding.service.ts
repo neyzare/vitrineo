@@ -190,6 +190,7 @@ export class OnboardingService {
         (businessName ? await this.freeSlug(businessName, answers.legal?.city) : null),
       baseDomain: this.baseDomain,
       freeLaunch: this.freeLaunch,
+      billingEnabled: false,
       uploadsEnabled: this.media.enabled,
     };
   }
