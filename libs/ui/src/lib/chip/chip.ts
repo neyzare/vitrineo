@@ -19,7 +19,7 @@ export class Chip {
 
   protected readonly classes = computed(() =>
     cn(
-      "relative inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-1 max-lg:after:content-['']",
+      "relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:-inset-y-1 max-lg:after:content-['']",
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
       this.selected()
         ? 'border-ink bg-ink text-surface'

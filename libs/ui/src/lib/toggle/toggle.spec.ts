@@ -33,6 +33,13 @@ describe('Toggle', () => {
     expect(email.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('ne pose ses classes que sur le bouton, jamais sur l’hôte en display: contents', () => {
+    const { email } = setup();
+    const host = email.closest('brn-switch') as HTMLElement;
+    expect(host.className).toBe('');
+    expect(email.className).toContain('rounded-full');
+  });
+
   it('bascule au clic et met à jour la liaison [(checked)]', () => {
     const { fixture, email } = setup();
 
