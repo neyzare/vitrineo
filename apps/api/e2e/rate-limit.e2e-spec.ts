@@ -13,6 +13,11 @@ describe('Limitation de débit sur /auth (e2e)', () => {
   });
 
   afterAll(async () => {
+    // Sans cela, le blocage posé ici (même IP locale) ferait échouer les connexions des
+    // suites lancées ensuite dans la même minute : l'ordre des fichiers n'est pas fixe.
+    const redis = e2e.app.get<Redis>(REDIS);
+    const keys = await redis.keys('throttle:*');
+    if (keys.length) await redis.del(...keys);
     await e2e.app.close();
   });
 

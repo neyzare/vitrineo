@@ -61,18 +61,44 @@ export const UNAVAILABLE_PAGE = errorPage(
 const ALLOWED_SCRIPT =
   /type="application\/ld\+json"|src="\/site\.js"|src="https:\/\/challenges\.cloudflare\.com\/turnstile\//;
 
+/** Aperçu : données structurées seulement (ni statistiques, ni Turnstile). */
+const ALLOWED_PREVIEW_SCRIPT = /type="application\/ld\+json"/;
+
+export const PREVIEW_EXPIRED_PAGE = errorPage(
+  'Aperçu expiré',
+  'Ce lien d’aperçu n’est plus valable. Rechargez l’éditeur de votre site pour en obtenir un nouveau.',
+);
+
 /**
  * Filet de sécurité « aucun JavaScript Angular » : retire du HTML rendu les scripts et
  * préchargements de module du bundle. Restent seulement les scripts autorisés : données
  * structurées (JSON-LD), script du site (1 ko : visite du formulaire, clics d'appel) et
  * Cloudflare Turnstile.
  */
-export function stripClientScripts(html: string): string {
+export function stripClientScripts(html: string, options: { preview?: boolean } = {}): string {
+  const allowed = options.preview ? ALLOWED_PREVIEW_SCRIPT : ALLOWED_SCRIPT;
   return html
     .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attributes: string) =>
-      ALLOWED_SCRIPT.test(attributes) ? tag : '',
+      allowed.test(attributes) ? tag : '',
     )
     .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/gi, '');
+}
+
+/**
+ * Aperçu servi sous `/apercu/<jeton>/` : la base du document y pointe, pour que les ancres
+ * (`#contact`) restent dans l'aperçu ; les fichiers du build sont appelés à la racine. `baseHref` ne contient
+ * qu'un jeton validé (base64url).
+ */
+export function withBaseHref(html: string, baseHref: string): string {
+  return (
+    html
+      // Feuilles de style et icône du build : en absolu, servies à la racine (pas sous la base).
+      .replace(
+        /(<link\b[^>]*\bhref=")(?![a-z]+:|\/|#)([^"]+")/gi,
+        (_tag, start: string, href: string) => `${start}/${href}`,
+      )
+      .replace(/<base href="\/"\s*\/?>/, `<base href="${escapeXml(baseHref)}">`)
+  );
 }
 
 function escapeXml(value: string): string {

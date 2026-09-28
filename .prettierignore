@@ -8,3 +8,4 @@ libs/server/prisma/src/generated
 /.claude
 CLAUDE.md
 *.bak.*
+apps/sites/public/site.js

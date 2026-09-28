@@ -40,6 +40,21 @@ services:
       timeout: 3s
       retries: 10
 
+  # Stockage d'images compatible S3 (production : Hetzner Object Storage). Bucket, accès
+  # public en lecture sur `sites/*`, CORS et expiration des envois : pnpm storage:init
+  rustfs:
+    image: rustfs/rustfs:1.0.0
+    environment:
+      RUSTFS_ACCESS_KEY: vitrio
+      RUSTFS_SECRET_KEY: vitrio-local-secret
+    ports:
+      # 9100 et non 9000 : le port 9000 est souvent pris (Portainer, php-fpm).
+      - '${S3_PORT:-9100}:9000' # API S3
+      - '${S3_CONSOLE_PORT:-9101}:9001' # Console : http://localhost:9101
+    volumes:
+      - rustfs-data:/data
+
 volumes:
   postgres-data:
   redis-data:
+  rustfs-data:

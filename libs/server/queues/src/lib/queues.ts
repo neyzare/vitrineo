@@ -7,6 +7,9 @@ import type { DefaultJobOptions } from 'bullmq';
 export const QUEUES = {
   notifications: 'notifications',
   sites: 'sites',
+  analytics: 'analytics',
+  googleSync: 'google-sync',
+  media: 'media',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -64,6 +67,11 @@ export type NotificationJob = PasswordResetJob | LeadReceivedJob;
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
   purgeCache: 'purge-cache',
+  /**
+   * Chaque minute : reprend les purges demandées mais jamais confirmées
+   * (`Site.cachePurgePendingSince`), par exemple quand Redis était indisponible à la publication.
+   */
+  sweepPurges: 'sweep-purges',
 } as const;
 
 /**
@@ -75,6 +83,9 @@ export const SITE_JOBS = {
 export interface PurgeSiteCacheJob {
   siteId: string;
 }
+
+/** Purges en attente depuis plus longtemps que ce délai : reprises par le balayage. */
+export const PURGE_SWEEP_GRACE_MS = 30_000;
 
 /**
  * Regroupe les purges rapprochées d'un même site (plusieurs enregistrements en quelques
@@ -103,6 +114,94 @@ export const SITE_CACHE_KEYS = {
   /** Valeur d'un hôte inconnu (cache négatif). */
   unknownHost: 'none',
 } as const;
+
+/**
+ * Jobs de la file `analytics`, tous planifiés par le worker (job schedulers BullMQ, stockés
+ * dans Redis : une seule planification quel que soit le nombre de workers) et traités un à
+ * un (concurrence 1).
+ */
+export const ANALYTICS_JOBS = {
+  /** Vide la file d'attente Redis des événements vers AnalyticsEvent (toutes les 5 s). */
+  drain: 'drain-events',
+  /** Recalcule DailyStat du jour (et de la veille juste après minuit), chaque heure. */
+  aggregate: 'aggregate',
+  /** Nuit : recalcul de J-1 et J-2, partitions à venir, purge des partitions expirées. */
+  consolidate: 'consolidate',
+} as const;
+
+/**
+ * Événement prêt à écrire, poussé par l'API dans la liste Redis `ANALYTICS_KEYS.events`
+ * (une opération O(1) par événement, aucun état dans l'API). `id` et `createdAt` sont fixés
+ * par l'API : réécrire deux fois le même lot ne crée pas de doublon.
+ */
+export interface QueuedAnalyticsEvent {
+  id: string;
+  siteId: string;
+  type: 'PAGE_VIEW' | 'CALL_CLICK' | 'EMAIL_CLICK' | 'FORM_SUBMIT' | 'ENGAGEMENT';
+  path: string;
+  trafficSource: 'GOOGLE_SEARCH' | 'GOOGLE_MAPS' | 'DIRECT' | 'SOCIAL' | 'OTHER';
+  device: 'MOBILE' | 'DESKTOP' | 'TABLET';
+  isEntry: boolean;
+  city: string | null;
+  engagedSeconds: number | null;
+  /** ISO 8601. */
+  createdAt: string;
+}
+
+export const ANALYTICS_KEYS = {
+  /** Liste Redis des événements en attente d'écriture (JSON, ajoutés à droite). */
+  events: 'analytics:events',
+  /** Verrou du vidage : un seul worker lit la tête de liste à la fois. */
+  drainLock: 'analytics:drain-lock',
+  /** Au-delà, les nouveaux événements sont ignorés (worker arrêté) plutôt que saturer Redis. */
+  maxBacklog: 1_000_000,
+} as const;
+
+/** Jobs de la file `media`. */
+export const MEDIA_JOBS = {
+  /** Redimensionne une photo envoyée, retire ses métadonnées et la publie. */
+  process: 'process-image',
+} as const;
+
+/** Le worker relit la photo en base (par `mediaId` ET `siteId`) : rien d'autre n'est transmis. */
+export interface ProcessMediaJob {
+  siteId: string;
+  mediaId: string;
+}
+
+/** Une photo n'est traitée qu'une fois, même si le navigateur confirme l'envoi deux fois. */
+export const mediaJobId = (mediaId: string) => `media-${mediaId}`;
+
+/** Jobs de la file `google-sync`. */
+export const GOOGLE_SYNC_JOBS = {
+  /** Chaque matin : un job `searchConsole` par intégration connectée. */
+  daily: 'daily',
+  searchConsole: 'search-console',
+} as const;
+
+/** Synchro Search Console d'un site. `initial` : première synchro (historique de 90 jours). */
+export interface SearchConsoleSyncJob {
+  siteId: string;
+  initial?: boolean;
+}
+
+/**
+ * Au plus une synchro Search Console par site et par jour (quota Google), même si le job
+ * précédent est déjà terminé et supprimé : la clé de dédoublonnement survit au job.
+ * La première synchro (connexion) a sa propre clé.
+ */
+export function searchConsoleSyncOptions(
+  siteId: string,
+  day: string,
+  initial = false,
+): { deduplication: { id: string; ttl: number } } {
+  return {
+    deduplication: {
+      id: `gsc-${siteId}-${initial ? 'initial' : day}`,
+      ttl: initial ? 60_000 : 24 * 60 * 60_000,
+    },
+  };
+}
 
 /**
  * Options par défaut : jobs idempotents, 5 tentatives avec attente exponentielle, rien ne

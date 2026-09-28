@@ -1,6 +1,10 @@
-import { INTERNAL_TOKEN_HEADER, normalizeHostname } from '@vitrio/shared-types';
+import {
+  INTERNAL_TOKEN_HEADER,
+  normalizeHostname,
+  PREVIEW_TOKEN_PATTERN,
+} from '@vitrio/shared-types';
 import type { RenderedSite } from '../app/core/site';
-import type { SitesEnv } from './env';
+import type { InternalApiEnv } from './env';
 
 export type { RenderedSite };
 
@@ -19,15 +23,35 @@ const TIMEOUT_MS = 3_000;
  */
 export async function lookupSite(
   host: string | undefined,
-  env: SitesEnv,
+  env: InternalApiEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<SiteLookup> {
   // Host invalide : 404 sans appeler l'API (ni erreur 400 transformée en 503 journalisée).
   const hostname = normalizeHostname(host);
   if (!hostname) return { kind: 'unknown' };
-  const url = `${env.internalApiUrl}/internal/sites/by-host?host=${encodeURIComponent(hostname)}`;
+  return fetchSite(`/internal/sites/by-host?host=${encodeURIComponent(hostname)}`, env, fetcher);
+}
+
+/**
+ * Brouillon d'un site pour un jeton d'aperçu (lien signé de l'éditeur). Jeton mal formé,
+ * expiré ou invalide : `unknown`. Jamais mis en cache.
+ */
+export async function lookupPreview(
+  token: string,
+  env: InternalApiEnv,
+  fetcher: typeof fetch = fetch,
+): Promise<SiteLookup> {
+  if (!PREVIEW_TOKEN_PATTERN.test(token)) return { kind: 'unknown' };
+  return fetchSite(`/internal/sites/preview?token=${encodeURIComponent(token)}`, env, fetcher);
+}
+
+async function fetchSite(
+  path: string,
+  env: InternalApiEnv,
+  fetcher: typeof fetch,
+): Promise<SiteLookup> {
   try {
-    const response = await fetcher(url, {
+    const response = await fetcher(`${env.internalApiUrl}${path}`, {
       headers: { [INTERNAL_TOKEN_HEADER]: env.internalApiToken, accept: 'application/json' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

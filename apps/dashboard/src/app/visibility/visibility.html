@@ -1,0 +1,121 @@
+<vt-page-header
+  title="Visibilité"
+  subtitle="Comment les gens trouvent votre site, et ce qu’ils y font."
+>
+  <vt-segmented-control aria-label="Période" [options]="periods" [(value)]="period" />
+</vt-page-header>
+
+@if (connection(); as message) {
+  <p role="status" class="rounded-tile border border-line bg-surface px-[18px] py-3.5 text-sm">
+    <vt-badge [tone]="message.tone" class="mr-2">Search Console</vt-badge>{{ message.text }}
+  </p>
+}
+
+@if (visibility.error() && !data()) {
+  <vt-card>
+    <vt-empty-state
+      icon="lucideTriangleAlert"
+      title="Impossible de charger vos statistiques"
+      description="Vérifiez votre connexion, puis réessayez."
+    >
+      <button vtButton variant="secondary" size="sm" (click)="visibility.reload()">
+        Réessayer
+      </button>
+    </vt-empty-state>
+  </vt-card>
+} @else if (!data()) {
+  <div class="flex flex-col gap-4 lg:gap-[22px]" aria-busy="true">
+    <span class="sr-only" role="status">Chargement de vos statistiques…</span>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <vt-skeleton class="h-[124px] rounded-card" />
+      }
+    </div>
+    <div class="flex flex-col gap-4 xl:flex-row">
+      <vt-skeleton class="h-72 flex-1 rounded-card" />
+      <vt-skeleton class="h-72 rounded-card xl:w-[340px]" />
+    </div>
+  </div>
+} @else {
+  @let stats = data()!;
+  <div class="flex flex-col gap-4 lg:gap-[22px]" [attr.aria-busy]="reloading() || null">
+    <!-- Chiffres clés : Google (Search Console) puis temps passé. -->
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+      @if (showConnect()) {
+        <vt-search-console-card
+          class="col-span-2 xl:col-span-3"
+          [status]="stats.searchConsole"
+          [canConnect]="canConnect()"
+          [busy]="connecting()"
+          [error]="connectError()"
+          (connect)="connect()"
+        />
+      } @else {
+        @for (kpi of googleKpis(); track kpi.label) {
+          <vt-kpi-card
+            [compact]="compact()"
+            [label]="kpi.label"
+            [value]="kpi.value"
+            [delta]="kpi.delta"
+            [trend]="kpi.trend"
+            [positive]="kpi.positive"
+            [caption]="kpi.caption"
+          />
+        }
+      }
+      @if (timeKpi(); as kpi) {
+        <vt-kpi-card
+          [compact]="compact()"
+          [label]="kpi.label"
+          [value]="kpi.value"
+          [delta]="kpi.delta"
+          [trend]="kpi.trend"
+          [positive]="kpi.positive"
+          [caption]="kpi.caption"
+        />
+      }
+    </div>
+
+    <!-- Audience et appareils -->
+    <div class="flex flex-col gap-4 xl:flex-row xl:items-stretch">
+      <vt-card class="min-w-0 flex-1">
+        <vt-audience-chart [points]="stats.daily" />
+      </vt-card>
+      <vt-card class="xl:w-[340px] xl:shrink-0" title="Appareils utilisés">
+        @if (devices().length) {
+          <vt-stacked-bar [segments]="devices()" />
+        } @else {
+          <p class="text-sm text-muted">Pas encore de visites sur cette période.</p>
+        }
+      </vt-card>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <vt-pages-card [pages]="stats.pages" />
+      <vt-cities-card [cities]="stats.cities" />
+    </div>
+
+    @if (stats.searches.length) {
+      <vt-searches-table
+        [searches]="stats.searches"
+        [comparable]="stats.searchesComparable"
+        [account]="stats.searchConsole.accountEmail"
+        [canDisconnect]="canConnect()"
+        [busy]="disconnecting()"
+        (disconnect)="disconnect()"
+      />
+    }
+
+    <!-- Rappel de conformité (maquette). -->
+    <div
+      class="flex flex-col gap-3 rounded-tile border border-primary-border bg-primary-soft px-[18px] py-3.5 sm:flex-row sm:items-center"
+    >
+      <vt-icon-tile icon="lucideShieldCheck" tone="primary" size="sm" />
+      <p class="flex-1 text-sm text-primary-dark">
+        Ces statistiques sont anonymes et mesurées sans cookies : aucun bandeau de consentement
+        n’est nécessaire sur votre site.
+      </p>
+      <vt-badge tone="green" class="self-start sm:self-auto">Conforme RGPD</vt-badge>
+    </div>
+  </div>
+}

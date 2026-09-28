@@ -40,7 +40,7 @@ jobs:
       - run: pnpm exec prettier --check .
       - run: pnpm exec nx affected -t lint typecheck test build
 
-  # Tests e2e de l'API sur de vrais services (authentification, isolation entre sites).
+  # Tests e2e de l'API et intégration du worker (SQL des statistiques) sur de vrais services.
   e2e:
     runs-on: ubuntu-latest
     services:
@@ -66,9 +66,19 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # Stockage S3 des photos (tests d'envoi présigné de l'éditeur).
+      rustfs:
+        image: rustfs/rustfs:1.0.0
+        env:
+          RUSTFS_ACCESS_KEY: vitrio
+          RUSTFS_SECRET_KEY: vitrio-local-secret
+        ports:
+          - 9100:9000
     env:
+      E2E_S3_ENDPOINT: http://localhost:9100
       E2E_DATABASE_URL: postgresql://vitrio:vitrio@localhost:5432/vitrio_test
       E2E_REDIS_URL: redis://localhost:6379/15
+      E2E_WORKER_DATABASE_URL: postgresql://vitrio:vitrio@localhost:5432/vitrio_worker_test
     steps:
       - uses: actions/checkout@v7
 
@@ -82,3 +92,4 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec nx e2e api
+      - run: pnpm exec nx e2e worker

@@ -74,6 +74,8 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
           status: 'PUBLISHED',
           schemaVersion: SITE_CONTENT_VERSION,
           data: (options.data ?? content(`Entreprise ${label}`)) as object,
+          primaryColor: '#0b3b33',
+          style: 'MODERN',
           publishedAt: new Date(),
         },
       });

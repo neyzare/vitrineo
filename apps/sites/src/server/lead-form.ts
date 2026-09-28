@@ -1,14 +1,11 @@
 import {
   type InternalLeadRequest,
-  type InternalSiteEventRequest,
   INTERNAL_TOKEN_HEADER,
   LEAD_FORM_LIMITS,
-  SITE_EVENT_TYPES,
   SITE_PATH,
-  type SiteEventType,
 } from '@vitrio/shared-types';
 import type { FormSubmission } from '../app/core/site';
-import type { SitesEnv } from './env';
+import type { InternalApiEnv } from './env';
 
 /** Suite d'un envoi de formulaire : page de remerciement ou retour au formulaire avec un message. */
 export type FormOutcome =
@@ -32,7 +29,12 @@ const text = (body: FormBody, key: string, max: number): string =>
  * Champs du formulaire (application/x-www-form-urlencoded) → requête interne. Le site n'est
  * jamais lu dans le formulaire : seul le Host de la requête le désigne.
  */
-export function toLeadRequest(body: FormBody, host: string, clientIp: string): InternalLeadRequest {
+export function toLeadRequest(
+  body: FormBody,
+  host: string,
+  clientIp: string,
+  userAgent?: string,
+): InternalLeadRequest {
   const pagesViewed = text(body, 'pagesViewed', 2_000)
     .split(',')
     .map((path) => path.trim())
@@ -57,6 +59,7 @@ export function toLeadRequest(body: FormBody, host: string, clientIp: string): I
     ...(referrer ? { referrer } : {}),
     ...(pagesViewed.length ? { pagesViewed } : {}),
     ...(turnstileToken ? { turnstileToken } : {}),
+    ...(userAgent ? { userAgent: userAgent.slice(0, 500) } : {}),
   };
 }
 
@@ -89,7 +92,7 @@ export function isSameSiteRequest(headers: {
 /** Transmet la demande à l'API interne et traduit sa réponse. */
 export async function submitLead(
   request: InternalLeadRequest,
-  env: SitesEnv,
+  env: InternalApiEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<FormOutcome> {
   try {
@@ -157,51 +160,3 @@ export function submittedValues(body: FormBody): FormSubmissionValues {
 }
 
 type FormSubmissionValues = FormSubmission['values'];
-
-/** Clic envoyé par le script du site (sendBeacon) → événement interne, ou `null` s'il est invalide. */
-export function toEventRequest(
-  body: unknown,
-  host: string,
-  clientIp: string,
-  userAgent: string | undefined,
-): InternalSiteEventRequest | null {
-  if (!body || typeof body !== 'object') return null;
-  const data = body as Record<string, unknown>;
-  const type = SITE_EVENT_TYPES.find((value) => value === data['type']) as
-    SiteEventType | undefined;
-  const path = typeof data['path'] === 'string' ? data['path'].slice(0, LEAD_FORM_LIMITS.path) : '';
-  if (!type || !SITE_PATH.test(path)) return null;
-  const referrer =
-    typeof data['referrer'] === 'string'
-      ? data['referrer'].slice(0, LEAD_FORM_LIMITS.referrer)
-      : '';
-  return {
-    host,
-    clientIp,
-    type,
-    path,
-    ...(referrer ? { referrer } : {}),
-    ...(userAgent ? { userAgent: userAgent.slice(0, 500) } : {}),
-  };
-}
-
-/** Transmet un clic ; les erreurs sont ignorées (une statistique perdue n'est pas grave). */
-export async function submitEvent(
-  request: InternalSiteEventRequest,
-  env: SitesEnv,
-  fetcher: typeof fetch = fetch,
-): Promise<void> {
-  try {
-    await fetcher(`${env.internalApiUrl}/internal/sites/events`, {
-      method: 'POST',
-      headers: {
-        [INTERNAL_TOKEN_HEADER]: env.internalApiToken,
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(request),
-      signal: AbortSignal.timeout(3_000),
-    });
-  } catch {
-    // Statistique perdue : sans conséquence pour le visiteur.
-  }
-}

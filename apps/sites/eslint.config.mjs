@@ -2,6 +2,8 @@ import nx from '@nx/eslint-plugin';
 import baseConfig from '../../eslint.config.mjs';
 
 export default [
+  // Script minifié généré depuis src/tracker/site.js (nx run sites:tracker).
+  { ignores: ['**/public/site.js'] },
   ...nx.configs['flat/angular'],
   ...nx.configs['flat/angular-template'],
   ...baseConfig,

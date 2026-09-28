@@ -1,0 +1,145 @@
+<vt-page-header
+  title="Mon site"
+  subtitle="Modifiez vos textes, photos et coordonnées. Vos changements sont publiés en un clic."
+>
+  <button
+    vtButton
+    variant="secondary"
+    size="sm"
+    [disabled]="!store.draft()"
+    (click)="historyOpen.set(true)"
+  >
+    Historique
+  </button>
+  <button
+    vtButton
+    variant="secondary"
+    size="sm"
+    [disabled]="!store.draft()"
+    (click)="openPreview()"
+  >
+    <ng-icon name="lucideEye" size="16" aria-hidden="true" />Aperçu
+  </button>
+  <button vtButton size="sm" [disabled]="!store.canPublish()" (click)="publish()">
+    {{ store.publishing() ? 'Publication…' : 'Publier les modifications' }}
+  </button>
+</vt-page-header>
+
+@if (store.loadError(); as message) {
+  <vt-card>
+    <vt-empty-state
+      icon="lucideTriangleAlert"
+      [title]="message"
+      description="Si le problème persiste, contactez-nous."
+    >
+      @if (site.siteId(); as id) {
+        <button vtButton variant="secondary" size="sm" (click)="store.load(id)">Réessayer</button>
+      }
+    </vt-empty-state>
+  </vt-card>
+} @else if (!store.draft()) {
+  <div class="flex flex-col gap-4 lg:flex-row lg:items-start" aria-busy="true">
+    <span class="sr-only" role="status">Chargement de votre site…</span>
+    <div class="flex flex-col gap-4 lg:w-[340px] lg:shrink-0">
+      <vt-skeleton class="h-96 rounded-card" />
+      <vt-skeleton class="h-72 rounded-card" />
+    </div>
+    <vt-skeleton class="h-[760px] flex-1 rounded-card" />
+  </div>
+} @else {
+  <!-- Badges d'état -->
+  <div class="flex flex-wrap items-center gap-2.5">
+    @if (status(); as state) {
+      @if (state.online) {
+        <vt-badge tone="green">
+          <span class="size-[7px] rounded-full bg-success" aria-hidden="true"></span>En ligne
+        </vt-badge>
+      } @else {
+        <vt-badge tone="neutral">Hors ligne</vt-badge>
+      }
+      @if (state.sslActive) {
+        <vt-badge tone="neutral">Certificat SSL actif</vt-badge>
+      }
+    }
+    @if (publishedAgo(); as ago) {
+      <vt-badge tone="neutral">Publié {{ ago }}</vt-badge>
+    }
+    <span class="flex-1"></span>
+    <span class="text-[13px] text-muted" role="status">{{ saveLabel() }}</span>
+    @if (changesLabel(); as label) {
+      <span
+        class="text-[13px] font-semibold text-badge-amber-ink"
+        [title]="store.changes().join(', ')"
+      >
+        {{ label }}
+      </span>
+    }
+  </div>
+
+  @if (publishMessage(); as message) {
+    <p
+      class="rounded-tile border px-[18px] py-3 text-sm"
+      role="status"
+      [class.border-primary-border]="!message.error"
+      [class.bg-primary-soft]="!message.error"
+      [class.text-primary-dark]="!message.error"
+      [class.border-danger-soft]="message.error"
+      [class.bg-danger-soft]="message.error"
+      [class.text-danger-ink]="message.error"
+    >
+      {{ message.text }}
+    </p>
+  }
+  @if (store.saveState() === 'conflict') {
+    <p
+      class="flex flex-wrap items-center gap-3 rounded-tile border border-accent-border bg-accent-soft px-[18px] py-3 text-sm"
+      role="alert"
+    >
+      <span class="flex-1">{{ store.saveError() }}</span>
+      @if (site.siteId(); as id) {
+        <button vtButton variant="secondary" size="sm" (click)="store.load(id)">Recharger</button>
+      }
+    </p>
+  }
+
+  <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+    <div class="flex flex-col gap-4 lg:w-[340px] lg:shrink-0">
+      <vt-sections-card
+        [sections]="sections()"
+        [selectedId]="selectedId()"
+        (selected)="select($event)"
+        (moved)="store.moveSection($event.from, $event.to)"
+        (toggled)="toggle($event)"
+      />
+      @if (selected(); as current) {
+        <vt-card class="border-selection-ring">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold">{{ current.label }}</h2>
+            <button vtButton variant="ghost" size="sm" (click)="selectedId.set(null)">
+              Fermer
+            </button>
+          </div>
+          <vt-section-form [section]="current.section" [index]="current.index" />
+        </vt-card>
+      }
+      <vt-identity-card />
+    </div>
+    <vt-preview-card
+      class="flex-1 lg:sticky lg:top-6"
+      [sectionId]="selectedId()"
+      [(device)]="device"
+    />
+  </div>
+}
+
+<vt-drawer title="Historique des versions" [(open)]="historyOpen">
+  <ng-template vtDrawerContent>
+    @if (site.siteId(); as id) {
+      <vt-version-history
+        [siteId]="id"
+        [hasUnpublished]="store.changes().length > 0 && !!store.published()"
+        [restoreVersion]="restoreVersion"
+      />
+    }
+  </ng-template>
+</vt-drawer>

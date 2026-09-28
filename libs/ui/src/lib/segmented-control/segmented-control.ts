@@ -10,7 +10,8 @@ let nextGroupId = 0;
 /**
  * Choix exclusif compact (« 7 j / 30 j / 3 mois », « Jour / Semaine / Mois »). Repose sur
  * de vrais boutons radio masqués : flèches du clavier, Tab et lecteurs d'écran gérés par
- * le navigateur. `[(value)]` pour lire et écrire la sélection.
+ * le navigateur. `[(value)]` pour lire et écrire la sélection. Sur mobile, chaque choix
+ * fait au moins 44 × 44 px (cible tactile).
  */
 @Component({
   selector: 'vt-segmented-control',
@@ -23,7 +24,7 @@ let nextGroupId = 0;
   template: `
     @for (option of options(); track option.value) {
       <label
-        class="relative cursor-pointer rounded-segment px-3 py-1.5 max-lg:py-3.5 text-xs font-medium text-muted transition-colors has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:shadow-segment has-focus-visible:outline-2 has-focus-visible:outline-primary"
+        class="relative inline-flex cursor-pointer items-center justify-center rounded-segment px-3 py-1.5 max-lg:min-h-11 max-lg:min-w-11 text-xs font-medium text-muted transition-colors has-checked:bg-surface has-checked:font-semibold has-checked:text-ink has-checked:shadow-segment has-focus-visible:outline-2 has-focus-visible:outline-primary"
       >
         <input
           type="radio"

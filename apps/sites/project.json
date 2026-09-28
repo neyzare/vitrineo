@@ -56,7 +56,8 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      }
+      },
+      "dependsOn": ["tracker"]
     },
     "serve": {
       "continuous": true,
@@ -72,7 +73,8 @@
       },
       "options": {
         "port": 4300
-      }
+      },
+      "dependsOn": ["tracker"]
     },
     "lint": {
       "executor": "@nx/eslint:lint"
@@ -81,6 +83,16 @@
       "executor": "@angular/build:unit-test",
       "options": {
         "watch": false
+      },
+      "dependsOn": ["tracker"]
+    },
+    "tracker": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["{projectRoot}/src/tracker/site.js", "{projectRoot}/scripts/build-tracker.mjs"],
+      "outputs": ["{projectRoot}/public/site.js"],
+      "options": {
+        "command": "node apps/sites/scripts/build-tracker.mjs"
       }
     }
   }

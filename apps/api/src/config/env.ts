@@ -1,5 +1,13 @@
+import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
+import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
 import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 import { z } from 'zod';
+
+/** Valeur de développement de IP_HASH_SECRET (jamais en production). */
+const DEV_IP_HASH_SECRET = 'dev-ip-hash-secret-vitrio-not-for-production';
+
+/** Valeur de développement de PREVIEW_TOKEN_SECRET (jamais en production). */
+const DEV_PREVIEW_TOKEN_SECRET = 'dev-preview-token-secret-vitrio-not-for-production';
 
 const optionalString = z
   .string()
@@ -30,6 +38,19 @@ export const apiEnvSchema = z
     GOOGLE_OAUTH_CLIENT_SECRET: optionalString,
     GOOGLE_AUTH_REDIRECT_URI: optionalString.pipe(z.url().optional()),
     /**
+     * Retour de Google après la connexion de Search Console (`…/api/integrations/google/callback`).
+     * Avec GOOGLE_OAUTH_CLIENT_ID et GOOGLE_OAUTH_CLIENT_SECRET ; sans eux : intégration masquée.
+     */
+    GOOGLE_OAUTH_REDIRECT_URI: optionalString.pipe(z.url().optional()),
+    /**
+     * Chiffrement des jetons OAuth stockés (AES-256-GCM) : 32 octets en base64. Obligatoire en
+     * production dès que Search Console est configuré ; clé de développement sinon.
+     */
+    TOKEN_ENCRYPTION_KEY: optionalString,
+    TOKEN_ENCRYPTION_KEY_VERSION: z.coerce.number().int().positive().default(1),
+    /** Anciennes clés gardées pour déchiffrer après une rotation (`1:<base64>,2:<base64>`). */
+    TOKEN_ENCRYPTION_OLD_KEYS: optionalString,
+    /**
      * Jeton partagé avec le SSR de apps/sites pour l'API interne (`/api/internal/*`).
      * Défense en profondeur : ces routes ne sont de toute façon pas exposées par le proxy.
      * Obligatoire en production ; valeur de développement sinon.
@@ -40,17 +61,56 @@ export const apiEnvSchema = z
      * vide hors production : vérification ignorée.
      */
     TURNSTILE_SECRET_KEY: optionalString,
+    /**
+     * Clé HMAC des empreintes d'IP des visiteurs (limites de débit du formulaire et des
+     * statistiques) : sans secret, l'empreinte d'une IPv4 se retrouve par force brute. Distincte
+     * du jeton interne. Obligatoire en production (32 caractères au moins).
+     */
+    IP_HASH_SECRET: optionalString.pipe(z.string().min(32).optional()),
     /** Demandes acceptées par IP de visiteur sur 10 minutes (formulaire des sites). */
     LEAD_FORM_LIMIT_PER_IP: z.coerce.number().int().positive().default(5),
-    /** URL publique du stockage des images : seules ses images sont servies sur les sites. */
-    S3_PUBLIC_URL: optionalString.pipe(z.url({ protocol: /^https$/ }).optional()),
+    /** Stockage des photos (S3_*, voir libs/server/storage) ; sans lui, envoi de photos désactivé. */
+    ...storageEnvShape,
+    /**
+     * Clé HMAC des liens d'aperçu du brouillon (éditeur « Mon site »). Distincte des autres
+     * secrets. Obligatoire en production (32 caractères au moins).
+     */
+    PREVIEW_TOKEN_SECRET: optionalString.pipe(z.string().min(32).optional()),
+    /**
+     * Adresse de l'aperçu des brouillons, servie par apps/sites sur un hôte dédié
+     * (production : `https://apercu.vitrio.fr`). En local : `http://apercu.localhost:4300`.
+     */
+    SITES_PREVIEW_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('http://apercu.localhost:4300')
+      .transform((url) => new URL(url).origin),
   })
   .transform((env) => ({
     ...env,
     INTERNAL_API_TOKEN:
       env.INTERNAL_API_TOKEN ?? (env.NODE_ENV === 'production' ? '' : DEV_INTERNAL_API_TOKEN),
+    TOKEN_ENCRYPTION_KEY:
+      env.TOKEN_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? '' : DEV_TOKEN_ENCRYPTION_KEY),
+    IP_HASH_SECRET: env.IP_HASH_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_IP_HASH_SECRET),
+    PREVIEW_TOKEN_SECRET:
+      env.PREVIEW_TOKEN_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_PREVIEW_TOKEN_SECRET),
   }))
   .superRefine((env, ctx) => {
+    checkStorageEnv(env, ctx);
+    if (env.NODE_ENV === 'production' && !env.PREVIEW_TOKEN_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['PREVIEW_TOKEN_SECRET'],
+        message: 'PREVIEW_TOKEN_SECRET est obligatoire en production (32 caractères au moins).',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.SITES_PREVIEW_URL.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SITES_PREVIEW_URL'],
+        message: 'SITES_PREVIEW_URL doit être en https en production.',
+      });
+    }
     if (env.NODE_ENV === 'production' && !env.TURNSTILE_SECRET_KEY) {
       ctx.addIssue({
         code: 'custom',
@@ -58,11 +118,28 @@ export const apiEnvSchema = z
         message: 'TURNSTILE_SECRET_KEY est obligatoire en production (formulaire des sites).',
       });
     }
+    if (env.NODE_ENV === 'production' && !env.IP_HASH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['IP_HASH_SECRET'],
+        message: 'IP_HASH_SECRET est obligatoire en production (32 caractères au moins).',
+      });
+    }
     if (env.NODE_ENV === 'production' && !env.INTERNAL_API_TOKEN) {
       ctx.addIssue({
         code: 'custom',
         path: ['INTERNAL_API_TOKEN'],
         message: 'INTERNAL_API_TOKEN est obligatoire en production (32 caractères au moins).',
+      });
+    }
+    // Search Console : actif seulement avec les trois variables Google (sinon masqué).
+    const searchConsole =
+      env.GOOGLE_OAUTH_REDIRECT_URI && env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET;
+    if (searchConsole && !env.TOKEN_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TOKEN_ENCRYPTION_KEY'],
+        message: 'TOKEN_ENCRYPTION_KEY est obligatoire en production avec Search Console.',
       });
     }
     const google = [

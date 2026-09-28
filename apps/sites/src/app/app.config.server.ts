@@ -1,3 +1,4 @@
+import { APP_BASE_HREF } from '@angular/common';
 import { ApplicationConfig, inject, mergeApplicationConfig, REQUEST_CONTEXT } from '@angular/core';
 import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
@@ -15,6 +16,8 @@ type RenderContext = {
   site?: RenderedSite;
   hosting?: HostingProvider;
   form?: FormConfig;
+  /** Aperçu du brouillon : base des liens (`/apercu/<jeton>/`). */
+  baseHref?: string;
 } | null;
 
 const serverConfig: ApplicationConfig = {
@@ -35,6 +38,14 @@ const serverConfig: ApplicationConfig = {
         const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
         if (!context?.hosting) throw new Error('Rendu sans hébergeur : server.ts doit le fournir.');
         return context.hosting;
+      },
+    },
+    {
+      // Liens internes (routerLink) préfixés dans l'aperçu ; `/` pour un site public.
+      provide: APP_BASE_HREF,
+      useFactory: () => {
+        const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
+        return context?.baseHref ?? '/';
       },
     },
     {

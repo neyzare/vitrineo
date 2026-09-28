@@ -7,6 +7,9 @@ describe('readSitesEnv', () => {
       production: false,
       internalApiUrl: 'http://localhost:3000/api',
       internalApiToken: DEV_INTERNAL_API_TOKEN,
+      trustProxyHops: 0,
+      previewHost: 'apercu.localhost',
+      dashboardOrigin: 'http://localhost:4200',
     });
   });
 
@@ -26,14 +29,30 @@ describe('readSitesEnv', () => {
     };
     expect(() => readSitesEnv(production)).toThrow(/HOSTING_PROVIDER_NAME/);
     expect(() => readSitesEnv(production)).toThrow(/TURNSTILE_SITE_KEY/);
+    expect(() => readSitesEnv(production)).toThrow(/SITES_PREVIEW_URL/);
+    expect(() => readSitesEnv(production)).toThrow(/APP_URL/);
+    expect(() =>
+      readSitesEnv({ ...production, SITES_PREVIEW_URL: 'http://apercu.vitrio.fr' }),
+    ).toThrow(/SITES_PREVIEW_URL/);
     expect(
       readSitesEnv({
         ...production,
+        SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+        APP_URL: 'https://app.vitrio.fr',
         HOSTING_PROVIDER_NAME: 'OVH SAS',
         HOSTING_PROVIDER_ADDRESS: '2 rue Kellermann, 59100 Roubaix',
         HOSTING_PROVIDER_PHONE: '09 72 10 10 07',
         TURNSTILE_SITE_KEY: '0x4AAAAAAA',
       }).internalApiUrl,
     ).toBe('http://api:3000/api');
+  });
+
+  it('ne lit l’en-tête de commune que derrière un proxy de confiance', () => {
+    expect(() => readSitesEnv({ GEO_CITY_HEADER: 'cf-ipcity' })).toThrow(/TRUST_PROXY_HOPS/);
+    expect(readSitesEnv({ GEO_CITY_HEADER: 'CF-IPCity', TRUST_PROXY_HOPS: '1' })).toMatchObject({
+      trustProxyHops: 1,
+      geoCityHeader: 'cf-ipcity',
+    });
+    expect(() => readSitesEnv({ TRUST_PROXY_HOPS: '9' })).toThrow(/TRUST_PROXY_HOPS/);
   });
 });

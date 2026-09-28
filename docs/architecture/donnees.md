@@ -45,7 +45,8 @@ restent identiques à ceux du schéma (`libs/server/prisma/src/lib/enum-parity.s
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Site`        | Le tenant : nom, sous-domaine (`slug`), métier, style, statut, durée de conservation des prospects, étape d'onboarding. `publishedContentId` désigne la version en ligne (clé composite : forcément une version de ce site). |
 | `SiteMember`  | Qui a accès à quel site, et avec quel rôle (`OWNER`, `EDITOR`). C'est la table que lira le `SiteAccessGuard`.                                                                                          |
-| `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`), versionné : `version` croissante par site, statut brouillon / publié / archivé, `schemaVersion` pour migrer le format. Un seul brouillon par site, garanti par le service d'édition. |
+| `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`) et apparence (couleur, modèle), versionnés : `version` croissante par site, statut brouillon / publié / archivé, `revision` (verrou optimiste du brouillon), `schemaVersion` pour migrer le format. Un seul brouillon par site (index unique partiel). Voir `editeur.md`. |
+| `Media`       | Photo envoyée par l'éditeur : statut (envoi, traitement, prête, échec), URL publique et dimensions de l'image traitée. Fichiers sous `uploads/<siteId>/` puis `sites/<siteId>/` dans le stockage S3. |
 | `Domain`      | Sous-domaine Vitrio ou domaine du client. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut de vérification, dates d'enregistrement et d'expiration. |
 
 ### Prospects
@@ -115,8 +116,8 @@ générée par Prisma puis modifiée à la main (tout ajout manuel y est signal�
 3. Deux fonctions SQL dans ce schéma :
    - `ensure_analytics_event_partitions(months_ahead)` crée les partitions du mois précédent
      jusqu'à `months_ahead` mois à venir (3 par défaut). Idempotente, et sûre si plusieurs
-     workers l'appellent en même temps (verrou consultatif). Appelée par la migration, puis
-     chaque jour par un job du worker (étape 08).
+     workers l'appellent en même temps (verrou consultatif). Appelée par la migration, au
+     démarrage du worker et chaque nuit (voir `docs/architecture/analytics.md`).
    - `expired_analytics_event_partitions(keep_months)` liste les partitions plus anciennes
      que `keep_months` mois (13 par défaut, 2 au minimum). Elle ne supprime rien : le job
      détache chaque partition avec `DETACH PARTITION ... CONCURRENTLY` (hors transaction,

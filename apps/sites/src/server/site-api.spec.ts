@@ -1,11 +1,12 @@
 import { siteFixture } from '../testing/site-fixture';
-import { lookupSite } from './site-api';
+import { lookupPreview, lookupSite } from './site-api';
 
 const env = {
   production: false,
   hosting: { name: 'h', address: 'a', phone: 'p' },
   internalApiUrl: 'http://api/api',
   internalApiToken: 'jeton',
+  trustProxyHops: 0,
 };
 
 function fetcher(response: Response | Error) {
@@ -44,6 +45,26 @@ describe('lookupSite', () => {
     // Host invalide ou démesuré : 404 sans appeler l'API.
     const fetch = fetcher(new Response('', { status: 200 }));
     expect(await lookupSite(`${'a'.repeat(300)}.fr`, env, fetch as never)).toEqual({
+      kind: 'unknown',
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('lookupPreview', () => {
+  const token = `${'a'.repeat(20)}.${'b'.repeat(43)}`;
+
+  it('demande le brouillon à l’API interne avec le jeton', async () => {
+    const site = { ...siteFixture(), preview: true };
+    const fetch = fetcher(new Response(JSON.stringify(site), { status: 200 }));
+    expect(await lookupPreview(token, env, fetch as never)).toEqual({ kind: 'found', site });
+    const [url] = fetch.mock.calls[0] as unknown as [string];
+    expect(url).toBe(`http://api/api/internal/sites/preview?token=${token}`);
+  });
+
+  it('n’appelle pas l’API pour un jeton mal formé', async () => {
+    const fetch = fetcher(new Response('', { status: 200 }));
+    expect(await lookupPreview('../by-host?host=x', env, fetch as never)).toEqual({
       kind: 'unknown',
     });
     expect(fetch).not.toHaveBeenCalled();

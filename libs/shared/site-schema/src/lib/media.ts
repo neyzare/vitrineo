@@ -1,4 +1,4 @@
-import type { SiteContent } from './site-content.schema';
+import { isMediaUrl, type Media, type SiteContent } from './site-content.schema';
 
 /**
  * Retire du contenu les images qui ne viennent pas du stockage de médias Vitrio : une image
@@ -33,16 +33,60 @@ export function withoutForeignMedia(
   };
 }
 
-/** Vrai pour une URL https sur l'hôte des médias (`S3_PUBLIC_URL`). Sans hôte configuré : aucune. */
-export function mediaHostMatcher(publicUrl: string | undefined): (url: string) => boolean {
-  if (!publicUrl) return () => false;
-  const host = new URL(publicUrl).hostname;
-  return (url) => {
-    try {
-      const parsed = new URL(url);
-      return parsed.protocol === 'https:' && parsed.hostname === host;
-    } catch {
-      return false;
+/** Toutes les images d'un contenu (héros, services, réalisations). */
+export function contentMedia(content: SiteContent): Media[] {
+  return content.sections.flatMap((section) => {
+    switch (section.type) {
+      case 'hero':
+        return section.image ? [section.image] : [];
+      case 'services':
+        return section.items.flatMap((item) => (item.image ? [item.image] : []));
+      case 'gallery':
+        return section.items.map((item) => item.image);
+      default:
+        return [];
     }
-  };
+  });
+}
+
+/**
+ * Dossier public des images d'un site dans le stockage (`<S3_PUBLIC_URL>/sites/<siteId>/`).
+ * Une image n'est acceptée dans le contenu d'un site que sous ce préfixe : un site ne peut
+ * pas afficher les photos d'un autre.
+ */
+export function siteMediaPrefix(publicUrl: string, siteId: string): string {
+  return `${publicUrl.replace(/\/+$/, '')}/sites/${siteId}/`;
+}
+
+/**
+ * Chemin sous le préfixe : segments de caractères sûrs, extension en fin de nom. Ni `.` en
+ * début de segment, ni `%`, ni `\`, ni requête : rien que le navigateur puisse réécrire vers
+ * un autre dossier (`%2e%2e/`, `..\`).
+ */
+const SAFE_MEDIA_PATH = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*(?:\.[A-Za-z0-9]+)*$/;
+
+/**
+ * Vrai pour une image du stockage de médias (`S3_PUBLIC_URL`, chemin compris), et du dossier
+ * du site quand `siteId` est donné. Sans stockage configuré : aucune.
+ */
+export function mediaHostMatcher(
+  publicUrl: string | undefined,
+  siteId?: string,
+): (url: string) => boolean {
+  if (!publicUrl) return () => false;
+  const prefix = siteId ? siteMediaPrefix(publicUrl, siteId) : `${publicUrl.replace(/\/+$/, '')}/`;
+  return (url) =>
+    isMediaUrl(url) &&
+    url.startsWith(prefix) &&
+    SAFE_MEDIA_PATH.test(url.slice(prefix.length)) &&
+    isCanonicalUrl(url);
+}
+
+/** Vrai quand le navigateur lirait l'URL telle quelle, sans la normaliser. */
+function isCanonicalUrl(url: string): boolean {
+  try {
+    return new URL(url).href === url;
+  } catch {
+    return false;
+  }
 }

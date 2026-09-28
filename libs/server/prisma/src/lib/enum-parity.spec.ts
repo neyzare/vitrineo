@@ -11,6 +11,7 @@ const PAIRS: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['SiteStyle', prisma.SiteStyle, shared.SITE_STYLES],
     ['SiteMemberRole', prisma.SiteMemberRole, shared.SITE_MEMBER_ROLES],
     ['SiteContentStatus', prisma.SiteContentStatus, shared.SITE_CONTENT_STATUSES],
+    ['MediaStatus', prisma.MediaStatus, shared.MEDIA_STATUSES],
     ['DomainType', prisma.DomainType, shared.DOMAIN_TYPES],
     ['DomainStatus', prisma.DomainStatus, shared.DOMAIN_STATUSES],
     ['LeadStatus', prisma.LeadStatus, shared.LEAD_STATUSES],

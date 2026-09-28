@@ -12,14 +12,35 @@ export const SITE_CONTENT_VERSION = 1;
 const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
-/** Image hébergée (S3 ou CDN), en https uniquement ; dimensions pour réserver la place. */
-export const mediaSchema = z.object({
+/**
+ * Hôte local de développement (`localhost`, `*.localhost`) : toujours résolu vers la machine
+ * elle-même, jamais servi en production. Seul hôte où une image peut être en http (stockage
+ * S3 local, sans certificat).
+ */
+export function isLocalHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname.endsWith('.localhost');
+}
+
+/** URL d'image acceptable : https, ou http sur un hôte local ; sans paramètre ni fragment. */
+export function isMediaUrl(value: string): boolean {
   // Sans paramètre ni fragment : une URL d'image ne doit porter aucun identifiant de suivi.
-  // Le domaine autorisé (stockage des médias Vitrio) est vérifié par l'API au rendu.
-  url: z
-    .url({ protocol: /^https$/, hostname: z.regexes.domain })
-    .max(500)
-    .refine((url) => !/[?#]/.test(url), 'URL d’image sans paramètre ni fragment.'),
+  if (/[?#]/.test(value)) return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.username || url.password) return false;
+  if (url.protocol === 'https:') return z.regexes.domain.test(url.hostname);
+  return url.protocol === 'http:' && isLocalHostname(url.hostname);
+}
+
+/** Image hébergée (stockage de médias Vitrio) ; dimensions pour réserver la place. */
+export const mediaSchema = z.object({
+  // Le préfixe autorisé (stockage des médias Vitrio, dossier du site) est vérifié par l'API à
+  // l'enregistrement et au rendu.
+  url: z.string().max(500).refine(isMediaUrl, 'URL d’image en https, sans paramètre ni fragment.'),
   /** Texte alternatif ; vide pour une image décorative. */
   alt: z.string().trim().max(160),
   width: z.number().int().min(1).max(8000),

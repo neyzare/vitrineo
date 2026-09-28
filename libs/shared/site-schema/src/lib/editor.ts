@@ -1,0 +1,132 @@
+import { z } from 'zod';
+import { type SectionType, type SiteContent, siteContentSchema } from './site-content.schema';
+
+/**
+ * Règles de l'éditeur « Mon site », partagées par le dashboard (affichage) et l'API
+ * (enregistrement, publication).
+ */
+
+/** Libellé d'une section dans l'éditeur (maquette AppMonSite). */
+export const SECTION_LABELS: Readonly<Record<SectionType, string>> = {
+  hero: 'En-tête et bouton d’appel',
+  services: 'Nos services',
+  emergency: 'Urgences 7j/7',
+  gallery: 'Réalisations',
+  reviews: 'Avis Google',
+  area: 'Zone d’intervention',
+  contact: 'Contact et devis',
+  legal: 'Mentions légales et RGPD',
+};
+
+/** Champs de `business` annoncés à part ; les autres forment les « Coordonnées ». */
+const IDENTITY_FIELDS: readonly string[] = ['name', 'phone', 'hours', 'hoursNote'];
+
+/** État éditable d'un site : contenu et apparence, versionnés ensemble. */
+export interface SiteDraft {
+  content: SiteContent;
+  primaryColor: string;
+  style: string;
+}
+
+/**
+ * Modifications du brouillon par rapport à la version en ligne, en libellés lisibles
+ * (« Nos services », « Couleur principale »), dans l'ordre de l'éditeur. Tout est une
+ * modification quand rien n'est encore en ligne.
+ */
+export function draftChanges(published: SiteDraft | null, draft: SiteDraft): string[] {
+  if (!published) return ['Première publication'];
+  const before = published.content;
+  const after = draft.content;
+  const changes: string[] = [];
+
+  const order = (content: SiteContent) => content.sections.map((section) => section.id);
+  if (!deepEqual(order(before), order(after))) changes.push('Ordre des sections');
+  for (const section of after.sections) {
+    const previous = before.sections.find((candidate) => candidate.id === section.id);
+    if (!deepEqual(previous, section)) changes.push(SECTION_LABELS[section.type]);
+  }
+  for (const section of before.sections) {
+    if (!after.sections.some((candidate) => candidate.id === section.id)) {
+      changes.push(`${SECTION_LABELS[section.type]} (retirée)`);
+    }
+  }
+
+  const business = (content: SiteContent) => content.business;
+  if (business(before).name !== business(after).name) changes.push('Nom affiché');
+  if (business(before).phone !== business(after).phone) changes.push('Téléphone');
+  if (
+    !deepEqual(business(before).hours, business(after).hours) ||
+    business(before).hoursNote !== business(after).hoursNote
+  ) {
+    changes.push('Horaires');
+  }
+  const coordinates = (content: SiteContent) =>
+    Object.fromEntries(
+      Object.entries(business(content)).filter(([key]) => !IDENTITY_FIELDS.includes(key)),
+    );
+  if (!deepEqual(coordinates(before), coordinates(after))) changes.push('Coordonnées');
+  if (!deepEqual(before.seo, after.seo)) changes.push('Référencement');
+  if (published.primaryColor.toLowerCase() !== draft.primaryColor.toLowerCase()) {
+    changes.push('Couleur principale');
+  }
+  if (published.style !== draft.style) changes.push('Modèle');
+  return changes;
+}
+
+/**
+ * Erreurs de validation d'un contenu, par chemin de champ (`sections.1.items.0.title`), avec
+ * le premier message de chaque champ. Vide quand le contenu est valide.
+ */
+export function contentIssues(data: unknown): Record<string, string> {
+  const result = siteContentSchema.safeParse(data);
+  if (result.success) return {};
+  const issues: Record<string, string> = {};
+  for (const issue of result.error.issues) {
+    const path = issue.path.map(String).join('.');
+    issues[path] ??= issueMessage(issue);
+  }
+  return issues;
+}
+
+/** Messages en français pour les règles génériques (longueur, champ vide). */
+function issueMessage(issue: z.core.$ZodIssue): string {
+  if (issue.code === 'too_small' && issue.origin === 'string') {
+    return 'Ce champ est obligatoire.';
+  }
+  if (issue.code === 'too_big' && issue.origin === 'string') {
+    return `${String(issue.maximum)} caractères au maximum.`;
+  }
+  if (issue.code === 'too_small' && issue.origin === 'array') {
+    return `${String(issue.minimum)} élément(s) au minimum.`;
+  }
+  if (issue.code === 'too_big' && issue.origin === 'array') {
+    return `${String(issue.maximum)} éléments au maximum.`;
+  }
+  if (issue.code === 'invalid_format' && issue.format === 'email') {
+    return 'Adresse e-mail invalide.';
+  }
+  return issue.message;
+}
+
+/** Égalité profonde de valeurs JSON, indépendante de l'ordre des clés (jsonb le change). */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
+    return false;
+  }
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((value, index) => deepEqual(value, b[index]));
+  }
+  const left = definedEntries(a as Record<string, unknown>);
+  const right = definedEntries(b as Record<string, unknown>);
+  return (
+    left.length === right.length &&
+    left.every(([key, value]) => deepEqual(value, (b as Record<string, unknown>)[key]))
+  );
+}
+
+/** Une clé à `undefined` équivaut à une clé absente (JSON ne garde pas `undefined`). */
+function definedEntries(value: Record<string, unknown>): [string, unknown][] {
+  return Object.entries(value).filter(([, entry]) => entry !== undefined);
+}

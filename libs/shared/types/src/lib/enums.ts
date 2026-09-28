@@ -16,6 +16,9 @@ export type SiteMemberRole = (typeof SITE_MEMBER_ROLES)[number];
 export const SITE_CONTENT_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 export type SiteContentStatus = (typeof SITE_CONTENT_STATUSES)[number];
 
+export const MEDIA_STATUSES = ['UPLOADING', 'PROCESSING', 'READY', 'FAILED'] as const;
+export type MediaStatus = (typeof MEDIA_STATUSES)[number];
+
 export const DOMAIN_TYPES = ['SUBDOMAIN', 'CUSTOM'] as const;
 export type DomainType = (typeof DOMAIN_TYPES)[number];
 
@@ -70,6 +73,7 @@ export const ANALYTICS_EVENT_TYPES = [
   'CALL_CLICK',
   'EMAIL_CLICK',
   'FORM_SUBMIT',
+  'ENGAGEMENT',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 

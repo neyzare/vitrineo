@@ -1,16 +1,11 @@
-import {
-  isSameSiteRequest,
-  isSpamTrap,
-  submitLead,
-  toEventRequest,
-  toLeadRequest,
-} from './lead-form';
+import { isSameSiteRequest, isSpamTrap, submitLead, toLeadRequest } from './lead-form';
 
 const env = {
   production: false,
   hosting: { name: 'h', address: 'a', phone: 'p' },
   internalApiUrl: 'http://api/api',
   internalApiToken: 'jeton',
+  trustProxyHops: 0,
 };
 
 describe('toLeadRequest', () => {
@@ -93,23 +88,6 @@ describe('submitLead', () => {
       kind: 'rejected',
       status: 503,
     });
-  });
-});
-
-describe('toEventRequest', () => {
-  it('accepte un clic d’appel et refuse le reste', () => {
-    expect(toEventRequest({ type: 'CALL_CLICK', path: '/' }, 'a.fr', 'ip', 'UA')).toEqual({
-      host: 'a.fr',
-      clientIp: 'ip',
-      type: 'CALL_CLICK',
-      path: '/',
-      userAgent: 'UA',
-    });
-    expect(toEventRequest({ type: 'PAGE_VIEW', path: '/' }, 'a.fr', 'ip', undefined)).toBeNull();
-    expect(
-      toEventRequest({ type: 'CALL_CLICK', path: 'https://x' }, 'a.fr', 'ip', undefined),
-    ).toBeNull();
-    expect(toEventRequest('texte', 'a.fr', 'ip', undefined)).toBeNull();
   });
 });
 
