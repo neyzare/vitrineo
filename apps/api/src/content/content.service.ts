@@ -6,22 +6,11 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { parseSiteContent, SITE_CONTENT_VERSION, type SiteContent } from '@vitrio/site-schema';
 import {
-  contentIssues,
-  contentMedia,
-  mediaHostMatcher,
-  parseSiteContent,
-  SITE_CONTENT_VERSION,
-  type SiteContent,
-} from '@vitrio/site-schema';
-import {
-  AVAILABLE_SITE_STYLES,
-  contrastWithWhite,
   type EditorDraft,
   type EditorPublished,
-  HEX_COLOR,
   type PublishResponse,
   type SaveDraftResponse,
   SITE_EDITOR_ERRORS,
@@ -31,9 +20,10 @@ import {
   type SiteVersionsResponse,
 } from '@vitrio/shared-types';
 import { isUniqueViolation } from '../common/prisma-errors';
-import type { ApiEnv } from '../config/env';
-import { SiteCacheService } from '../site-cache/site-cache.service';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
+import { type DraftInput, lockSite, nextVersion, SitePublisher } from './site-publisher.service';
+
+export type { DraftInput } from './site-publisher.service';
 
 const VERSION_SELECT = {
   id: true,
@@ -43,19 +33,13 @@ const VERSION_SELECT = {
   data: true,
   primaryColor: true,
   style: true,
+  font: true,
   revision: true,
   publishedAt: true,
   updatedAt: true,
 } satisfies Prisma.SiteContentSelect;
 
 type VersionRow = Prisma.SiteContentGetPayload<{ select: typeof VERSION_SELECT }>;
-
-/** Contenu et apparence soumis par l'éditeur, avant validation. */
-export interface DraftInput {
-  content: unknown;
-  primaryColor: string;
-  style: SiteStyle;
-}
 
 /**
  * Éditeur « Mon site » : brouillon unique par site (enregistré automatiquement, verrou
@@ -66,21 +50,17 @@ export interface DraftInput {
  * - au plus un brouillon par site (index unique partiel en base) ;
  * - un brouillon est toujours valide (`siteContentSchema`, images du dossier du site) : il
  *   est donc toujours affichable dans l'aperçu, et publiable ;
- * - la version en ligne est la seule au statut PUBLISHED, désignée par `Site.publishedContentId` ;
- * - après chaque publication, le cache du site est invalidé (Redis, puis CDN par le worker).
+ * - mise en ligne par `SitePublisher` (règles partagées avec l'onboarding).
+ * La typographie n'est pas encore modifiable ici : le brouillon garde celle en ligne.
  */
 @Injectable()
 export class ContentService {
   private readonly logger = new Logger(ContentService.name);
-  private readonly mediaPublicUrl: string | undefined;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly cache: SiteCacheService,
-    config: ConfigService<ApiEnv, true>,
-  ) {
-    this.mediaPublicUrl = config.get('S3_PUBLIC_URL', { infer: true });
-  }
+    private readonly publisher: SitePublisher,
+  ) {}
 
   async editor(siteId: string, uploadsEnabled: boolean): Promise<SiteEditorResponse<SiteContent>> {
     const [site, draftRow] = await Promise.all([
@@ -140,7 +120,7 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    const content = this.validate(siteId, input);
+    const content = this.publisher.validate(siteId, input);
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -172,8 +152,12 @@ export class ContentService {
         // Même verrou que la publication et la restauration : numéro de version unique.
         await lockSite(tx, siteId);
         const version = await nextVersion(tx, siteId);
+        const { font } = await tx.site.findUniqueOrThrow({
+          where: { id: siteId },
+          select: { font: true },
+        });
         return tx.siteContent.create({
-          data: { ...data, siteId, version, status: 'DRAFT', revision: 1 },
+          data: { ...data, font, siteId, version, status: 'DRAFT', revision: 1 },
           select: { revision: true, updatedAt: true },
         });
       });
@@ -201,7 +185,7 @@ export class ContentService {
       }
       if (draft.revision !== revision) throw staleDraft();
       // Validé à l'enregistrement, et de nouveau ici : le format ou les règles ont pu changer.
-      const content = this.validate(siteId, {
+      const content = this.publisher.validate(siteId, {
         content: draft.data,
         primaryColor: draft.primaryColor,
         style: draft.style,
@@ -214,10 +198,10 @@ export class ContentService {
         data: { status: 'PUBLISHED', publishedAt, data: content as Prisma.InputJsonValue },
       });
       if (count !== 1) throw staleDraft();
-      await this.putOnline(tx, siteId, draft.id, content, draft, publishedAt);
+      await this.publisher.putOnline(tx, siteId, draft.id, content, draft, publishedAt);
       return { version: draft.version, publishedAt: publishedAt.toISOString() };
     });
-    await this.invalidateCache(siteId);
+    await this.publisher.invalidateCache(siteId);
     return published;
   }
 
@@ -256,112 +240,17 @@ export class ContentService {
       if (source.status === 'PUBLISHED') {
         throw new BadRequestException('Cette version est déjà en ligne.');
       }
-      const content = this.validate(siteId, {
+      const content = this.publisher.validate(siteId, {
         content: source.data,
         primaryColor: source.primaryColor,
         style: source.style,
       });
       await tx.siteContent.deleteMany({ where: { siteId, status: 'DRAFT' } });
-      const publishedAt = new Date();
-      const copy = await tx.siteContent.create({
-        data: {
-          siteId,
-          version: await nextVersion(tx, siteId),
-          status: 'PUBLISHED',
-          schemaVersion: SITE_CONTENT_VERSION,
-          data: content as Prisma.InputJsonValue,
-          primaryColor: source.primaryColor,
-          style: source.style,
-          restoredFromVersion: source.version,
-          publishedAt,
-        },
-        select: { id: true, version: true },
-      });
-      await this.putOnline(tx, siteId, copy.id, content, source, publishedAt);
-      return { version: copy.version, publishedAt: publishedAt.toISOString() };
+      const copy = await this.publisher.publishNew(tx, siteId, content, source, source.version);
+      return { version: copy.version, publishedAt: copy.publishedAt.toISOString() };
     });
-    await this.invalidateCache(siteId);
+    await this.publisher.invalidateCache(siteId);
     return published;
-  }
-
-  /**
-   * Invalidation après commit : la version est déjà en ligne, une erreur ici ne doit pas faire
-   * croire à un échec. L'outbox (`Site.cachePurgePendingSince`) rattrape la purge.
-   */
-  private async invalidateCache(siteId: string): Promise<void> {
-    try {
-      await this.cache.invalidate(siteId);
-    } catch (error) {
-      this.logger.error(`Invalidation du cache du site ${siteId} impossible : ${String(error)}`);
-    }
-  }
-
-  /**
-   * Met une version en ligne (transaction en cours) : archive l'ancienne, recopie l'apparence
-   * et le nom sur le site, note la purge du cache à faire (outbox), élague l'historique.
-   */
-  private async putOnline(
-    tx: Prisma.TransactionClient,
-    siteId: string,
-    contentId: string,
-    content: SiteContent,
-    look: { primaryColor: string; style: SiteStyle },
-    publishedAt: Date,
-  ): Promise<void> {
-    await tx.siteContent.updateMany({
-      where: { siteId, status: 'PUBLISHED', id: { not: contentId } },
-      data: { status: 'ARCHIVED' },
-    });
-    await tx.site.update({
-      where: { id: siteId },
-      data: {
-        publishedContentId: contentId,
-        name: content.business.name,
-        primaryColor: look.primaryColor,
-        style: look.style,
-        cachePurgePendingSince: publishedAt,
-      },
-    });
-    const old = await tx.siteContent.findMany({
-      where: { siteId, status: 'ARCHIVED' },
-      orderBy: { version: 'desc' },
-      skip: SITE_VERSIONS_KEPT - 1,
-      select: { id: true },
-    });
-    if (old.length) {
-      await tx.siteContent.deleteMany({
-        where: { siteId, id: { in: old.map((row) => row.id) } },
-      });
-    }
-  }
-
-  /**
-   * Contenu validé par `siteContentSchema` (valeurs normalisées), images du dossier du site
-   * uniquement, apparence utilisable. 400 avec les erreurs par champ sinon.
-   */
-  private validate(siteId: string, input: DraftInput): SiteContent {
-    const parsed = parseSiteContent(input.content, SITE_CONTENT_VERSION);
-    if (!parsed.success) {
-      throw new BadRequestException({
-        message: 'Le contenu contient des erreurs. Corrigez les champs signalés.',
-        issues: contentIssues(input.content),
-      });
-    }
-    const allowed = mediaHostMatcher(this.mediaPublicUrl, siteId);
-    if (contentMedia(parsed.data).some((media) => !allowed(media.url))) {
-      throw new BadRequestException(
-        'Une photo ne vient pas de votre espace : envoyez-la de nouveau.',
-      );
-    }
-    if (!HEX_COLOR.test(input.primaryColor) || contrastWithWhite(input.primaryColor) < 4.5) {
-      throw new BadRequestException(
-        'Couleur trop claire : le texte blanc ne serait pas lisible dessus.',
-      );
-    }
-    if (!AVAILABLE_SITE_STYLES.includes(input.style)) {
-      throw new BadRequestException('Ce modèle n’est pas encore disponible.');
-    }
-    return parsed.data;
   }
 
   private toState(row: VersionRow): {
@@ -391,15 +280,4 @@ function staleDraft(): ConflictException {
     message: 'Votre site a été modifié dans un autre onglet. Rechargez la page pour continuer.',
     code: SITE_EDITOR_ERRORS.staleDraft,
   });
-}
-
-/** Numéro de la prochaine version du site (unique par site : une course donne P2002). */
-async function nextVersion(tx: Prisma.TransactionClient, siteId: string): Promise<number> {
-  const { _max } = await tx.siteContent.aggregate({ where: { siteId }, _max: { version: true } });
-  return (_max.version ?? 0) + 1;
-}
-
-/** Une publication à la fois par site : verrou sur la ligne du site jusqu'à la fin de la transaction. */
-async function lockSite(tx: Prisma.TransactionClient, siteId: string): Promise<void> {
-  await tx.$queryRaw(Prisma.sql`SELECT 1 FROM "Site" WHERE "id" = ${siteId}::uuid FOR UPDATE`);
 }

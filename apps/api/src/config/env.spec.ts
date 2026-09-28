@@ -51,6 +51,7 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: token,
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
@@ -70,6 +71,7 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       TURNSTILE_SECRET_KEY: 'secret',
@@ -82,5 +84,47 @@ describe('validateApiEnv', () => {
         SITES_PREVIEW_URL: 'http://apercu.vitrio.fr',
       }),
     ).toThrow(/SITES_PREVIEW_URL doit être en https/);
+  });
+
+  it('ne met un site en ligne sans paiement qu’hors production, sauf choix explicite', () => {
+    expect(validateApiEnv(validEnv).ONBOARDING_FREE_LAUNCH).toBe(true);
+    expect(
+      validateApiEnv({ ...validEnv, ONBOARDING_FREE_LAUNCH: 'false' }).ONBOARDING_FREE_LAUNCH,
+    ).toBe(false);
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      SITES_BASE_DOMAIN: 'vitrio.fr',
+      INTERNAL_API_TOKEN: 'x'.repeat(32),
+      IP_HASH_SECRET: 'y'.repeat(32),
+      PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
+      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      TURNSTILE_SECRET_KEY: 'secret',
+    };
+    expect(validateApiEnv(production).ONBOARDING_FREE_LAUNCH).toBe(false);
+  });
+
+  it('exige le domaine des sous-domaines en production', () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      INTERNAL_API_TOKEN: 'x'.repeat(32),
+      IP_HASH_SECRET: 'y'.repeat(32),
+      PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
+      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      TURNSTILE_SECRET_KEY: 'secret',
+    };
+    expect(() => validateApiEnv(production)).toThrow(/SITES_BASE_DOMAIN est obligatoire/);
+    expect(
+      validateApiEnv({ ...production, SITES_BASE_DOMAIN: 'vitrio.fr' }).SITES_BASE_DOMAIN,
+    ).toBe('vitrio.fr');
+  });
+
+  it('accepte un annuaire SIRET désactivé (saisie manuelle)', () => {
+    expect(validateApiEnv(validEnv).SIRET_LOOKUP_URL).toBe(
+      'https://recherche-entreprises.api.gouv.fr',
+    );
+    expect(validateApiEnv({ ...validEnv, SIRET_LOOKUP_URL: '' }).SIRET_LOOKUP_URL).toBe('');
+    expect(() => validateApiEnv({ ...validEnv, SIRET_LOOKUP_URL: 'pas une url' })).toThrow();
   });
 });

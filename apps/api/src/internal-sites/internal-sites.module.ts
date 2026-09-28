@@ -28,5 +28,6 @@ import { TurnstileService } from './turnstile.service';
     SiteRateLimiter,
     TurnstileService,
   ],
+  exports: [InternalSitesService],
 })
 export class InternalSitesModule {}

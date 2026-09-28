@@ -13,4 +13,8 @@ export const E2E_ENV = {
   GOOGLE_OAUTH_CLIENT_ID: '',
   GOOGLE_OAUTH_CLIENT_SECRET: '',
   GOOGLE_AUTH_REDIRECT_URI: '',
+  // Jamais d'appel à l'annuaire public des entreprises pendant les tests.
+  SIRET_LOOKUP_URL: '',
+  SITES_BASE_DOMAIN: 'localhost',
+  ONBOARDING_FREE_LAUNCH: 'true',
 } as const;
