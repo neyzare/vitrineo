@@ -886,6 +886,8 @@ async function main(): Promise<void> {
             status: 'PUBLISHED',
             schemaVersion: SITE_CONTENT_VERSION,
             data: content,
+            primaryColor: site.primaryColor,
+            style: site.style,
             publishedAt: at('2026-09-22T09:00:00'),
           },
         });
@@ -896,6 +898,8 @@ async function main(): Promise<void> {
             status: 'DRAFT',
             schemaVersion: SITE_CONTENT_VERSION,
             data: content,
+            primaryColor: site.primaryColor,
+            style: site.style,
           },
         });
         await tx.site.update({ where: { id: siteId }, data: { publishedContentId: published.id } });

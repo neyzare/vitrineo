@@ -73,6 +73,10 @@ export interface SiteContentVersion<TData = unknown> {
   status: SiteContentStatus;
   schemaVersion: number;
   data: TData;
+  primaryColor: string;
+  style: SiteStyle;
+  revision: number;
+  restoredFromVersion: number | null;
   publishedAt: IsoDateTime | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;

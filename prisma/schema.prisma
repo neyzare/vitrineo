@@ -98,23 +98,27 @@ enum SiteStyle {
 }
 
 model Site {
-  id                  String     @id @default(uuid(7)) @db.Uuid
-  name                String
+  id                     String     @id @default(uuid(7)) @db.Uuid
+  name                   String
   /// Sous-domaine Vitrio (`<slug>.vitrio.fr`), unique.
-  slug                String     @unique
+  slug                   String     @unique
   /// Métier choisi à l'onboarding (clé d'un template de `libs/shared/site-schema`).
-  trade               String
-  style               SiteStyle  @default(MODERN)
-  primaryColor        String     @default("#0e7c66")
-  status              SiteStatus @default(ONBOARDING)
+  trade                  String
+  style                  SiteStyle  @default(MODERN)
+  primaryColor           String     @default("#0e7c66")
+  status                 SiteStatus @default(ONBOARDING)
   /// Durée de conservation des prospects (RGPD), en mois.
-  leadRetentionMonths Int        @default(36)
+  leadRetentionMonths    Int        @default(36)
   /// Dernière étape d'onboarding atteinte (1 à 5), pour reprendre là où l'on s'était arrêté.
-  onboardingStep      Int        @default(1)
+  onboardingStep         Int        @default(1)
   /// Version actuellement en ligne. Le rendu public ne lit que celle-ci.
-  publishedContentId  String?    @unique @db.Uuid
-  createdAt           DateTime   @default(now())
-  updatedAt           DateTime   @updatedAt
+  publishedContentId     String?    @unique @db.Uuid
+  /// Purge du cache demandée (publication) et pas encore confirmée par le worker : file
+  /// persistante (outbox). Posée dans la transaction de publication, effacée après la purge,
+  /// reprise par le worker si le job s'est perdu (Redis indisponible au moment de publier).
+  cachePurgePendingSince DateTime?
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
 
   /// La version en ligne appartient forcément à ce site : garanti par le trigger
   /// "Site_publishedContent_same_site" (migration SQL). Une clé composite obligerait à
@@ -128,12 +132,16 @@ model Site {
   analyticsEvents      AnalyticsEvent[]
   dailyStats           DailyStat[]
   searchQueryStats     SearchQueryStat[]
+  media                Media[]
   subscription         Subscription?
   invoices             Invoice[]
   advices              Advice[]
   monthlyReports       MonthlyReport[]
   notificationSettings NotificationSettings?
   integrations         Integration[]
+
+  /// Reprise des purges de cache perdues (balayage du worker).
+  @@index([cachePurgePendingSince])
 }
 
 enum SiteMemberRole {
@@ -160,21 +168,31 @@ enum SiteContentStatus {
   ARCHIVED
 }
 
-/// Contenu d'un site (JSON validé par `siteContentSchema`), versionné.
-/// Au plus un brouillon par site (garanti par le service d'édition) ; la version
-/// en ligne est désignée par `Site.publishedContentId`.
+/// Contenu d'un site (JSON validé par `siteContentSchema`), versionné, avec l'apparence
+/// (couleur, modèle) : restaurer une version restaure aussi son apparence.
+/// Au plus un brouillon par site (index unique partiel "SiteContent_one_draft_per_site",
+/// migration SQL) ; la version en ligne est désignée par `Site.publishedContentId`.
 model SiteContent {
-  id            String            @id @default(uuid(7)) @db.Uuid
-  siteId        String            @db.Uuid
+  id                  String            @id @default(uuid(7)) @db.Uuid
+  siteId              String            @db.Uuid
   /// Numéro croissant par site.
-  version       Int
-  status        SiteContentStatus @default(DRAFT)
+  version             Int
+  status              SiteContentStatus @default(DRAFT)
   /// Version du format JSON (`SITE_CONTENT_VERSION`), pour les migrations de contenu.
-  schemaVersion Int
-  data          Json
-  publishedAt   DateTime?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  schemaVersion       Int
+  data                Json
+  /// Couleur principale (`#RRGGBB`), copiée dans `Site.primaryColor` à la publication.
+  primaryColor        String
+  /// Modèle, copié dans `Site.style` à la publication.
+  style               SiteStyle
+  /// Compteur d'enregistrements du brouillon : verrou optimiste de l'enregistrement
+  /// automatique (deux onglets ouverts ne s'écrasent pas en silence).
+  revision            Int               @default(1)
+  /// Version dont celle-ci est une restauration (historique).
+  restoredFromVersion Int?
+  publishedAt         DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   site          Site  @relation("SiteContents", fields: [siteId], references: [id], onDelete: Cascade)
   publishedSite Site? @relation("PublishedContent")
@@ -221,6 +239,40 @@ model Domain {
   @@unique([id, siteId])
   @@index([siteId])
   @@index([status, expiresAt])
+}
+
+enum MediaStatus {
+  /// URL d'envoi remise au navigateur, fichier pas encore confirmé.
+  UPLOADING
+  /// Fichier reçu, redimensionnement en cours (worker).
+  PROCESSING
+  READY
+  FAILED
+}
+
+/// Photo d'un site. Le navigateur envoie l'original directement au stockage S3 (POST
+/// présigné, sous `uploads/<siteId>/`, privé et expiré au bout d'un jour) ; le worker le
+/// redimensionne, retire ses métadonnées (EXIF, position GPS) et publie l'image sous
+/// `sites/<siteId>/` (lecture publique).
+model Media {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  siteId      String      @db.Uuid
+  status      MediaStatus @default(UPLOADING)
+  contentType String
+  /// Taille annoncée de l'original (octets), imposée par la politique d'envoi.
+  size        Int
+  /// URL publique de l'image traitée (READY).
+  url         String?
+  width       Int?
+  height      Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([id, siteId])
+  /// Limite d'envois par site et par heure.
+  @@index([siteId, createdAt])
 }
 
 // ---------------------------------------------------------------------------

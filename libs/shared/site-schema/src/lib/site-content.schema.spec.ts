@@ -36,9 +36,12 @@ describe('siteContentSchema', () => {
     expect(result.data?.business.legal.siret).toBe('12345678900012');
   });
 
-  it('refuse une image qui n’est pas en https', () => {
+  it('refuse une image qui n’est pas en https (hors stockage local)', () => {
     for (const url of [
       'http://cdn.example.com/a.jpg',
+      'http://localhost.example.com/a.jpg',
+      'https://cdn.example.com/a.jpg?utm_source=x',
+      'https://user:pass@cdn.example.com/a.jpg',
       'javascript:alert(1)',
       'data:image/png;base64,AA',
     ]) {
@@ -49,6 +52,20 @@ describe('siteContentSchema', () => {
       } as never;
       expect(siteContentSchema.safeParse(data).success).toBe(false);
     }
+  });
+
+  it('accepte une image du stockage local de développement', () => {
+    const data = content();
+    data.sections[0] = {
+      ...data.sections[0],
+      image: {
+        url: 'http://localhost:9000/vitrio-media/sites/a/1.webp',
+        alt: '',
+        width: 10,
+        height: 10,
+      },
+    } as never;
+    expect(siteContentSchema.safeParse(data).success).toBe(true);
   });
 
   it('exige les mentions légales et une seule section par type', () => {

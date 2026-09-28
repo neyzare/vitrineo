@@ -9,6 +9,7 @@ export const QUEUES = {
   sites: 'sites',
   analytics: 'analytics',
   googleSync: 'google-sync',
+  media: 'media',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -66,6 +67,11 @@ export type NotificationJob = PasswordResetJob | LeadReceivedJob;
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
   purgeCache: 'purge-cache',
+  /**
+   * Chaque minute : reprend les purges demandées mais jamais confirmées
+   * (`Site.cachePurgePendingSince`), par exemple quand Redis était indisponible à la publication.
+   */
+  sweepPurges: 'sweep-purges',
 } as const;
 
 /**
@@ -77,6 +83,9 @@ export const SITE_JOBS = {
 export interface PurgeSiteCacheJob {
   siteId: string;
 }
+
+/** Purges en attente depuis plus longtemps que ce délai : reprises par le balayage. */
+export const PURGE_SWEEP_GRACE_MS = 30_000;
 
 /**
  * Regroupe les purges rapprochées d'un même site (plusieurs enregistrements en quelques
@@ -147,6 +156,21 @@ export const ANALYTICS_KEYS = {
   /** Au-delà, les nouveaux événements sont ignorés (worker arrêté) plutôt que saturer Redis. */
   maxBacklog: 1_000_000,
 } as const;
+
+/** Jobs de la file `media`. */
+export const MEDIA_JOBS = {
+  /** Redimensionne une photo envoyée, retire ses métadonnées et la publie. */
+  process: 'process-image',
+} as const;
+
+/** Le worker relit la photo en base (par `mediaId` ET `siteId`) : rien d'autre n'est transmis. */
+export interface ProcessMediaJob {
+  siteId: string;
+  mediaId: string;
+}
+
+/** Une photo n'est traitée qu'une fois, même si le navigateur confirme l'envoi deux fois. */
+export const mediaJobId = (mediaId: string) => `media-${mediaId}`;
 
 /** Jobs de la file `google-sync`. */
 export const GOOGLE_SYNC_JOBS = {

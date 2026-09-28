@@ -8,4 +8,5 @@ export * from './lib/leads';
 export * from './lib/models';
 export * from './lib/paris-time';
 export * from './lib/plans';
+export * from './lib/site-editor';
 export * from './lib/site-rendering';

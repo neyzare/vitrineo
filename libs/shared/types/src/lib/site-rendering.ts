@@ -80,4 +80,20 @@ export interface SiteRenderResponse<TContent = unknown> {
   /** Conservation des demandes reçues (politique de confidentialité), en mois. */
   retentionMonths: number;
   content: TContent;
+  /** Aperçu du brouillon (éditeur) : jamais indexé, ni formulaire ni statistiques. */
+  preview?: boolean;
 }
+
+/**
+ * Aperçu du brouillon dans l'éditeur : `<SITES_PREVIEW_URL>/apercu/<jeton>/`, servi par
+ * apps/sites sur un hôte dédié (jamais sur le domaine d'un client), sans cache. Le jeton,
+ * signé et de courte durée, désigne le site ; il est vérifié par l'API interne
+ * (`GET /api/internal/sites/preview?token=`).
+ */
+export const PREVIEW_PATH_PREFIX = '/apercu/';
+
+/** Forme d'un jeton d'aperçu (`<données>.<signature>`, base64url). */
+export const PREVIEW_TOKEN_PATTERN = /^[A-Za-z0-9_-]{10,200}\.[A-Za-z0-9_-]{43}$/;
+
+/** Durée de validité d'un lien d'aperçu. */
+export const PREVIEW_TOKEN_TTL_SECONDS = 30 * 60;
