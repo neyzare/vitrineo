@@ -6,12 +6,17 @@ import { SITE } from '../core/site';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
-/** Gabarit commun aux pages d'un site : couleur principale, en-tête, contenu, pied de page. */
+/** Gabarit commun aux pages d'un site : couleur, typographie, en-tête, contenu, pied de page. */
 @Component({
   selector: 'vs-site-shell',
   imports: [RouterOutlet, SiteHeader, SiteFooter],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh flex-col', '[style.--site-primary]': 'color' },
+  host: {
+    class: 'flex min-h-dvh flex-col',
+    '[style.--site-primary]': 'color',
+    // Typographie choisie (styles.css) : seules les polices utilisées sont téléchargées.
+    '[attr.data-font]': 'font',
+  },
   template: `
     <a
       href="#contenu"
@@ -29,6 +34,7 @@ export class SiteShell {
   private readonly site = inject(SITE);
   /** Couleur sous le texte blanc : validée et assez contrastée, sinon celle par défaut. */
   protected readonly color = siteColor(this.site.primaryColor);
+  protected readonly font = this.site.font ?? 'MODERN';
 
   constructor() {
     inject(Seo).addStructuredData();
