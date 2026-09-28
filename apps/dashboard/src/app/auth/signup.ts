@@ -123,7 +123,7 @@ export class Signup {
     this.error.set(null);
     try {
       await this.store.signup(this.form.getRawValue());
-      await this.router.navigateByUrl('/');
+      await this.router.navigateByUrl('/inscription/metier');
     } catch (error) {
       this.error.set(apiErrorMessage(error, 'Création du compte impossible. Réessayez.'));
     } finally {

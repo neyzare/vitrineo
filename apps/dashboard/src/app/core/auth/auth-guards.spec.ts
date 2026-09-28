@@ -10,7 +10,7 @@ import {
 import { authGuard, guestGuard, hasSiteGuard } from './auth-guards';
 import { AuthStore } from './auth-store';
 
-function setup(authenticated: boolean, siteCount = 1) {
+function setup(authenticated: boolean, siteCount = 1, onboarding = false) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -19,6 +19,7 @@ function setup(authenticated: boolean, siteCount = 1) {
         useValue: {
           ensureLoaded: vi.fn().mockResolvedValue(authenticated),
           sites: signal(Array.from({ length: siteCount }, (_, i) => ({ id: `s${i}` }))),
+          onboardingSite: signal(onboarding ? { id: 'nouveau', status: 'ONBOARDING' } : null),
         },
       },
     ],
@@ -54,8 +55,13 @@ describe('guards d’authentification', () => {
     expect(serialize(connected.router, await connected.run(guestGuard))).toBe('/');
   });
 
-  it('hasSiteGuard envoie un compte sans site vers la page de bienvenue', () => {
+  it('hasSiteGuard envoie un compte sans site vers la création de son site', () => {
     const { router, run } = setup(true, 0);
-    expect(serialize(router, run(hasSiteGuard))).toBe('/bienvenue');
+    expect(serialize(router, run(hasSiteGuard))).toBe('/inscription/metier');
+  });
+
+  it('hasSiteGuard fait reprendre une inscription commencée', () => {
+    const { router, run } = setup(true, 0, true);
+    expect(serialize(router, run(hasSiteGuard))).toBe('/inscription');
   });
 });

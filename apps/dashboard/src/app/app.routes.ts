@@ -1,6 +1,11 @@
 import { isDevMode } from '@angular/core';
 import { Route } from '@angular/router';
 import { authGuard, guestGuard, hasSiteGuard } from './core/auth/auth-guards';
+import {
+  launchedGuard,
+  onboardingStepGuard,
+  resumeOnboardingGuard,
+} from './onboarding/onboarding-guards';
 
 export const appRoutes: Route[] = [
   {
@@ -26,6 +31,62 @@ export const appRoutes: Route[] = [
     path: 'reinitialiser-mot-de-passe',
     title: 'Nouveau mot de passe - Vitrio',
     loadComponent: () => import('./auth/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    // Inscription en 6 étapes (maquettes Onb1 à Onb6), hors du cadre du tableau de bord.
+    path: 'inscription',
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'succes',
+        canActivate: [launchedGuard],
+        title: 'Votre site est en ligne - Vitrio',
+        loadComponent: () => import('./onboarding/success-page').then((m) => m.SuccessPage),
+      },
+      {
+        path: '',
+        loadComponent: () =>
+          import('./onboarding/onboarding-layout').then((m) => m.OnboardingLayout),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            canActivate: [resumeOnboardingGuard],
+            children: [],
+          },
+          {
+            path: 'metier',
+            canActivate: [onboardingStepGuard(1)],
+            title: 'Votre métier - Vitrio',
+            loadComponent: () => import('./onboarding/trade-step').then((m) => m.TradeStep),
+          },
+          {
+            path: 'activite',
+            canActivate: [onboardingStepGuard(2)],
+            title: 'Votre activité - Vitrio',
+            loadComponent: () => import('./onboarding/activity-step').then((m) => m.ActivityStep),
+          },
+          {
+            path: 'style',
+            canActivate: [onboardingStepGuard(3)],
+            title: 'Votre style - Vitrio',
+            loadComponent: () => import('./onboarding/style-step').then((m) => m.StyleStep),
+          },
+          {
+            path: 'domaine',
+            canActivate: [onboardingStepGuard(4)],
+            title: 'Votre adresse - Vitrio',
+            loadComponent: () => import('./onboarding/domain-step').then((m) => m.DomainStep),
+          },
+          {
+            path: 'formule',
+            canActivate: [onboardingStepGuard(5)],
+            title: 'Votre formule - Vitrio',
+            loadComponent: () => import('./onboarding/plan-step').then((m) => m.PlanStep),
+          },
+        ],
+      },
+    ],
   },
   {
     // Planche du design system : disponible en développement uniquement.
@@ -72,11 +133,8 @@ export const appRoutes: Route[] = [
         title: 'Mon site - Vitrio',
         loadComponent: () => import('./site-editor/site-editor').then((m) => m.SiteEditor),
       },
-      {
-        path: 'bienvenue',
-        title: 'Bienvenue - Vitrio',
-        loadComponent: () => import('./shell/no-site').then((m) => m.NoSite),
-      },
+      // Ancienne page d'attente (avant l'onboarding) : l'inscription la remplace.
+      { path: 'bienvenue', redirectTo: '/inscription' },
     ],
   },
   { path: '**', redirectTo: '' },
