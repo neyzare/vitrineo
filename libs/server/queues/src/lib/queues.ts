@@ -10,6 +10,7 @@ export const QUEUES = {
   analytics: 'analytics',
   googleSync: 'google-sync',
   media: 'media',
+  ai: 'ai',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -200,6 +201,38 @@ export function searchConsoleSyncOptions(
       id: `gsc-${siteId}-${initial ? 'initial' : day}`,
       ttl: initial ? 60_000 : 24 * 60 * 60_000,
     },
+  };
+}
+
+/** Jobs de la file `ai`. */
+export const AI_JOBS = {
+  /** Rédaction des textes d'un site à l'onboarding (`AiGeneration`). */
+  generateCopy: 'generate-copy',
+} as const;
+
+/**
+ * Le worker relit la génération et les réponses en base, appelle Claude, puis écrit la copie
+ * et le coût dans `AiGeneration`. L'API seule construit le contenu du site à partir d'elle.
+ */
+export interface GenerateCopyJob {
+  siteId: string;
+  generationId: string;
+}
+
+/**
+ * Chaque appel à Claude est payant : 2 tentatives de job au plus (panne réseau, surcharge de
+ * l'API), et jobId = génération (un rejeu de l'ajout n'appelle pas deux fois). Les nouvelles
+ * tentatives sur JSON invalide sont gérées dans le job, pas par BullMQ.
+ */
+export function generateCopyOptions(generationId: string): {
+  jobId: string;
+  attempts: number;
+  backoff: { type: 'exponential'; delay: number };
+} {
+  return {
+    jobId: `ai-copy-${generationId}`,
+    attempts: 2,
+    backoff: { type: 'exponential', delay: 10_000 },
   };
 }
 

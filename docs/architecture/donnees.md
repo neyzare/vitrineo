@@ -43,11 +43,12 @@ restent identiques à ceux du schéma (`libs/server/prisma/src/lib/enum-parity.s
 
 | Table         | Rôle                                                                                                                                                                                                    |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Site`        | Le tenant : nom, sous-domaine (`slug`), métier, style, statut, durée de conservation des prospects, étape d'onboarding. `publishedContentId` désigne la version en ligne (clé composite : forcément une version de ce site). |
+| `Site`        | Le tenant : nom, sous-domaine (`slug`), métier, style, typographie, statut, durée de conservation des prospects, étape d'onboarding et réponses de l'inscription (`onboarding`, JSON validé par Zod). `publishedContentId` désigne la version en ligne (clé composite : forcément une version de ce site). Voir `onboarding.md`. |
 | `SiteMember`  | Qui a accès à quel site, et avec quel rôle (`OWNER`, `EDITOR`). C'est la table que lira le `SiteAccessGuard`.                                                                                          |
-| `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`) et apparence (couleur, modèle), versionnés : `version` croissante par site, statut brouillon / publié / archivé, `revision` (verrou optimiste du brouillon), `schemaVersion` pour migrer le format. Un seul brouillon par site (index unique partiel). Voir `editeur.md`. |
+| `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`) et apparence (couleur, modèle, typographie), versionnés : `version` croissante par site, statut brouillon / publié / archivé, `revision` (verrou optimiste du brouillon), `schemaVersion` pour migrer le format. Un seul brouillon par site (index unique partiel). Voir `editeur.md`. |
 | `Media`       | Photo envoyée par l'éditeur : statut (envoi, traitement, prête, échec), URL publique et dimensions de l'image traitée. Fichiers sous `uploads/<siteId>/` puis `sites/<siteId>/` dans le stockage S3. |
 | `Domain`      | Sous-domaine Vitrio ou domaine du client. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut de vérification, dates d'enregistrement et d'expiration. |
+| `AiGeneration` | Rédaction des textes par l'IA à l'inscription : entrée (métier, activité), copie validée, modèle, appels, tokens et coût estimé. Une seule en cours par site (index unique partiel). Écrite par le worker, lue par l'API. Voir `onboarding.md`. |
 
 ### Prospects
 

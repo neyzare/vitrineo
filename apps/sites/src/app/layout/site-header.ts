@@ -30,7 +30,18 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
           routerLink="/"
           class="line-clamp-2 flex min-h-11 min-w-0 items-center font-display text-base leading-tight font-bold text-ink sm:text-lg lg:text-xl"
         >
-          {{ site.content.business.name }}
+          @if (logo; as logo) {
+            <!-- Logo : le nom de l'entreprise devient son texte alternatif (lien d'accueil). -->
+            <img
+              [src]="logo.url"
+              [alt]="site.content.business.name"
+              [width]="logo.width"
+              [height]="logo.height"
+              class="h-10 w-auto max-w-40 object-contain lg:h-12 lg:max-w-48"
+            />
+          } @else {
+            {{ site.content.business.name }}
+          }
         </a>
         <span class="flex-1"></span>
         <nav class="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
@@ -77,6 +88,7 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
 export class SiteHeader {
   protected readonly site = inject(SITE);
   protected readonly tel = telHref(this.site.content.business.phone);
+  protected readonly logo = this.site.content.business.logo;
 
   protected readonly links = computed(() =>
     enabledSections(this.site.content)

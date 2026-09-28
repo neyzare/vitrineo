@@ -42,6 +42,15 @@ export const workerEnvSchema = z
     ANALYTICS_RAW_RETENTION_MONTHS: z.coerce.number().int().min(2).default(13),
     /** Stockage des photos (S3_*, voir libs/server/storage) ; sans lui, photos non traitées. */
     ...storageEnvShape,
+    /** Rédaction des textes à l'onboarding (API Claude). Vide : textes par défaut, sans IA. */
+    ANTHROPIC_API_KEY: optionalString,
+    ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5'),
+    /**
+     * Tarif du modèle en dollars par million de tokens, pour le coût journalisé de chaque
+     * génération. À tenir à jour avec la grille d'Anthropic quand ANTHROPIC_MODEL change.
+     */
+    AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(3),
+    AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(15),
   })
   .transform((env) => ({
     ...env,

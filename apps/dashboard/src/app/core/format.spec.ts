@@ -1,4 +1,5 @@
 import {
+  formatEuros,
   formatInteger,
   formatMonth,
   formatPercent,
@@ -16,6 +17,9 @@ describe('format', () => {
   it('formate nombres et pourcentages à la française', () => {
     expect(plain(formatInteger(1284))).toBe('1 284');
     expect(plain(formatPercent(3.9))).toBe('3,9 %');
+    expect(plain(formatEuros(7080))).toBe('70,80 €');
+    expect(plain(formatEuros(5900, { round: true }))).toBe('59 €');
+    expect(plain(formatEuros(7080, { round: true }))).toBe('70,80 €');
   });
 
   it('exprime les variations en %, en points ou en valeur absolue', () => {

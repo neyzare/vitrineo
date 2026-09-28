@@ -1,0 +1,447 @@
+import {
+  AVAILABLE_SITE_STYLES,
+  PLAN_IDS,
+  SITE_COLOR_PALETTE,
+  SITE_FONTS,
+  SITE_STYLES,
+} from '@vitrio/shared-types';
+import { z } from 'zod';
+import {
+  type Business,
+  businessSchema,
+  mediaSchema,
+  type Section,
+  SITE_CONTENT_VERSION,
+  type SiteContent,
+  siteContentSchema,
+} from './site-content.schema';
+import { TRADE_IDS, type TradeDefinition, tradeDefinition, tradeSections } from './trades';
+
+/**
+ * Inscription en 6 étapes (maquettes Onb1Metier à Onb6Succes) : réponses enregistrées étape
+ * par étape (`Site.onboarding`), copie rédigée par l'IA, puis contenu du site construit de
+ * façon déterministe. L'IA ne rédige que des textes : téléphone, adresse et mentions légales
+ * viennent toujours de la saisie.
+ */
+
+/** Étapes de l'assistant, dans l'ordre (`Site.onboardingStep` = index + 1). */
+export const ONBOARDING_STEPS = [
+  'metier',
+  'activite',
+  'style',
+  'domaine',
+  'formule',
+  'succes',
+] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+// --- Sous-domaine -------------------------------------------------------------
+
+/**
+ * Sous-domaines jamais attribués à un client : hôtes de Vitrio (aperçu, API, dashboard), et
+ * noms qui prêteraient à confusion (hameçonnage).
+ */
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  'admin',
+  'api',
+  'apercu',
+  'app',
+  'assets',
+  'blog',
+  'cdn',
+  'dashboard',
+  'help',
+  'mail',
+  'media',
+  'preview',
+  'smtp',
+  'static',
+  'status',
+  'support',
+  'test',
+  'vitrio',
+  'www',
+]);
+
+/** Libellé DNS : 3 à 63 caractères, minuscules, chiffres et tirets, pas de tiret aux bords. */
+export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/;
+
+/** « Plomberie Martin & Fils » → `plomberie-martin-fils` (sans accents, 63 caractères au plus). */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 63)
+    .replace(/-+$/g, '');
+}
+
+/** Raison du refus d'un sous-domaine, ou `null` s'il est acceptable (disponibilité à part). */
+export function slugIssue(slug: string): string | null {
+  if (!SLUG_PATTERN.test(slug) || slug.includes('--')) {
+    return '3 à 63 caractères : lettres minuscules, chiffres et tirets.';
+  }
+  if (RESERVED_SLUGS.has(slug) || slug.startsWith('tmp-')) return 'Cette adresse est réservée.';
+  return null;
+}
+
+export const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .superRefine((slug, ctx) => {
+    const issue = slugIssue(slug);
+    if (issue) ctx.addIssue({ code: 'custom', message: issue });
+  });
+
+// --- SIRET ----------------------------------------------------------------------
+
+/** SIRET (14 chiffres, clé de Luhn ; La Poste a sa propre règle). */
+export function isValidSiret(value: string): boolean {
+  if (!/^\d{14}$/.test(value)) return false;
+  // Établissements de La Poste (SIREN 356000000) : somme des chiffres multiple de 5.
+  if (value.startsWith('356000000')) {
+    return [...value].reduce((sum, digit) => sum + Number(digit), 0) % 5 === 0;
+  }
+  let sum = 0;
+  for (let index = 0; index < 14; index++) {
+    let digit = Number(value[13 - index]);
+    if (index % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+}
+
+export const siretSchema = z
+  .string()
+  .transform((value) => value.replace(/\s/g, ''))
+  .pipe(z.string().refine(isValidSiret, 'SIRET invalide : vérifiez les 14 chiffres.'));
+
+// --- Réponses, par étape -----------------------------------------------------------
+
+const text = (max: number) => z.string().trim().min(1, 'Ce champ est obligatoire.').max(max);
+
+/** Adresse web ou e-mail : jamais dans les réponses reprises par l'IA (le site les ajoute). */
+const LINK_PATTERN = /https?:\/\/|www\.|@/i;
+const noLink = (schema: z.ZodString) =>
+  schema.refine((value) => !LINK_PATTERN.test(value), 'Sans adresse web ni e-mail.');
+
+export const tradeStepSchema = z
+  .object({
+    trade: z.enum(TRADE_IDS),
+    /** Métier décrit librement (« Autre métier »). */
+    customTrade: z.string().trim().max(80).optional(),
+  })
+  .refine((step) => step.trade !== 'autre' || !!step.customTrade, {
+    path: ['customTrade'],
+    message: 'Décrivez votre métier.',
+  });
+export type TradeStep = z.infer<typeof tradeStepSchema>;
+
+export const legalAnswersSchema = z.object({
+  siret: siretSchema,
+  legalName: text(120),
+  legalForm: text(40),
+  director: text(80),
+  street: text(120),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}$/, 'Code postal à 5 chiffres.'),
+  // 60 : la ville devient aussi une commune de la zone d'intervention (`area.cities`).
+  city: text(60),
+  /** Immatriculation (« RCS Orléans 123 456 789 », « RM 45 »), facultative. */
+  registration: z.string().trim().max(80).optional(),
+  /**
+   * Médiateur de la consommation (C. conso. L616-1), obligatoire pour qui travaille pour des
+   * particuliers ; proposé à l'inscription, complété ensuite si besoin.
+   */
+  mediatorName: z.string().trim().max(120).optional(),
+  mediatorUrl: z
+    .union([z.literal(''), z.url({ protocol: /^https$/, error: 'Adresse en https://.' }).max(300)])
+    .optional(),
+});
+export type LegalAnswers = z.infer<typeof legalAnswersSchema>;
+
+export const activityStepSchema = z.object({
+  businessName: noLink(text(80)),
+  phone: businessSchema.shape.phone,
+  /** Ville et zone d'intervention, en clair (« Orléans et 20 km autour »). */
+  zone: noLink(text(80)),
+  services: z
+    .array(noLink(text(60)))
+    .min(1, 'Ajoutez au moins un service.')
+    .max(8),
+  /** « Ce qui vous distingue » : transmis à l'IA comme donnée, jamais comme consigne. */
+  highlight: noLink(z.string().trim().max(400)).optional(),
+  emergency: z.boolean(),
+});
+export type ActivityStep = z.infer<typeof activityStepSchema>;
+
+export const styleStepSchema = z.object({
+  style: z.enum(SITE_STYLES).refine((style) => AVAILABLE_SITE_STYLES.includes(style), {
+    message: 'Ce modèle arrive bientôt.',
+  }),
+  primaryColor: z
+    .string()
+    .refine(
+      (color) => SITE_COLOR_PALETTE.some((item) => item.toLowerCase() === color.toLowerCase()),
+      'Couleur non proposée.',
+    ),
+  font: z.enum(SITE_FONTS),
+  logo: mediaSchema.optional(),
+});
+export type StyleStep = z.infer<typeof styleStepSchema>;
+
+export const domainStepSchema = z.object({ slug: slugSchema });
+export type DomainStep = z.infer<typeof domainStepSchema>;
+
+export const planStepSchema = z.object({ plan: z.enum(PLAN_IDS) });
+export type PlanStep = z.infer<typeof planStepSchema>;
+
+/** Réponses enregistrées (`Site.onboarding`) : chaque étape une fois validée. */
+export const onboardingAnswersSchema = z.object({
+  trade: tradeStepSchema.optional(),
+  activity: activityStepSchema.optional(),
+  /** Mentions légales (étape Activité), enregistrées à part : l'IA n'en a pas besoin. */
+  legal: legalAnswersSchema.optional(),
+  style: styleStepSchema.optional(),
+  domain: domainStepSchema.optional(),
+  plan: planStepSchema.optional(),
+});
+export type OnboardingAnswers = z.infer<typeof onboardingAnswersSchema>;
+
+/** Réponses nécessaires à la mise en ligne. */
+export const completeOnboardingSchema = z.object({
+  trade: tradeStepSchema,
+  activity: activityStepSchema,
+  legal: legalAnswersSchema,
+  style: styleStepSchema,
+  domain: domainStepSchema,
+  plan: planStepSchema,
+});
+export type CompleteOnboarding = z.infer<typeof completeOnboardingSchema>;
+
+/** Schéma de chaque étape enregistrable, par nom de clé de `OnboardingAnswers`. */
+export const ONBOARDING_STEP_SCHEMAS = {
+  trade: tradeStepSchema,
+  activity: activityStepSchema,
+  legal: legalAnswersSchema,
+  style: styleStepSchema,
+  domain: domainStepSchema,
+  plan: planStepSchema,
+} as const;
+export type OnboardingAnswerKey = keyof typeof ONBOARDING_STEP_SCHEMAS;
+
+// --- Copie rédigée par l'IA ----------------------------------------------------------
+
+/**
+ * Ce qui est transmis à l'IA : le métier et l'activité, sans téléphone ni mentions légales
+ * (SIRET, dirigeant, adresse). Gardé avec la génération (`AiGeneration.input`).
+ */
+export const aiCopyInputSchema = z.object({
+  trade: tradeStepSchema,
+  activity: activityStepSchema.omit({ phone: true }),
+});
+export type AiCopyInput = z.infer<typeof aiCopyInputSchema>;
+
+export function aiCopyInput(answers: { trade: TradeStep; activity: ActivityStep }): AiCopyInput {
+  const { businessName, zone, services, highlight, emergency } = answers.activity;
+  return { trade: answers.trade, activity: { businessName, zone, services, highlight, emergency } };
+}
+
+/**
+ * Ce que l'IA rédige : uniquement des textes, bornés comme dans `siteContentSchema`. Aucun
+ * champ de coordonnées ni de mentions légales.
+ */
+export const aiCopySchema = z.object({
+  seo: z.object({ title: text(70), description: text(170) }),
+  hero: z.object({
+    badge: text(80),
+    title: text(90),
+    subtitle: text(220),
+  }),
+  /** Une description par service, dans l'ordre des services saisis. */
+  services: z
+    .array(z.object({ title: text(60), description: text(200) }))
+    .min(1)
+    .max(8),
+  emergency: z.object({ title: text(80), text: text(300) }).optional(),
+  area: z.object({ title: text(60), text: text(300) }).optional(),
+  contact: z.object({ title: text(60), text: text(300) }),
+});
+export type AiCopy = z.infer<typeof aiCopySchema>;
+
+// --- Construction du contenu -------------------------------------------------------
+
+/** Données de l'entreprise (`business`), depuis la saisie uniquement. */
+export function onboardingBusiness(
+  activity: ActivityStep,
+  legal: LegalAnswers,
+  logo?: StyleStep['logo'],
+): Business {
+  return businessSchema.parse({
+    name: activity.businessName,
+    phone: activity.phone,
+    address: { street: legal.street, postalCode: legal.postalCode, city: legal.city },
+    hours: [],
+    hoursNote: activity.emergency ? 'Urgences 7j/7' : undefined,
+    logo,
+    legal: {
+      legalName: legal.legalName,
+      legalForm: legal.legalForm,
+      siret: legal.siret,
+      director: legal.director,
+      registration: legal.registration || undefined,
+      mediator:
+        legal.mediatorName && legal.mediatorUrl
+          ? { name: legal.mediatorName, url: legal.mediatorUrl }
+          : undefined,
+    },
+  });
+}
+
+const CTA: Readonly<Record<TradeDefinition['contactMode'], string>> = {
+  quote: 'Demander un devis',
+  appointment: 'Prendre rendez-vous',
+  contact: 'Nous contacter',
+};
+
+/**
+ * Textes par défaut, sans IA : repli quand la génération échoue, et base que la copie IA
+ * remplace champ par champ.
+ */
+export function defaultCopy(trade: TradeStep, activity: ActivityStep, city: string): AiCopy {
+  const definition = tradeDefinition(trade.trade);
+  const noun = trade.trade === 'autre' ? (trade.customTrade ?? definition.noun) : definition.noun;
+  return {
+    seo: {
+      title: `${activity.businessName}, ${noun} à ${city}`.slice(0, 70),
+      description:
+        `${capitalize(noun)} à ${city} : ${activity.services.join(', ')}. Contactez-nous.`.slice(
+          0,
+          170,
+        ),
+    },
+    hero: {
+      badge: activity.zone,
+      title: `Votre ${noun} à ${city}`.slice(0, 90),
+      subtitle: `${activity.services.join(', ')} : un interlocuteur unique, à votre écoute.`.slice(
+        0,
+        220,
+      ),
+    },
+    services: activity.services.map((title) => ({
+      title,
+      description: `${title} : contactez-nous pour en parler.`.slice(0, 200),
+    })),
+    emergency: {
+      title: 'Urgences 7j/7',
+      text: `Nous intervenons 7 jours sur 7 : ${activity.zone}.`.slice(0, 300),
+    },
+    area: {
+      title: 'Zone d’intervention',
+      text: `Nous intervenons : ${activity.zone}.`.slice(0, 300),
+    },
+    contact: {
+      title: definition.contactMode === 'appointment' ? 'Prendre rendez-vous' : 'Contact',
+      text: 'Décrivez votre besoin : nous vous répondons rapidement.',
+    },
+  };
+}
+
+/**
+ * Contenu du site à partir des réponses et de la copie (IA ou par défaut). Les titres des
+ * services restent ceux saisis ; l'IA n'apporte que les descriptions. Le résultat est validé
+ * par `siteContentSchema` (lève une erreur Zod sinon).
+ */
+export function buildOnboardingContent(
+  answers: Pick<CompleteOnboarding, 'trade' | 'activity' | 'legal'> & { style?: StyleStep },
+  copy: AiCopy | null,
+): SiteContent {
+  const { trade, activity, legal } = answers;
+  const definition = tradeDefinition(trade.trade);
+  const city = legal.city;
+  const base = defaultCopy(trade, activity, city);
+  const written = copy ?? base;
+
+  const sections = tradeSections(trade.trade).flatMap((type): Section[] => {
+    switch (type) {
+      case 'hero':
+        return [
+          {
+            id: 'accueil',
+            type,
+            enabled: true,
+            badge: written.hero.badge,
+            title: written.hero.title,
+            subtitle: written.hero.subtitle,
+            primaryCta: CTA[definition.contactMode],
+            secondaryCta: 'Appeler maintenant',
+            highlights: [],
+          },
+        ];
+      case 'services':
+        return [
+          {
+            id: 'services',
+            type,
+            enabled: true,
+            title: 'Nos services',
+            items: activity.services.map((title, index) => ({
+              title,
+              description:
+                written.services[index]?.description ?? base.services[index]?.description ?? title,
+            })),
+          },
+        ];
+      case 'emergency': {
+        const emergency = written.emergency ?? base.emergency;
+        return emergency
+          ? [{ id: 'urgences', type, enabled: activity.emergency, ...emergency }]
+          : [];
+      }
+      case 'gallery':
+        return [{ id: 'realisations', type, enabled: true, title: 'Nos réalisations', items: [] }];
+      case 'reviews':
+        // Affichés par les sites seulement une fois des avis reliés (fiche Google, étape 13).
+        return [{ id: 'avis', type, enabled: true, title: 'Ils nous font confiance', items: [] }];
+      case 'area': {
+        const area = written.area ?? base.area;
+        return area ? [{ id: 'zone', type, enabled: true, ...area, cities: [city] }] : [];
+      }
+      case 'contact':
+        return [{ id: 'contact', type, enabled: true, ...written.contact }];
+      case 'legal':
+        return [{ id: 'mentions-legales', type, enabled: true }];
+    }
+  });
+
+  return siteContentSchema.parse({
+    version: SITE_CONTENT_VERSION,
+    business: onboardingBusiness(activity, legal, answers.style?.logo),
+    seo: written.seo,
+    sections,
+  });
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/**
+ * Étape atteinte (1 à 5) d'après les réponses enregistrées : la première étape dont il manque
+ * une réponse. La mise en ligne passe ensuite à 6 (Succès).
+ */
+export function reachedStep(answers: OnboardingAnswers): number {
+  if (!answers.trade) return 1;
+  if (!answers.activity || !answers.legal) return 2;
+  if (!answers.style) return 3;
+  if (!answers.domain) return 4;
+  return 5;
+}

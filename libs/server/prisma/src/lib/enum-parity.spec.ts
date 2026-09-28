@@ -9,6 +9,8 @@ const PAIRS: [name: string, prismaEnum: Record<string, string>, sharedValues: re
   [
     ['SiteStatus', prisma.SiteStatus, shared.SITE_STATUSES],
     ['SiteStyle', prisma.SiteStyle, shared.SITE_STYLES],
+    ['SiteFont', prisma.SiteFont, shared.SITE_FONTS],
+    ['AiGenerationStatus', prisma.AiGenerationStatus, shared.AI_GENERATION_STATUSES],
     ['SiteMemberRole', prisma.SiteMemberRole, shared.SITE_MEMBER_ROLES],
     ['SiteContentStatus', prisma.SiteContentStatus, shared.SITE_CONTENT_STATUSES],
     ['MediaStatus', prisma.MediaStatus, shared.MEDIA_STATUSES],

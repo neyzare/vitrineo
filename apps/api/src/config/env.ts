@@ -84,6 +84,35 @@ export const apiEnvSchema = z
       .url({ protocol: /^https?$/ })
       .default('http://apercu.localhost:4300')
       .transform((url) => new URL(url).origin),
+    /**
+     * Domaine des sous-domaines gratuits (`<slug>.vitrio.fr`). En local, `localhost` : le site
+     * répond sur `http://<slug>.localhost:4300`.
+     */
+    SITES_BASE_DOMAIN: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9.-]+$/)
+      .default('localhost'),
+    /** Port public des sites (4300 en local, vide derrière le proxy en production). */
+    SITES_PUBLIC_PORT: z.coerce.number().int().positive().optional(),
+    /**
+     * Mise en ligne sans paiement à la fin de l'onboarding. Désactivée par défaut en
+     * production : l'étape 11 (Stripe Checkout) passe avant la publication.
+     */
+    ONBOARDING_FREE_LAUNCH: z.enum(['true', 'false']).optional(),
+    /** Générations IA par site pendant l'onboarding (chaque appel à Claude est payant). */
+    AI_GENERATIONS_PER_SITE: z.coerce.number().int().positive().default(5),
+    /** Coupe-circuit : générations IA par jour, tous sites confondus. */
+    AI_DAILY_GENERATION_LIMIT: z.coerce.number().int().positive().default(500),
+    /**
+     * Annuaire des entreprises (pré-remplissage des mentions légales depuis le SIRET). Vide :
+     * saisie manuelle uniquement.
+     */
+    SIRET_LOOKUP_URL: z
+      .string()
+      .default('https://recherche-entreprises.api.gouv.fr')
+      .pipe(z.union([z.literal(''), z.url({ protocol: /^https?$/ })])),
   })
   .transform((env) => ({
     ...env,
@@ -94,6 +123,9 @@ export const apiEnvSchema = z
     IP_HASH_SECRET: env.IP_HASH_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_IP_HASH_SECRET),
     PREVIEW_TOKEN_SECRET:
       env.PREVIEW_TOKEN_SECRET ?? (env.NODE_ENV === 'production' ? '' : DEV_PREVIEW_TOKEN_SECRET),
+    ONBOARDING_FREE_LAUNCH: env.ONBOARDING_FREE_LAUNCH
+      ? env.ONBOARDING_FREE_LAUNCH === 'true'
+      : env.NODE_ENV !== 'production',
   }))
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
@@ -109,6 +141,16 @@ export const apiEnvSchema = z
         code: 'custom',
         path: ['SITES_PREVIEW_URL'],
         message: 'SITES_PREVIEW_URL doit être en https en production.',
+      });
+    }
+    if (
+      env.NODE_ENV === 'production' &&
+      (env.SITES_BASE_DOMAIN === 'localhost' || !env.SITES_BASE_DOMAIN.includes('.'))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SITES_BASE_DOMAIN'],
+        message: 'SITES_BASE_DOMAIN est obligatoire en production (ex. vitrio.fr).',
       });
     }
     if (env.NODE_ENV === 'production' && !env.TURNSTILE_SECRET_KEY) {

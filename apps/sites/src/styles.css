@@ -2,11 +2,22 @@
 /* Polices auto-hébergées (aucun appel à Google Fonts), sous-ensembles chargés à la demande. */
 @import '@fontsource-variable/figtree';
 @import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/nunito';
 @import '../../../libs/ui/src/styles/theme.css';
 
 @source '../src';
 /* Les sites clients n'embarquent pas le CSS des composants du dashboard (poids minimal). */
 @source not '../../../libs/ui/src/lib';
+
+/* Typographies du site (étape Style de l'onboarding) ; « Moderne » : celles du thème. */
+[data-font='ELEGANT'] {
+  --font-display: 'Fraunces Variable', 'Fraunces', ui-serif, Georgia, serif;
+}
+[data-font='ROUNDED'] {
+  --font-display: 'Nunito Variable', 'Nunito', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Nunito Variable', 'Nunito', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   html {

@@ -2,7 +2,7 @@
  * Rendu des sites clients : contrat de l'API interne `GET /api/internal/sites/by-host`
  * (appelée par le SSR de apps/sites uniquement) et règles communes de résolution des domaines.
  */
-import type { DomainStatus, SiteStyle } from './enums';
+import type { DomainStatus, SiteFont, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /**
@@ -74,6 +74,8 @@ export interface SiteRenderResponse<TContent = unknown> {
   trade: string;
   style: SiteStyle;
   primaryColor: string;
+  /** Typographie ; absente des réponses mises en cache avant son ajout (« Moderne »). */
+  font?: SiteFont;
   /** Domaine des URL absolues (canonical, sitemap) : jamais le Host de la requête. */
   canonicalHost: string;
   publishedAt: IsoDateTime | null;

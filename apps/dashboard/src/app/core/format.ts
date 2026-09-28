@@ -9,6 +9,17 @@ export function formatInteger(value: number): string {
   return integer.format(value).replace(/\u202f/g, '\u00a0');
 }
 
+/** Montant en centimes → « 59,00 € » (« 59 € » avec `round` pour un montant rond). */
+export function formatEuros(cents: number, options: { round?: boolean } = {}): string {
+  const whole = options.round && cents % 100 === 0;
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(cents / 100);
+}
+
 export function formatDecimal(value: number): string {
   return oneDecimal.format(value);
 }

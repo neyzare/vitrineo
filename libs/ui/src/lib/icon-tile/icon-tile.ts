@@ -4,7 +4,15 @@ import { cn } from '../core/cn';
 import type { VitrioIconName } from '../core/icons';
 
 export type IconTileTone =
-  'primary' | 'primary-soft' | 'amber' | 'amber-soft' | 'blue' | 'violet' | 'dark';
+  | 'primary'
+  | 'primary-soft'
+  | 'amber'
+  | 'amber-soft'
+  | 'blue'
+  | 'violet'
+  | 'red'
+  | 'neutral'
+  | 'dark';
 export type IconTileSize = 'sm' | 'md' | 'lg';
 
 const TONES: Readonly<Record<IconTileTone, string>> = {
@@ -14,6 +22,8 @@ const TONES: Readonly<Record<IconTileTone, string>> = {
   'amber-soft': 'bg-accent-soft text-badge-amber-ink',
   blue: 'bg-badge-blue text-badge-blue-ink',
   violet: 'bg-badge-violet text-badge-violet-ink',
+  red: 'bg-badge-red text-badge-red-ink',
+  neutral: 'bg-badge-neutral text-ink-2',
   dark: 'bg-ink text-surface',
 };
 

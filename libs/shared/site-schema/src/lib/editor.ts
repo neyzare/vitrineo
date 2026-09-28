@@ -78,7 +78,12 @@ export function draftChanges(published: SiteDraft | null, draft: SiteDraft): str
  * le premier message de chaque champ. Vide quand le contenu est valide.
  */
 export function contentIssues(data: unknown): Record<string, string> {
-  const result = siteContentSchema.safeParse(data);
+  return schemaIssues(siteContentSchema, data);
+}
+
+/** Erreurs de validation par chemin de champ, pour n'importe quel schéma (onboarding). */
+export function schemaIssues(schema: z.ZodType, data: unknown): Record<string, string> {
+  const result = schema.safeParse(data);
   if (result.success) return {};
   const issues: Record<string, string> = {};
   for (const issue of result.error.issues) {

@@ -342,6 +342,25 @@ describe('Éditeur « Mon site » (e2e)', () => {
     expect(rows[0]).toEqual({ version: SITE_VERSIONS_KEPT + 7, status: 'PUBLISHED' });
   });
 
+  it('garde la typographie du site d’une publication et d’une restauration à l’autre', async () => {
+    const { siteId, cookie } = await seedSite('editeur-police');
+    await e2e.prisma.site.update({ where: { id: siteId }, data: { font: 'ELEGANT' } });
+    await e2e.prisma.siteContent.updateMany({ where: { siteId }, data: { font: 'ELEGANT' } });
+
+    const draft = { content: content('Entreprise editeur-police'), primaryColor: '#1D4ED8' };
+    await save(siteId, cookie, { ...draft, style: 'MODERN', revision: 0 }).expect(200);
+    await post(`/api/sites/${siteId}/content/publish`, cookie, { revision: 1 }).expect(201);
+    expect((await e2e.prisma.site.findUniqueOrThrow({ where: { id: siteId } })).font).toBe(
+      'ELEGANT',
+    );
+
+    await post(`/api/sites/${siteId}/content/versions/1/restore`, cookie).expect(201);
+    const restored = await e2e.prisma.siteContent.findFirstOrThrow({
+      where: { siteId, status: 'PUBLISHED' },
+    });
+    expect(restored.font).toBe('ELEGANT');
+  });
+
   it('répond 503 à une demande d’envoi de photo sans stockage configuré', async () => {
     await post(`/api/sites/${siteA}/media`, ownerA, { contentType: 'image/png', size: 10 }).expect(
       503,

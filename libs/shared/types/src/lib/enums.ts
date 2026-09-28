@@ -10,6 +10,13 @@ export type SiteStatus = (typeof SITE_STATUSES)[number];
 export const SITE_STYLES = ['MODERN', 'CLASSIC', 'WARM'] as const;
 export type SiteStyle = (typeof SITE_STYLES)[number];
 
+/** Typographie du site (paire de polices auto-hébergées par apps/sites). */
+export const SITE_FONTS = ['MODERN', 'ELEGANT', 'ROUNDED'] as const;
+export type SiteFont = (typeof SITE_FONTS)[number];
+
+export const AI_GENERATION_STATUSES = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED'] as const;
+export type AiGenerationStatus = (typeof AI_GENERATION_STATUSES)[number];
+
 export const SITE_MEMBER_ROLES = ['OWNER', 'EDITOR'] as const;
 export type SiteMemberRole = (typeof SITE_MEMBER_ROLES)[number];
 

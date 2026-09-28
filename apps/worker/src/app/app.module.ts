@@ -1,3 +1,6 @@
+import { AiCopyService } from '../ai/ai-copy.service';
+import { AiProcessor } from '../ai/ai.processor';
+import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -46,6 +49,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.analytics },
       { name: QUEUES.googleSync },
       { name: QUEUES.media },
+      { name: QUEUES.ai },
     ),
   ],
   providers: [
@@ -97,6 +101,19 @@ import { SitesProcessor } from '../sites/sites.processor';
     },
     MediaProcessingService,
     MediaProcessor,
+    {
+      // API Claude si la clé est fournie ; sinon aucune rédaction (textes par défaut).
+      provide: CopyWriter,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) => {
+        const apiKey = config.get('ANTHROPIC_API_KEY', { infer: true });
+        return apiKey
+          ? new ClaudeCopyWriter(apiKey, config.get('ANTHROPIC_MODEL', { infer: true }))
+          : new UnconfiguredCopyWriter();
+      },
+    },
+    AiCopyService,
+    AiProcessor,
   ],
 })
 export class AppModule {}

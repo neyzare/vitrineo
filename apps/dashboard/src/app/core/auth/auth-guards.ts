@@ -17,8 +17,14 @@ export const guestGuard: CanActivateFn = async () => {
   return (await store.ensureLoaded()) ? router.createUrlTree(['/']) : true;
 };
 
-/** Pages d'un site : un compte sans site (avant l'onboarding) va sur la page d'accueil dédiée. */
+/**
+ * Pages d'un site : un compte sans site en ligne reprend son inscription là où il l'a laissée
+ * (ou la commence).
+ */
 export const hasSiteGuard: CanActivateFn = () => {
   const store = inject(AuthStore);
-  return store.sites().length > 0 ? true : inject(Router).createUrlTree(['/bienvenue']);
+  if (store.sites().length > 0) return true;
+  return inject(Router).createUrlTree([
+    store.onboardingSite() ? '/inscription' : '/inscription/metier',
+  ]);
 };

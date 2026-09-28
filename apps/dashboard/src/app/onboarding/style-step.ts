@@ -1,0 +1,330 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
+import type { Media, StyleStep as StyleAnswers } from '@vitrio/site-schema';
+import {
+  AVAILABLE_SITE_STYLES,
+  MEDIA_UPLOAD_TYPES,
+  SITE_COLOR_NAMES,
+  SITE_COLOR_PALETTE,
+  type SiteColor,
+  type SiteFont,
+  type SiteStyle,
+} from '@vitrio/shared-types';
+import { Badge, Button, Chip, cn } from '@vitrio/ui';
+import { apiErrorMessage } from '../core/http-errors';
+import { PhotoUploadError, SiteEditorApi } from '../site-editor/site-editor-api';
+import { OnboardingFooter, OnboardingHeading } from './onboarding-footer';
+import { OnboardingStore } from './onboarding-store';
+
+interface StyleOption {
+  id: SiteStyle;
+  label: string;
+  description: string;
+  /** Mini-aperçu : fond de l'en-tête et couleur du bouton d'appel (palette Tailwind). */
+  hero: string;
+  accent: string;
+}
+
+const STYLES: readonly StyleOption[] = [
+  {
+    id: 'MODERN',
+    label: 'Moderne',
+    description: 'Net et rassurant, bouton d’appel très visible.',
+    hero: 'bg-site-hero',
+    accent: 'bg-accent',
+  },
+  {
+    id: 'CLASSIC',
+    label: 'Classique',
+    description: 'Sobre et élégant, idéal pour les métiers de conseil.',
+    hero: 'bg-slate-800',
+    accent: 'bg-slate-200',
+  },
+  {
+    id: 'WARM',
+    label: 'Chaleureux',
+    description: 'Tons doux, parfait pour la beauté et le bien-être.',
+    hero: 'bg-orange-800',
+    accent: 'bg-orange-200',
+  },
+];
+
+const FONTS: readonly { id: SiteFont; label: string }[] = [
+  { id: 'MODERN', label: 'Moderne' },
+  { id: 'ELEGANT', label: 'Élégante' },
+  { id: 'ROUNDED', label: 'Arrondie' },
+];
+
+/** Étape 3 : modèle, couleur, typographie et logo (maquette Onb3Style). */
+@Component({
+  selector: 'vt-style-step',
+  imports: [NgIcon, Badge, Button, Chip, OnboardingFooter, OnboardingHeading],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-1 flex-col' },
+  template: `
+    <div class="flex flex-1 flex-col items-center gap-[26px] px-5 py-8 lg:px-40 lg:py-10">
+      <vt-onboarding-heading
+        title="Choisissez votre style"
+        subtitle="Vous pourrez changer de modèle et de couleurs à tout moment, sans perdre vos textes."
+      />
+
+      <div
+        class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3"
+        role="group"
+        aria-label="Modèle"
+      >
+        @for (option of styles; track option.id) {
+          <button
+            type="button"
+            [class]="styleClass(option.id)"
+            [attr.aria-pressed]="value().style === option.id"
+            [attr.aria-disabled]="!available(option.id) || null"
+            (click)="selectStyle(option.id)"
+          >
+            <span
+              class="flex flex-col overflow-hidden rounded-field border border-line-soft"
+              aria-hidden="true"
+            >
+              <span class="flex h-6 items-center gap-1.5 bg-surface px-2.5">
+                <span class="h-1.5 w-[50px] rounded-full bg-ink"></span>
+                <span class="flex-1"></span>
+                <span class="h-3 w-9 rounded-[4px]" [class]="option.accent"></span>
+              </span>
+              <span
+                class="flex h-[120px] flex-col gap-2 p-[18px]"
+                [class]="option.hero"
+                [style.background-color]="option.id === 'MODERN' ? value().primaryColor : null"
+              >
+                <span class="h-3 w-[70%] rounded-[3px] bg-surface/90"></span>
+                <span class="h-3 w-1/2 rounded-[3px] bg-surface/90"></span>
+                <span class="mt-2 h-[18px] w-[60px] rounded-[5px]" [class]="option.accent"></span>
+              </span>
+              <span class="flex gap-2 bg-surface p-2.5">
+                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
+                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
+                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
+              </span>
+            </span>
+            <span class="flex items-center justify-between px-1">
+              <span class="text-[15px] font-semibold">{{ option.label }}</span>
+              @if (value().style === option.id) {
+                <vt-badge tone="green">Choisi</vt-badge>
+              } @else if (!available(option.id)) {
+                <vt-badge tone="neutral">Bientôt</vt-badge>
+              }
+            </span>
+            <span class="px-1 pb-1 text-[13px] text-muted">{{ option.description }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3">
+        <section
+          class="flex flex-col gap-3.5 rounded-card border border-line bg-surface p-5"
+          aria-labelledby="style-color"
+        >
+          <h2 id="style-color" class="text-base font-semibold">Couleur principale</h2>
+          <div class="flex flex-wrap gap-2.5">
+            @for (color of palette; track color) {
+              <button
+                type="button"
+                class="size-10 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                [class]="isColor(color) ? 'border-[3px] border-surface ring-2 ring-ink' : ''"
+                [style.background-color]="color"
+                [attr.aria-label]="colorName(color)"
+                [attr.aria-pressed]="isColor(color)"
+                (click)="update({ primaryColor: color })"
+              ></button>
+            }
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-3.5 rounded-card border border-line bg-surface p-5"
+          aria-labelledby="style-font"
+        >
+          <h2 id="style-font" class="text-base font-semibold">Typographie</h2>
+          <div class="flex flex-wrap gap-2">
+            @for (font of fonts; track font.id) {
+              <button
+                vtChip
+                [selected]="value().font === font.id"
+                (click)="update({ font: font.id })"
+              >
+                {{ font.label }}
+              </button>
+            }
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-field-border bg-surface p-[18px] text-center"
+          aria-labelledby="style-logo"
+        >
+          @if (value().logo; as logo) {
+            <img [src]="logo.url" alt="Votre logo" class="h-12 max-w-40 object-contain" />
+            <span id="style-logo" class="text-sm font-semibold">Votre logo</span>
+            <button vtButton variant="ghost" size="sm" (click)="update({ logo: undefined })">
+              Retirer
+            </button>
+          } @else {
+            <ng-icon name="lucideUpload" size="22" class="text-faint" aria-hidden="true" />
+            <span id="style-logo" class="text-sm font-semibold">Ajoutez votre logo</span>
+            @if (uploadsEnabled()) {
+              <span class="text-xs text-muted"
+                >PNG, JPEG ou WebP. Sans logo, nous créons un logo texte.</span
+              >
+              <label
+                class="mt-1 inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-control border border-field-border bg-surface px-3 text-[13px] font-semibold text-ink hover:bg-surface-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
+              >
+                @if (uploading()) {
+                  <ng-icon
+                    name="lucideLoaderCircle"
+                    size="14"
+                    class="animate-spin"
+                    aria-hidden="true"
+                  />
+                  Envoi…
+                } @else {
+                  Choisir un fichier
+                }
+                <input
+                  #file
+                  type="file"
+                  class="sr-only"
+                  [accept]="accept"
+                  [disabled]="uploading()"
+                  (change)="uploadLogo(file)"
+                />
+              </label>
+            } @else {
+              <span class="text-xs text-muted"
+                >L’envoi du logo arrive bientôt : nous créons un logo texte avec votre nom.</span
+              >
+            }
+          }
+        </section>
+      </div>
+
+      <div aria-live="polite" class="contents">
+        @if (error()) {
+          <p
+            class="rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink"
+          >
+            {{ error() }}
+          </p>
+        }
+      </div>
+    </div>
+
+    <vt-onboarding-footer
+      [step]="3"
+      back="/inscription/activite"
+      [pending]="pending()"
+      (continued)="submit()"
+    />
+  `,
+})
+export class StyleStep {
+  private readonly store = inject(OnboardingStore);
+  private readonly router = inject(Router);
+  private readonly media = inject(SiteEditorApi);
+
+  protected readonly styles = STYLES;
+  protected readonly fonts = FONTS;
+  protected readonly palette = SITE_COLOR_PALETTE;
+  protected readonly accept = MEDIA_UPLOAD_TYPES.join(',');
+  protected readonly uploadsEnabled = computed(() => this.store.state()?.uploadsEnabled ?? false);
+
+  protected readonly value = signal<StyleAnswers>(
+    this.store.answers().style ?? {
+      style: 'MODERN',
+      primaryColor: SITE_COLOR_PALETTE[0],
+      font: 'MODERN',
+    },
+  );
+  protected readonly uploading = signal(false);
+  protected readonly pending = signal(false);
+  protected readonly error = signal<string | null>(null);
+  private saving: Promise<void> = Promise.resolve();
+
+  protected available(style: SiteStyle): boolean {
+    return AVAILABLE_SITE_STYLES.includes(style);
+  }
+
+  protected colorName(color: string): string {
+    return SITE_COLOR_NAMES[color as SiteColor] ?? color;
+  }
+
+  protected isColor(color: string): boolean {
+    return this.value().primaryColor.toLowerCase() === color.toLowerCase();
+  }
+
+  protected styleClass(style: SiteStyle): string {
+    const selected = this.value().style === style;
+    return cn(
+      'flex flex-col gap-3 rounded-block bg-surface p-3 text-left text-ink',
+      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+      selected ? 'border-2 border-primary p-[11px]' : 'border border-line',
+      this.available(style) ? 'cursor-pointer' : 'cursor-not-allowed opacity-70',
+    );
+  }
+
+  protected selectStyle(style: SiteStyle): void {
+    if (this.available(style)) this.update({ style });
+  }
+
+  /** Chaque choix est enregistré tout de suite (toujours valide). */
+  protected update(change: Partial<StyleAnswers>): void {
+    this.value.update((value) => ({ ...value, ...change }));
+    this.error.set(null);
+    this.persist().catch((error: unknown) => {
+      this.error.set(apiErrorMessage(error, 'Enregistrement impossible. Réessayez.'));
+    });
+  }
+
+  /** Un enregistrement à la fois, dans l'ordre : le dernier choix est celui enregistré. */
+  private persist(): Promise<void> {
+    const run = this.saving
+      .catch(() => undefined)
+      .then(() => this.store.save('style', this.value()));
+    this.saving = run;
+    return run;
+  }
+
+  protected async uploadLogo(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    const siteId = this.store.siteId();
+    if (!file || !siteId || this.uploading()) return;
+    this.uploading.set(true);
+    this.error.set(null);
+    try {
+      const media: Media = await this.media.uploadPhoto(siteId, file);
+      this.update({ logo: { ...media, alt: '' } });
+    } catch (error) {
+      this.error.set(
+        error instanceof PhotoUploadError
+          ? error.message
+          : apiErrorMessage(error, 'L’envoi du logo a échoué. Réessayez.'),
+      );
+    } finally {
+      this.uploading.set(false);
+    }
+  }
+
+  protected async submit(): Promise<void> {
+    if (this.pending() || this.uploading()) return;
+    this.pending.set(true);
+    this.error.set(null);
+    try {
+      await this.persist();
+      await this.router.navigate(['/inscription', 'domaine']);
+    } catch (error) {
+      this.error.set(apiErrorMessage(error, 'Enregistrement impossible. Réessayez.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+}

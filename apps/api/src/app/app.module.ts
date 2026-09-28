@@ -17,6 +17,7 @@ import { IntegrationsModule } from '../integrations/integrations.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { LeadsModule } from '../leads/leads.module';
 import { MediaModule } from '../media/media.module';
+import { OnboardingModule } from '../onboarding/onboarding.module';
 import { SitesModule } from '../sites/sites.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { SitesModule } from '../sites/sites.module';
     IntegrationsModule,
     ContentModule,
     MediaModule,
+    OnboardingModule,
   ],
   controllers: [HealthController],
 })

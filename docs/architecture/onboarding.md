@@ -1,0 +1,84 @@
+# Inscription en 6 étapes et rédaction par l'IA (étape 10)
+
+Un nouvel utilisateur crée son compte, puis l'assistant `/inscription/*` (maquettes Onb1Metier à
+Onb6Succes) l'amène jusqu'à un site en ligne sur son sous-domaine gratuit, avec des textes
+rédigés par Claude pour son métier.
+
+```
+Métier ──▶ Activité (+ mentions légales) ──▶ Style ──▶ Domaine ──▶ Formule ──▶ Succès
+   │             │                                                     │
+   │             └─ POST …/generation ─▶ file `ai` ─▶ worker ─▶ Claude  │
+   │                     ▲ polling GET …/generation (aperçu)            │
+   └─ POST /onboarding : site ONBOARDING                                └─ POST …/launch
+```
+
+## Données
+
+- **`Site` en `ONBOARDING`** : créé à l'étape Métier (un seul par utilisateur, verrou consultatif
+  PostgreSQL), avec un slug provisoire `tmp-<uuid>` jamais relié à un domaine. Il n'apparaît pas
+  dans le tableau de bord (`AuthStore.sites` écarte les sites en création).
+- **`Site.onboarding`** : réponses par clé (`trade`, `activity`, `legal`, `style`, `domain`,
+  `plan`), chacune validée par son schéma Zod (`libs/shared/site-schema/src/lib/onboarding.ts`)
+  à l'écriture et à la lecture. Les mentions légales sont une clé à part : l'IA n'en a pas besoin
+  et peut rédiger pendant que l'artisan les saisit.
+- **`Site.onboardingStep`** : étape atteinte (1 à 6), recalculée par `reachedStep(answers)`. Les
+  guards du dashboard renvoient vers cette étape : la reprise marche depuis n'importe quel appareil.
+- **`AiGeneration`** : une ligne par rédaction (entrée, copie validée, modèle, appels, tokens,
+  coût estimé, erreur). Index unique partiel : une seule génération `QUEUED`/`RUNNING` par site.
+- **`Site.font` / `SiteContent.font`** : typographie (`MODERN`, `ELEGANT`, `ROUNDED`), versionnée
+  et recopiée à la publication comme la couleur et le modèle.
+
+## Catalogue des métiers
+
+`TRADES` (`libs/shared/site-schema/src/lib/trades.ts`) : libellé, catégorie, icône, sections par
+défaut (urgences, galerie, zone d'intervention selon le métier), mode de contact (devis,
+rendez-vous, contact) et services proposés. « Autre métier » accepte une description libre.
+Les consignes de rédaction par métier restent côté serveur (`apps/worker/src/ai/prompts.ts`).
+
+## Rédaction par l'IA
+
+1. L'API crée l'`AiGeneration` (entrée : métier et activité, **jamais** SIRET, dirigeant,
+   adresse ni téléphone) et enfile `generate-copy` (`jobId` = génération, 2 tentatives BullMQ).
+2. Le worker appelle Claude (SDK officiel, `ANTHROPIC_MODEL`) avec une sortie structurée dérivée
+   de `aiCopySchema`. La réponse est validée strictement : schéma Zod (longueurs), services
+   identiques à ceux saisis, aucune coordonnée (URL, e-mail, téléphone). Sinon, le modèle est
+   relancé avec les erreurs, **2 fois au plus** (`MAX_CALLS` = 3 appels).
+3. Tokens et coût (tarif `AI_PRICE_*_USD_PER_MTOK`) sont cumulés dans l'`AiGeneration` à chaque
+   appel et journalisés. Le worker n'écrit rien d'autre.
+4. L'API construit le contenu du site de façon déterministe (`buildOnboardingContent`) : la
+   copie IA ne fournit que des textes ; coordonnées et mentions légales viennent de la saisie.
+   Échec, clé absente ou copie périmée (réponses modifiées depuis) : textes par défaut du métier.
+
+Saisies libres (« ce qui vous distingue », métier « autre ») : transmises dans un bloc
+`<donnees>` délimité, le prompt système précise qu'il s'agit de données, jamais d'instructions,
+et interdit d'inventer labels, prix, années d'expérience ou avis (publicité trompeuse).
+
+**Coûts bornés** : `AI_GENERATIONS_PER_SITE` rédactions par site (5), coupe-circuit
+`AI_DAILY_GENERATION_LIMIT` par jour (500), un seul site en création par utilisateur, une
+génération à la fois. Une génération sans nouvelles depuis 3 minutes passe en échec à la lecture.
+
+## Mentions légales depuis le SIRET
+
+`GET /api/onboarding/siret/:siret` : clé de Luhn vérifiée d'abord, puis annuaire public
+`recherche-entreprises.api.gouv.fr` (URL configurable, jamais fournie par le client) avec 3 s de
+délai, cache Redis de 24 h et 20 recherches par utilisateur sur 10 minutes. Entreprise
+introuvable, fermée, non diffusible (`[ND]`) ou annuaire en panne : saisie manuelle.
+
+## Mise en ligne
+
+`POST /api/sites/:siteId/onboarding/launch` (propriétaire uniquement), dans une transaction avec
+le verrou du site : revalidation de toutes les réponses et du slug, contenu publié par
+`SitePublisher` (mêmes règles que l'éditeur, voir `editeur.md`), domaine `SUBDOMAIN` actif
+`<slug>.<SITES_BASE_DOMAIN>`, site `ACTIVE`, puis invalidation du cache (le cache négatif du
+nouvel hôte compris). Idempotente ; un slug pris entre-temps donne 409 `SLUG_TAKEN`.
+
+Sans paiement tant que Stripe n'est pas branché : `ONBOARDING_FREE_LAUNCH` (actif hors
+production, **désactivé par défaut en production**). L'étape 11 insère le Checkout avant cet
+appel ; l'étape 12 ajoute la recherche et l'achat de domaine à l'écran Domaine.
+
+## Écran Succès
+
+`GET …/onboarding/checklist` vérifie l'état réel : version publiée, hôte résolu par la même
+résolution que les sites (`InternalSitesService.byHost`), mentions légales présentes, plan du
+site servi (il découle du rendu). Le certificat n'est annoncé qu'en HTTPS (sous-domaines couverts
+par le certificat générique de l'infrastructure) ; en local : « En local, sans HTTPS ».

@@ -19,7 +19,14 @@ export class AuthStore {
   private loading: Promise<boolean> | null = null;
 
   readonly user = computed(() => this.me()?.user ?? null);
-  readonly sites = computed<readonly SiteSummary[]>(() => this.me()?.sites ?? []);
+  /** Sites créés (en ligne, suspendus) : ceux du tableau de bord. */
+  readonly sites = computed<readonly SiteSummary[]>(() =>
+    (this.me()?.sites ?? []).filter((site) => site.status !== 'ONBOARDING'),
+  );
+  /** Site en cours de création (inscription pas terminée), un seul à la fois. */
+  readonly onboardingSite = computed<SiteSummary | null>(
+    () => this.me()?.sites.find((site) => site.status === 'ONBOARDING') ?? null,
+  );
   readonly isAuthenticated = computed(() => this.me() !== null);
   readonly activeSite = computed<SiteSummary | null>(
     () => this.sites().find((site) => site.id === this.storedSiteId()) ?? this.sites()[0] ?? null,
@@ -48,6 +55,11 @@ export class AuthStore {
     } finally {
       this.clear();
     }
+  }
+
+  /** Relit l'utilisateur et ses sites (site créé ou mis en ligne par l'onboarding). */
+  async refresh(): Promise<void> {
+    await this.reload();
   }
 
   selectSite(siteId: string | null): void {

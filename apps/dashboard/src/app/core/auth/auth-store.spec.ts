@@ -58,4 +58,16 @@ describe('AuthStore', () => {
     store.selectSite('site-d-un-autre');
     expect(store.activeSite()?.id).toBe('s2');
   });
+
+  it('tient le site en cours de création à l’écart du tableau de bord', async () => {
+    const creating = { ...ME.sites[0], id: 's3', status: 'ONBOARDING' as const };
+    const { store } = setup(() => of({ ...ME, sites: [creating, ...ME.sites] }));
+    await store.ensureLoaded();
+
+    expect(store.sites().map((site) => site.id)).toEqual(['s1', 's2']);
+    expect(store.onboardingSite()?.id).toBe('s3');
+    expect(store.activeSite()?.id).toBe('s1');
+    store.selectSite('s3');
+    expect(store.activeSite()?.id).toBe('s1');
+  });
 });

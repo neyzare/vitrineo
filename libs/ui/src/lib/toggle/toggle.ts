@@ -29,7 +29,7 @@ import { BrnSwitch, BrnSwitchThumb } from '@spartan-ng/brain/switch';
   },
   template: `
     <brn-switch
-      class="relative inline-flex h-[22px] w-10 shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-toggle-off data-disabled:cursor-not-allowed data-disabled:opacity-50 max-lg:after:absolute max-lg:after:-inset-x-0.5 max-lg:after:-inset-y-[11px] max-lg:after:content-['']"
+      [class]="switchClass"
       [checked]="checked()"
       [disabled]="isDisabled()"
       [id]="inputId()"
@@ -47,6 +47,14 @@ import { BrnSwitch, BrnSwitchThumb } from '@spartan-ng/brain/switch';
   `,
 })
 export class Toggle implements ControlValueAccessor {
+  /**
+   * Classes du bouton interne, passées en liaison : en attribut statique, elles iraient aussi
+   * sur l'hôte `brn-switch` (`display: contents`), dont le `::after` agrandi couvrirait alors
+   * toute la ligne.
+   */
+  protected readonly switchClass =
+    "relative inline-flex h-[22px] w-10 shrink-0 cursor-pointer items-center rounded-full p-[3px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-toggle-off data-disabled:cursor-not-allowed data-disabled:opacity-50 max-lg:after:absolute max-lg:after:-inset-x-0.5 max-lg:after:-inset-y-[11px] max-lg:after:content-['']";
+
   readonly checkedInput = input(false, { alias: 'checked', transform: booleanAttribute });
   readonly checked = linkedSignal(this.checkedInput);
   readonly checkedChange = output<boolean>();
