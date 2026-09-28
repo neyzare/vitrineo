@@ -5,7 +5,7 @@ import {
   SITE_PATH,
 } from '@vitrio/shared-types';
 import type { FormSubmission } from '../app/core/site';
-import type { SitesEnv } from './env';
+import type { InternalApiEnv } from './env';
 
 /** Suite d'un envoi de formulaire : page de remerciement ou retour au formulaire avec un message. */
 export type FormOutcome =
@@ -92,7 +92,7 @@ export function isSameSiteRequest(headers: {
 /** Transmet la demande à l'API interne et traduit sa réponse. */
 export async function submitLead(
   request: InternalLeadRequest,
-  env: SitesEnv,
+  env: InternalApiEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<FormOutcome> {
   try {

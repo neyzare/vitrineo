@@ -5,7 +5,7 @@ import {
   SITE_PATH,
   type SiteEventType,
 } from '@vitrio/shared-types';
-import type { SitesEnv } from './env';
+import type { InternalApiEnv } from './env';
 
 /**
  * Types envoyés par le script du site (codes d'une lettre : le script reste sous 1 ko), et
@@ -113,7 +113,7 @@ let inFlight = 0;
 /** Transmet la statistique ; les erreurs sont ignorées (une statistique perdue n'est pas grave). */
 export async function submitCollect(
   request: InternalCollectRequest,
-  env: SitesEnv,
+  env: InternalApiEnv,
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
   if (inFlight >= MAX_IN_FLIGHT) return;

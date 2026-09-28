@@ -28,6 +28,8 @@ export class Seo {
 
   apply(page: PageSeo): void {
     const url = `https://${this.site.canonicalHost}${page.path}`;
+    // L'aperçu d'un brouillon n'est jamais indexé.
+    if (this.site.preview) page = { ...page, index: false };
     this.title.setTitle(page.title);
     this.meta.updateTag({ name: 'description', content: page.description });
     this.meta.updateTag({

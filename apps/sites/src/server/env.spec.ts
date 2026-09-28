@@ -8,6 +8,8 @@ describe('readSitesEnv', () => {
       internalApiUrl: 'http://localhost:3000/api',
       internalApiToken: DEV_INTERNAL_API_TOKEN,
       trustProxyHops: 0,
+      previewHost: 'apercu.localhost',
+      dashboardOrigin: 'http://localhost:4200',
     });
   });
 
@@ -27,9 +29,16 @@ describe('readSitesEnv', () => {
     };
     expect(() => readSitesEnv(production)).toThrow(/HOSTING_PROVIDER_NAME/);
     expect(() => readSitesEnv(production)).toThrow(/TURNSTILE_SITE_KEY/);
+    expect(() => readSitesEnv(production)).toThrow(/SITES_PREVIEW_URL/);
+    expect(() => readSitesEnv(production)).toThrow(/APP_URL/);
+    expect(() =>
+      readSitesEnv({ ...production, SITES_PREVIEW_URL: 'http://apercu.vitrio.fr' }),
+    ).toThrow(/SITES_PREVIEW_URL/);
     expect(
       readSitesEnv({
         ...production,
+        SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+        APP_URL: 'https://app.vitrio.fr',
         HOSTING_PROVIDER_NAME: 'OVH SAS',
         HOSTING_PROVIDER_ADDRESS: '2 rue Kellermann, 59100 Roubaix',
         HOSTING_PROVIDER_PHONE: '09 72 10 10 07',

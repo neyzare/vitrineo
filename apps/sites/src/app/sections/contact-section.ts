@@ -76,7 +76,7 @@ const FIELD =
 
       <form
         method="post"
-        action="/demande"
+        [attr.action]="preview ? null : '/demande'"
         data-lead-form
         class="on-light flex flex-col gap-4 rounded-block bg-surface p-6 text-ink sm:p-7"
         [attr.aria-labelledby]="section().id + '-formulaire'"
@@ -231,9 +231,16 @@ const FIELD =
           <div class="cf-turnstile" [attr.data-sitekey]="turnstileSiteKey" data-language="fr"></div>
         }
 
+        @if (preview) {
+          <!-- Aperçu de l'éditeur : aucune demande ne doit partir d'un brouillon. -->
+          <p class="rounded-field bg-accent-soft px-3.5 py-2.5 text-sm text-ink">
+            Aperçu : l’envoi du formulaire est désactivé.
+          </p>
+        }
         <button
           type="submit"
-          class="inline-flex h-[54px] cursor-pointer items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+          class="inline-flex h-[54px] cursor-pointer items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          [disabled]="preview"
         >
           Envoyer ma demande
         </button>
@@ -251,6 +258,8 @@ export class ContactSection {
   readonly section = input.required<SectionOf<'contact'>>();
 
   private readonly site = inject(SITE);
+  /** Aperçu du brouillon (éditeur) : formulaire affiché mais désactivé. */
+  protected readonly preview = this.site.preview === true;
   protected readonly business = this.site.content.business;
   protected readonly tel = telHref(this.business.phone);
   protected readonly limits = LEAD_FORM_LIMITS;

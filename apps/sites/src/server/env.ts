@@ -1,4 +1,4 @@
-import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { DEV_INTERNAL_API_TOKEN, normalizeHostname } from '@vitrio/shared-types';
 
 /** Hébergeur des sites, obligatoire dans les mentions légales (LCEN, art. 6). */
 export interface HostingProvider {
@@ -25,7 +25,17 @@ export interface SitesEnv {
    * un proxy de confiance : sinon n'importe qui pourrait l'inventer.
    */
   geoCityHeader?: string;
+  /**
+   * Hôte dédié à l'aperçu des brouillons (éditeur « Mon site »), jamais le domaine d'un client.
+   * Déduit de SITES_PREVIEW_URL (même variable que l'API, qui construit les liens).
+   */
+  previewHost: string;
+  /** Origine du dashboard (APP_URL) : seule page autorisée à afficher l'aperçu dans une iframe. */
+  dashboardOrigin: string;
 }
+
+/** Accès à l'API interne : tout ce dont ont besoin les appels du serveur de rendu. */
+export type InternalApiEnv = Pick<SitesEnv, 'internalApiUrl' | 'internalApiToken'>;
 
 /**
  * Configuration du serveur de rendu, validée au démarrage (fail fast) : en production, l'URL
@@ -65,6 +75,24 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
   if (geoCityHeader && !(trustProxyHops > 0)) {
     errors.push('GEO_CITY_HEADER exige un proxy de confiance (TRUST_PROXY_HOPS ≥ 1).');
   }
+  const previewUrl = env['SITES_PREVIEW_URL'] || (production ? '' : 'http://apercu.localhost:4300');
+  const appUrl = env['APP_URL'] || (production ? '' : 'http://localhost:4200');
+  let previewHost: string | null = null;
+  let dashboardOrigin = '';
+  try {
+    previewHost = normalizeHostname(new URL(previewUrl).host);
+    if (production && !previewUrl.startsWith('https://')) previewHost = null;
+  } catch {
+    previewHost = null;
+  }
+  if (!previewHost) {
+    errors.push('SITES_PREVIEW_URL est obligatoire (adresse https de l’aperçu des brouillons).');
+  }
+  try {
+    dashboardOrigin = new URL(appUrl).origin;
+  } catch {
+    errors.push('APP_URL est obligatoire (origine du dashboard, qui affiche l’aperçu).');
+  }
   const turnstileSiteKey = env['TURNSTILE_SITE_KEY'] || undefined;
   if (production && !turnstileSiteKey) {
     errors.push('TURNSTILE_SITE_KEY est obligatoire en production (formulaire des sites).');
@@ -79,5 +107,7 @@ export function readSitesEnv(env: NodeJS.ProcessEnv): SitesEnv {
     internalApiToken,
     trustProxyHops,
     ...(geoCityHeader ? { geoCityHeader } : {}),
+    previewHost: previewHost ?? '',
+    dashboardOrigin,
   };
 }

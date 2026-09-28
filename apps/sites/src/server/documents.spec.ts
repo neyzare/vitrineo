@@ -1,5 +1,5 @@
 import { siteFixture } from '../testing/site-fixture';
-import { errorPage, robotsTxt, sitemapXml, stripClientScripts } from './documents';
+import { errorPage, robotsTxt, sitemapXml, stripClientScripts, withBaseHref } from './documents';
 
 describe('stripClientScripts', () => {
   it('garde le script du site et Turnstile, pas les autres scripts externes', () => {
@@ -22,6 +22,29 @@ describe('stripClientScripts', () => {
     ].join('');
     expect(stripClientScripts(html)).toBe(
       '<script type="application/ld+json">{"@type":"Plumber"}</script><link rel="stylesheet" href="styles.css">',
+    );
+  });
+});
+
+describe('aperçu du brouillon', () => {
+  it('ne garde que les données structurées (ni statistiques ni Turnstile)', () => {
+    const html =
+      '<script src="/site.js" defer></script>' +
+      '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async></script>' +
+      '<script type="application/ld+json">{}</script>';
+    expect(stripClientScripts(html, { preview: true })).toBe(
+      '<script type="application/ld+json">{}</script>',
+    );
+  });
+
+  it('fait pointer la base du document vers l’aperçu', () => {
+    expect(
+      withBaseHref(
+        '<head><base href="/"><link rel="stylesheet" href="styles-AB12CD34.css"><link rel="canonical" href="https://a.fr/">',
+        '/apercu/abc.def/',
+      ),
+    ).toBe(
+      '<head><base href="/apercu/abc.def/"><link rel="stylesheet" href="/styles-AB12CD34.css"><link rel="canonical" href="https://a.fr/">',
     );
   });
 });

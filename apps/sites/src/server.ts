@@ -4,7 +4,11 @@ import {
   isMainModule,
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
-import { normalizeHostname } from '@vitrio/shared-types';
+import {
+  normalizeHostname,
+  PREVIEW_PATH_PREFIX,
+  PREVIEW_TOKEN_PATTERN,
+} from '@vitrio/shared-types';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -13,10 +17,12 @@ import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './s
 import {
   FORBIDDEN_PAGE,
   NOT_FOUND_PAGE,
+  PREVIEW_EXPIRED_PAGE,
   robotsTxt,
   sitemapXml,
   stripClientScripts,
   UNAVAILABLE_PAGE,
+  withBaseHref,
 } from './server/documents';
 import { readSitesEnv } from './server/env';
 import {
@@ -26,7 +32,7 @@ import {
   submittedValues,
   toLeadRequest,
 } from './server/lead-form';
-import { lookupSite, type RenderedSite } from './server/site-api';
+import { lookupPreview, lookupSite, type RenderedSite } from './server/site-api';
 
 // Hors production, le .env du dépôt (INTERNAL_API_URL, INTERNAL_API_TOKEN) s'il existe.
 if (process.env['NODE_ENV'] !== 'production' && existsSync('.env')) {
@@ -60,20 +66,17 @@ const angularApp = new AngularNodeAppEngine({ allowedHosts: ['*'] });
 const HASHED_ASSET = /-[A-Z0-9]{8}\.(?:js|mjs|css|woff2)$/;
 
 // Fichiers statiques (CSS, polices) : communs à tous les sites, sans donnée d'un client.
-app.use(
-  express.static(browserDistFolder, {
-    index: false,
-    redirect: false,
-    setHeaders: (res, filePath) => {
-      res.setHeader(
-        'cache-control',
-        HASHED_ASSET.test(filePath)
-          ? 'public, max-age=31536000, immutable'
-          : 'public, max-age=3600',
-      );
-    },
-  }),
-);
+const staticFiles = express.static(browserDistFolder, {
+  index: false,
+  redirect: false,
+  setHeaders: (res, filePath) => {
+    res.setHeader(
+      'cache-control',
+      HASHED_ASSET.test(filePath) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
+    );
+  },
+});
+app.use(staticFiles);
 
 // L'URL de la requête ne doit dépendre que du Host réel : on ignore les en-têtes
 // X-Forwarded-* (sinon une page mise en cache par le CDN pourrait être empoisonnée).
@@ -86,6 +89,80 @@ app.use((req, _res, next) => {
   delete req.headers['x-forwarded-prefix'];
   delete req.headers['forwarded'];
   next();
+});
+
+/**
+ * Aperçu du brouillon (iframe de l'éditeur « Mon site ») : `/apercu/<jeton>/<page>` sur l'hôte
+ * dédié (SITES_PREVIEW_URL), jamais sur le domaine d'un client. Le jeton signé désigne le
+ * site ; l'API interne le vérifie et renvoie le brouillon. Jamais mis en cache ni indexé,
+ * affichable seulement dans le dashboard, sans formulaire actif ni statistiques.
+ */
+const PREVIEW_ROUTE = new RegExp(`^${PREVIEW_PATH_PREFIX}([^/]+)(/.*)?$`);
+/** Fichiers du build (à la racine de l'hôte) : les pages d'aperçu y renvoient en absolu. */
+const PREVIEW_ASSET = /^\/[\w.-]+\.(?:css|js|mjs|woff2|ico|svg|png|webp)$/;
+
+app.use((req, res, next) => {
+  if (normalizeHostname(req.headers.host) !== env.previewHost) {
+    next();
+    return;
+  }
+  res.setHeader('cache-control', ERROR_CACHE_CONTROL);
+  res.setHeader('x-robots-tag', 'noindex, nofollow');
+  // Le jeton est dans l'URL : il ne doit fuiter vers aucun autre site.
+  res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('content-security-policy', `frame-ancestors ${env.dashboardOrigin}`);
+
+  // Fichiers du build (feuilles de style, polices) : servis à la racine, comme sur les sites.
+  if (PREVIEW_ASSET.test(req.path)) {
+    next();
+    return;
+  }
+  const match = PREVIEW_ROUTE.exec(req.path);
+  const token = match?.[1] ?? '';
+  if (!match || !PREVIEW_TOKEN_PATTERN.test(token)) {
+    res.status(404).type('html').send(NOT_FOUND_PAGE);
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).setHeader('allow', 'GET, HEAD').end();
+    return;
+  }
+  const baseHref = `${PREVIEW_PATH_PREFIX}${token}/`;
+  const page = match[2];
+  if (!page) {
+    res.redirect(302, baseHref);
+    return;
+  }
+
+  lookupPreview(token, env)
+    .then(async (lookup) => {
+      if (lookup.kind === 'unknown') {
+        res.status(404).type('html').send(PREVIEW_EXPIRED_PAGE);
+        return;
+      }
+      if (lookup.kind === 'unavailable') {
+        console.error(`Aperçu impossible : ${lookup.reason}`);
+        res.status(503).type('html').send(UNAVAILABLE_PAGE);
+        return;
+      }
+      // URL complète (base comprise) : le routeur retire lui-même la base (APP_BASE_HREF).
+      const response = await angularApp.handle(
+        new Request(`http://${env.previewHost}${baseHref}${page.slice(1)}`, {
+          headers: { host: env.previewHost, accept: 'text/html' },
+        }),
+        { site: { ...lookup.site, preview: true }, hosting: env.hosting, form: {}, baseHref },
+      );
+      if (!response) {
+        next();
+        return;
+      }
+      const html = withBaseHref(
+        stripClientScripts(await response.text(), { preview: true }),
+        baseHref,
+      );
+      res.status(response.status).type('html').send(html);
+    })
+    .catch(next);
 });
 
 /** IP du visiteur (limitation de débit, Turnstile) : jamais conservée. */
