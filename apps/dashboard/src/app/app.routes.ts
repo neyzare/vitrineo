@@ -65,6 +65,14 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./visibility/visibility').then((m) => m.Visibility),
       },
       {
+        path: 'mon-site',
+        canActivate: [hasSiteGuard],
+        // Avant de quitter l'écran : le brouillon en attente est enregistré.
+        canDeactivate: [(editor: { canLeave: () => Promise<boolean> }) => editor.canLeave()],
+        title: 'Mon site - Vitrio',
+        loadComponent: () => import('./site-editor/site-editor').then((m) => m.SiteEditor),
+      },
+      {
         path: 'bienvenue',
         title: 'Bienvenue - Vitrio',
         loadComponent: () => import('./shell/no-site').then((m) => m.NoSite),

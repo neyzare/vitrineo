@@ -1,0 +1,419 @@
+@let s = section();
+@switch (s.type) {
+  @case ('hero') {
+    <vt-field
+      label="Bandeau (facultatif)"
+      [controlId]="id('badge')"
+      [error]="error('badge')"
+      #badge
+    >
+      <input
+        vtInput
+        [id]="id('badge')"
+        maxlength="80"
+        [value]="hero().badge ?? ''"
+        [attr.aria-describedby]="badge.describedBy()"
+        [attr.aria-invalid]="!!error('badge')"
+        (input)="patch({ badge: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Titre" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="90"
+        [value]="hero().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Sous-titre" [controlId]="id('subtitle')" [error]="error('subtitle')" #subtitle>
+      <textarea
+        vtTextarea
+        rows="3"
+        [id]="id('subtitle')"
+        maxlength="220"
+        [value]="hero().subtitle"
+        [attr.aria-describedby]="subtitle.describedBy()"
+        [attr.aria-invalid]="!!error('subtitle')"
+        (input)="patch({ subtitle: value($event) })"
+      ></textarea>
+    </vt-field>
+    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
+      <vt-field
+        label="Bouton principal"
+        [controlId]="id('primaryCta')"
+        [error]="error('primaryCta')"
+        #cta
+      >
+        <input
+          vtInput
+          [id]="id('primaryCta')"
+          maxlength="40"
+          [value]="hero().primaryCta"
+          [attr.aria-describedby]="cta.describedBy()"
+          [attr.aria-invalid]="!!error('primaryCta')"
+          (input)="patch({ primaryCta: value($event) })"
+        />
+      </vt-field>
+      <vt-field
+        label="Bouton d’appel (facultatif)"
+        [controlId]="id('secondaryCta')"
+        [error]="error('secondaryCta')"
+        #cta2
+      >
+        <input
+          vtInput
+          [id]="id('secondaryCta')"
+          maxlength="40"
+          [value]="hero().secondaryCta ?? ''"
+          [attr.aria-describedby]="cta2.describedBy()"
+          [attr.aria-invalid]="!!error('secondaryCta')"
+          (input)="patch({ secondaryCta: value($event) })"
+        />
+      </vt-field>
+    </div>
+    <fieldset class="flex flex-col gap-2">
+      <legend class="mb-1.5 text-[13px] font-semibold text-ink-2">Points forts</legend>
+      @for (item of hero().highlights; track $index) {
+        <div class="flex items-start gap-2">
+          <input
+            vtInput
+            class="flex-1"
+            maxlength="40"
+            [value]="item"
+            [attr.aria-label]="'Point fort ' + ($index + 1)"
+            [attr.aria-invalid]="!!error('highlights.' + $index)"
+            (input)="setHighlight($index, value($event))"
+          />
+          <button
+            vtButton
+            variant="ghost"
+            size="icon"
+            [attr.aria-label]="'Retirer le point fort ' + ($index + 1)"
+            (click)="removeHighlight($index)"
+          >
+            <ng-icon name="lucideTrash2" size="16" aria-hidden="true" />
+          </button>
+        </div>
+        @if (error('highlights.' + $index); as message) {
+          <p class="text-[13px] text-error">{{ message }}</p>
+        }
+      }
+      @if (hero().highlights.length < max.highlights) {
+        <button vtButton variant="ghost" size="sm" class="self-start" (click)="addHighlight()">
+          <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter un point fort
+        </button>
+      }
+    </fieldset>
+    <div class="flex flex-col gap-1.5">
+      <span class="text-[13px] font-semibold text-ink-2">Photo de l’en-tête</span>
+      <vt-photo-field
+        [media]="hero().image"
+        [enabled]="uploadsEnabled()"
+        (mediaChange)="patch({ image: $event })"
+      />
+    </div>
+  }
+
+  @case ('services') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="services().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @for (item of services().items; track $index; let i = $index) {
+      <fieldset class="flex flex-col gap-3 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Service {{ i + 1 }}</legend>
+        <vt-field
+          label="Nom"
+          [controlId]="id('items.' + i + '.title')"
+          [error]="error('items.' + i + '.title')"
+          #t
+        >
+          <input
+            vtInput
+            [id]="id('items.' + i + '.title')"
+            maxlength="60"
+            [value]="item.title"
+            [attr.aria-describedby]="t.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.title')"
+            (input)="setService(i, { title: value($event) })"
+          />
+        </vt-field>
+        <vt-field
+          label="Description"
+          [controlId]="id('items.' + i + '.description')"
+          [error]="error('items.' + i + '.description')"
+          #d
+        >
+          <textarea
+            vtTextarea
+            rows="2"
+            [id]="id('items.' + i + '.description')"
+            maxlength="200"
+            [value]="item.description"
+            [attr.aria-describedby]="d.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.description')"
+            (input)="setService(i, { description: value($event) })"
+          ></textarea>
+        </vt-field>
+        <vt-photo-field
+          [media]="item.image"
+          [enabled]="uploadsEnabled()"
+          (mediaChange)="setService(i, { image: $event })"
+        />
+        @if (services().items.length > 1) {
+          <button vtButton variant="ghost" size="sm" class="self-start" (click)="removeService(i)">
+            <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Retirer ce service
+          </button>
+        }
+      </fieldset>
+    }
+    @if (services().items.length < max.services) {
+      <button vtButton variant="secondary" size="sm" class="self-start" (click)="addService()">
+        <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter un service
+      </button>
+    }
+  }
+
+  @case ('emergency') {
+    <vt-field label="Titre" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="80"
+        [value]="s.title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Texte" [controlId]="id('text')" [error]="error('text')" #text>
+      <textarea
+        vtTextarea
+        rows="4"
+        [id]="id('text')"
+        maxlength="300"
+        [value]="s.text"
+        [attr.aria-describedby]="text.describedBy()"
+        [attr.aria-invalid]="!!error('text')"
+        (input)="patch({ text: value($event) })"
+      ></textarea>
+    </vt-field>
+  }
+
+  @case ('gallery') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="gallery().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @for (item of gallery().items; track item.image.url; let i = $index) {
+      <fieldset class="flex flex-col gap-2.5 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Photo {{ i + 1 }}</legend>
+        <vt-photo-field
+          [media]="item.image"
+          [enabled]="uploadsEnabled()"
+          (mediaChange)="setGalleryItem(i, $event)"
+        />
+        <vt-field
+          label="Légende (facultative)"
+          [controlId]="id('items.' + i + '.caption')"
+          [error]="error('items.' + i + '.caption')"
+          #c
+        >
+          <input
+            vtInput
+            [id]="id('items.' + i + '.caption')"
+            maxlength="120"
+            [value]="item.caption ?? ''"
+            [attr.aria-describedby]="c.describedBy()"
+            (input)="setGalleryItem(i, item.image, value($event))"
+          />
+        </vt-field>
+      </fieldset>
+    }
+    @if (gallery().items.length < max.gallery) {
+      <div class="flex flex-col gap-1.5">
+        <span class="text-[13px] font-semibold text-ink-2">Nouvelle photo</span>
+        <vt-photo-field [enabled]="uploadsEnabled()" (mediaChange)="addGalleryPhoto($event)" />
+      </div>
+    }
+  }
+
+  @case ('reviews') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="reviews().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @if (reviews().googleSummary; as summary) {
+      <p class="rounded-control bg-panel px-3 py-2.5 text-[13px] text-ink-2">
+        Note Google : {{ decimal(summary.rating) }} sur 5 ({{ summary.count }} avis), synchronisée
+        le {{ syncedOn(summary.syncedAt) }}. Elle se met à jour toute seule.
+      </p>
+    }
+    @for (item of reviews().items; track $index; let i = $index) {
+      <fieldset class="flex flex-col gap-3 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Avis {{ i + 1 }}</legend>
+        <div class="grid grid-cols-[1fr_auto] gap-3">
+          <vt-field
+            label="Client"
+            [controlId]="id('items.' + i + '.author')"
+            [error]="error('items.' + i + '.author')"
+            #a
+          >
+            <input
+              vtInput
+              [id]="id('items.' + i + '.author')"
+              maxlength="40"
+              [value]="item.author"
+              [attr.aria-describedby]="a.describedBy()"
+              [attr.aria-invalid]="!!error('items.' + i + '.author')"
+              (input)="setReview(i, { author: value($event) })"
+            />
+          </vt-field>
+          <vt-field label="Note" [controlId]="id('items.' + i + '.rating')">
+            <select
+              vtSelect
+              [id]="id('items.' + i + '.rating')"
+              (change)="setReview(i, { rating: +value($event) })"
+            >
+              @for (rating of ratings; track rating) {
+                <option [value]="rating" [selected]="rating === item.rating">
+                  {{ rating }} sur 5
+                </option>
+              }
+            </select>
+          </vt-field>
+        </div>
+        <vt-field
+          label="Avis"
+          [controlId]="id('items.' + i + '.text')"
+          [error]="error('items.' + i + '.text')"
+          #r
+        >
+          <textarea
+            vtTextarea
+            rows="2"
+            [id]="id('items.' + i + '.text')"
+            maxlength="300"
+            [value]="item.text"
+            [attr.aria-describedby]="r.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.text')"
+            (input)="setReview(i, { text: value($event) })"
+          ></textarea>
+        </vt-field>
+        <button vtButton variant="ghost" size="sm" class="self-start" (click)="removeReview(i)">
+          <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Retirer cet avis
+        </button>
+      </fieldset>
+    }
+    @if (reviews().items.length < max.reviews) {
+      <button vtButton variant="secondary" size="sm" class="self-start" (click)="addReview()">
+        <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter un avis
+      </button>
+    }
+  }
+
+  @case ('area') {
+    <vt-field label="Titre" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="area().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Texte (facultatif)" [controlId]="id('text')" [error]="error('text')" #text>
+      <textarea
+        vtTextarea
+        rows="3"
+        [id]="id('text')"
+        maxlength="300"
+        [value]="area().text ?? ''"
+        [attr.aria-describedby]="text.describedBy()"
+        [attr.aria-invalid]="!!error('text')"
+        (input)="patch({ text: value($event) })"
+      ></textarea>
+    </vt-field>
+    <vt-field
+      label="Communes desservies"
+      [controlId]="id('cities')"
+      [error]="citiesError()"
+      hint="Une commune par ligne, la principale en premier (40 au maximum)."
+      #cities
+    >
+      <!-- Mise à jour en quittant le champ : les lignes vides en cours de saisie sont gardées. -->
+      <textarea
+        vtTextarea
+        rows="6"
+        [id]="id('cities')"
+        [value]="citiesText()"
+        [attr.aria-describedby]="cities.describedBy()"
+        [attr.aria-invalid]="!!citiesError()"
+        (change)="setCities(value($event))"
+      ></textarea>
+    </vt-field>
+  }
+
+  @case ('contact') {
+    <vt-field label="Titre" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="s.title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Texte (facultatif)" [controlId]="id('text')" [error]="error('text')" #text>
+      <textarea
+        vtTextarea
+        rows="3"
+        [id]="id('text')"
+        maxlength="300"
+        [value]="s.text ?? ''"
+        [attr.aria-describedby]="text.describedBy()"
+        [attr.aria-invalid]="!!error('text')"
+        (input)="patch({ text: value($event) })"
+      ></textarea>
+    </vt-field>
+    <p class="text-[13px] text-muted">
+      Le formulaire de demande est ajouté automatiquement : chaque demande arrive dans vos
+      prospects.
+    </p>
+  }
+
+  @case ('legal') {
+    <p class="text-[13px] text-muted">
+      Les mentions légales et la politique de confidentialité sont générées à partir de vos
+      informations d’entreprise, et tenues à jour par Vitrio.
+    </p>
+  }
+}

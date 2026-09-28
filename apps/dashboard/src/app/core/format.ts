@@ -114,3 +114,16 @@ export function formatMonth(day: string): string {
 function capitalize(value: string): string {
   return value.charAt(0).toLocaleUpperCase('fr-FR') + value.slice(1);
 }
+
+/** Ancienneté d'un événement passé : « à l’instant », « il y a 5 min », « il y a 3 jours ». */
+export function formatAgo(iso: string, now = new Date()): string {
+  const minutes = Math.max(0, Math.round((now.getTime() - Date.parse(iso)) / 60_000));
+  if (minutes < 1) return 'à l’instant';
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `il y a ${hours} h`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return 'hier';
+  if (days < 31) return `il y a ${days} jours`;
+  return `le ${new Date(iso).toLocaleDateString('fr-FR', { timeZone: TIME_ZONE, day: 'numeric', month: 'long' })}`;
+}

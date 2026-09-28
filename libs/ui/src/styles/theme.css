@@ -31,6 +31,9 @@
   --color-surface-hover: #f8faf7;
   /* Ligne sélectionnée d'un tableau (prospect ouvert dans la fiche). */
   --color-row-active: #eef8f5;
+  /* Élément sélectionné pour modification (section de l'éditeur « Mon site »). */
+  --color-selection: #eff6ff;
+  --color-selection-ring: #2563eb;
   --color-background: #f5f6f2;
   --color-panel: #f1f3ef;
   --color-hover: #f1f5f9;
