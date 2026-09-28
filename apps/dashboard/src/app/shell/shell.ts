@@ -1,9 +1,10 @@
+import { BillingBanner } from '../billing/billing-banner';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { PLAN_LABELS } from '@vitrio/shared-types';
+import { hasFeature, PLAN_LABELS } from '@vitrio/shared-types';
 import {
   Badge,
   BottomNav,
@@ -43,6 +44,7 @@ import { SiteContext } from '../core/site/site-context';
     Sidebar,
     SiteSwitcher,
     TopBar,
+    BillingBanner,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh bg-background' },
@@ -122,6 +124,9 @@ import { SiteContext } from '../core/site/site-context';
           </a>
         </vt-top-bar>
       </div>
+      @if (billingAlert(); as alert) {
+        <vt-billing-banner [alert]="alert" />
+      }
       <router-outlet />
     </div>
 
@@ -148,6 +153,7 @@ export class Shell {
     this.site.layout.hasValue() ? this.site.layout.value() : undefined,
   );
   protected readonly newLeads = computed(() => this.layout()?.newLeads ?? 0);
+  protected readonly billingAlert = computed(() => this.layout()?.billingAlert ?? null);
 
   protected readonly navItems = computed<SidebarNavItem[]>(() => {
     const layout = this.layout();
@@ -159,6 +165,7 @@ export class Shell {
         link: '/prospects',
         badge: layout?.newLeads,
         badgeLabel: 'nouveaux',
+        locked: !!layout && !hasFeature(layout.plan, 'leads'),
       },
       { label: 'Visibilité', icon: 'lucideChartLine', link: '/visibilite' },
       { label: 'Mon site', icon: 'lucideGlobe', link: '/mon-site' },
@@ -168,6 +175,7 @@ export class Shell {
         link: '/conseils',
         badge: layout?.adviceTodo,
         badgeLabel: 'à lire',
+        locked: !!layout && !hasFeature(layout.plan, 'advice'),
       },
       { label: 'Abonnement', icon: 'lucideCreditCard', link: '/abonnement' },
       { label: 'Paramètres', icon: 'lucideSettings', link: '/parametres' },

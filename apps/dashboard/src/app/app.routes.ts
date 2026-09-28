@@ -1,5 +1,6 @@
 import { isDevMode } from '@angular/core';
 import { Route } from '@angular/router';
+import { featureGuard } from './billing/feature-guard';
 import { authGuard, guestGuard, hasSiteGuard } from './core/auth/auth-guards';
 import {
   launchedGuard,
@@ -37,6 +38,13 @@ export const appRoutes: Route[] = [
     path: 'inscription',
     canActivate: [authGuard],
     children: [
+      {
+        // Retour de Stripe Checkout : attend la mise en ligne faite par le serveur.
+        path: 'paiement',
+        title: 'Paiement confirmé - Vitrio',
+        loadComponent: () =>
+          import('./onboarding/payment-return-page').then((m) => m.PaymentReturnPage),
+      },
       {
         path: 'succes',
         canActivate: [launchedGuard],
@@ -108,7 +116,7 @@ export const appRoutes: Route[] = [
       },
       {
         path: 'prospects',
-        canActivate: [hasSiteGuard],
+        canActivate: [hasSiteGuard, featureGuard('leads')],
         title: 'Prospects - Vitrio',
         loadComponent: () => import('./prospects/prospects').then((m) => m.Prospects),
         children: [
@@ -132,6 +140,12 @@ export const appRoutes: Route[] = [
         canDeactivate: [(editor: { canLeave: () => Promise<boolean> }) => editor.canLeave()],
         title: 'Mon site - Vitrio',
         loadComponent: () => import('./site-editor/site-editor').then((m) => m.SiteEditor),
+      },
+      {
+        path: 'abonnement',
+        canActivate: [hasSiteGuard],
+        title: 'Abonnement - Vitrio',
+        loadComponent: () => import('./billing/billing-page').then((m) => m.BillingPage),
       },
       // Ancienne page d'attente (avant l'onboarding) : l'inscription la remplace.
       { path: 'bienvenue', redirectTo: '/inscription' },

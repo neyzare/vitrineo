@@ -9,7 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { tradeDefinition } from '@vitrio/site-schema';
 import {
@@ -23,6 +24,7 @@ import {
 } from '@vitrio/shared-types';
 import { Button, cn, IconTile, type VitrioIconName } from '@vitrio/ui';
 import { formatEuros } from '../core/format';
+import { isStripeUrl } from '../billing/billing-api';
 import { apiErrorMessage } from '../core/http-errors';
 import { OnboardingFooter, OnboardingHeading } from './onboarding-footer';
 import { OnboardingStore } from './onboarding-store';
@@ -68,10 +70,13 @@ import { OnboardingStore } from './onboarding-store';
           <div class="mt-2 flex items-start gap-3 rounded-card border border-line bg-surface p-5">
             <vt-icon-tile icon="lucideCreditCard" />
             <p class="text-sm leading-normal text-ink-2">
-              @if (freeLaunch()) {
+              @if (billingEnabled()) {
+                <strong class="font-semibold text-ink">Paiement sécurisé par Stripe.</strong>
+                Vous saisissez votre carte sur la page de paiement, puis votre site est mis en
+                ligne. Sans engagement : résiliable en ligne à tout moment.
+              } @else if (freeLaunch()) {
                 <strong class="font-semibold text-ink">Aucun paiement aujourd’hui.</strong>
-                Le paiement en ligne ouvre très bientôt : nous vous préviendrons avant toute
-                facturation.
+                Le paiement en ligne n’est pas configuré sur cet environnement.
               } @else {
                 <strong class="font-semibold text-ink"
                   >Paiement en ligne bientôt disponible.</strong
@@ -147,9 +152,9 @@ import { OnboardingStore } from './onboarding-store';
                 class="animate-spin"
                 aria-hidden="true"
               />
-              Mise en ligne…
+              {{ billingEnabled() ? 'Redirection vers le paiement…' : 'Mise en ligne…' }}
             } @else {
-              Mettre mon site en ligne
+              {{ billingEnabled() ? 'Payer et mettre en ligne' : 'Mettre mon site en ligne' }}
             }
           </button>
           <div aria-live="polite" class="contents">
@@ -168,7 +173,7 @@ import { OnboardingStore } from './onboarding-store';
     <vt-onboarding-footer
       [step]="5"
       back="/inscription/domaine"
-      label="Mettre en ligne"
+      [label]="billingEnabled() ? 'Payer et publier' : 'Mettre en ligne'"
       [disabled]="!canLaunch()"
       [pending]="pending()"
       (continued)="launch()"
@@ -186,11 +191,17 @@ export class PlanStep {
   protected readonly termsError = signal(false);
   private readonly terms = viewChild<ElementRef<HTMLInputElement>>('terms');
   protected readonly pending = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly error = signal<string | null>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('paiement') === 'annule'
+      ? 'Paiement annulé : votre site n’est pas encore en ligne. Vous pouvez reprendre quand vous voulez.'
+      : null,
+  );
+  private readonly document = inject(DOCUMENT);
 
   protected readonly freeLaunch = computed(() => this.store.state()?.freeLaunch ?? false);
-  /** Sans paiement possible, la mise en ligne attend l'étape 11 (Stripe). */
-  protected readonly canLaunch = computed(() => this.freeLaunch());
+  /** Paiement par Stripe Checkout, puis mise en ligne à la confirmation du paiement. */
+  protected readonly billingEnabled = computed(() => this.store.state()?.billingEnabled ?? false);
+  protected readonly canLaunch = computed(() => this.billingEnabled() || this.freeLaunch());
   protected readonly baseDomain = computed(() => this.store.state()?.baseDomain ?? 'vitrio.fr');
   protected readonly businessName = computed(
     () => this.store.answers().activity?.businessName ?? 'Votre site',
@@ -248,6 +259,13 @@ export class PlanStep {
     this.error.set(null);
     try {
       await this.store.save('plan', { plan: this.plan() });
+      if (this.billingEnabled()) {
+        const { url } = await this.store.checkout();
+        if (!isStripeUrl(url)) throw new Error('URL inattendue');
+        // Page de paiement Stripe ; retour sur /inscription/paiement une fois payé.
+        this.document.location.assign(url);
+        return;
+      }
       await this.store.launch();
       await this.router.navigate(['/inscription', 'succes']);
     } catch (error) {
