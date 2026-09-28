@@ -1,4 +1,5 @@
 import type { SiteContentInput } from '../site-content.schema';
+import { tradeDefinition } from '../trades';
 import { plumberModernContent, type PlumberTemplateInput } from './plombier-moderne';
 
 export * from './plombier-moderne';
@@ -18,5 +19,5 @@ export const SITE_TEMPLATES: Readonly<Record<string, SiteTemplate>> = {
 
 /** Type schema.org d'un métier ; `LocalBusiness` pour un métier sans type dédié. */
 export function schemaOrgType(trade: string): string {
-  return SITE_TEMPLATES[trade]?.schemaOrgType ?? 'LocalBusiness';
+  return tradeDefinition(trade).schemaOrgType;
 }

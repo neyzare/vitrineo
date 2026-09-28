@@ -97,6 +97,13 @@ enum SiteStyle {
   WARM
 }
 
+/// Typographie du site : paire de polices auto-hébergées par apps/sites.
+enum SiteFont {
+  MODERN
+  ELEGANT
+  ROUNDED
+}
+
 model Site {
   id                     String     @id @default(uuid(7)) @db.Uuid
   name                   String
@@ -105,12 +112,17 @@ model Site {
   /// Métier choisi à l'onboarding (clé d'un template de `libs/shared/site-schema`).
   trade                  String
   style                  SiteStyle  @default(MODERN)
+  font                   SiteFont   @default(MODERN)
   primaryColor           String     @default("#0e7c66")
   status                 SiteStatus @default(ONBOARDING)
   /// Durée de conservation des prospects (RGPD), en mois.
   leadRetentionMonths    Int        @default(36)
-  /// Dernière étape d'onboarding atteinte (1 à 5), pour reprendre là où l'on s'était arrêté.
+  /// Dernière étape d'onboarding atteinte (1 à 6, `ONBOARDING_STEPS`), pour reprendre là où
+  /// l'on s'était arrêté.
   onboardingStep         Int        @default(1)
+  /// Réponses de l'onboarding, étape par étape (`onboardingAnswersSchema`, validé à chaque
+  /// lecture et écriture). Conservées après la mise en ligne (historique de la création).
+  onboarding             Json?
   /// Version actuellement en ligne. Le rendu public ne lit que celle-ci.
   publishedContentId     String?    @unique @db.Uuid
   /// Purge du cache demandée (publication) et pas encore confirmée par le worker : file
@@ -139,6 +151,7 @@ model Site {
   monthlyReports       MonthlyReport[]
   notificationSettings NotificationSettings?
   integrations         Integration[]
+  aiGenerations        AiGeneration[]
 
   /// Reprise des purges de cache perdues (balayage du worker).
   @@index([cachePurgePendingSince])
@@ -185,6 +198,8 @@ model SiteContent {
   primaryColor        String
   /// Modèle, copié dans `Site.style` à la publication.
   style               SiteStyle
+  /// Typographie, copiée dans `Site.font` à la publication.
+  font                SiteFont          @default(MODERN)
   /// Compteur d'enregistrements du brouillon : verrou optimiste de l'enregistrement
   /// automatique (deux onglets ouverts ne s'écrasent pas en silence).
   revision            Int               @default(1)
@@ -682,4 +697,44 @@ model Integration {
 
   @@unique([id, siteId])
   @@unique([siteId, provider])
+}
+
+enum AiGenerationStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// Rédaction des textes d'un site par l'IA (onboarding). Le worker n'écrit que la copie
+/// (`output`) et le journal de coût ; l'API construit le contenu du site à partir d'elle.
+/// Une seule génération en cours par site (index unique partiel, migration SQL).
+model AiGeneration {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  siteId       String             @db.Uuid
+  status       AiGenerationStatus @default(QUEUED)
+  /// Réponses (métier, activité) envoyées à l'IA : la copie leur correspond.
+  input        Json
+  /// Copie validée par `aiCopySchema`.
+  output       Json?
+  /// Modèle appelé (`ANTHROPIC_MODEL` au moment de l'appel).
+  model        String?
+  /// Appels à l'API Claude (1 + nouvelles tentatives sur JSON invalide).
+  attempts     Int                @default(0)
+  inputTokens  Int                @default(0)
+  outputTokens Int                @default(0)
+  /// Coût estimé en micro-dollars, au tarif configuré du modèle.
+  costMicroUsd Int                @default(0)
+  /// Cause de l'échec, pour le support (jamais affichée telle quelle).
+  error        String?
+  createdAt    DateTime           @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([id, siteId])
+  @@index([siteId, createdAt])
+  /// Budget global journalier (nombre de générations du jour).
+  @@index([createdAt])
 }

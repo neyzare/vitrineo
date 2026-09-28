@@ -82,6 +82,8 @@ export const businessSchema = z.object({
   hours: z.array(openingHoursSchema).max(7),
   /** Précision affichée à côté des horaires (« urgences 7j/7 »). */
   hoursNote: optionalText(80),
+  /** Logo affiché dans l'en-tête ; sans logo, le nom sert de logo texte. */
+  logo: mediaSchema.optional(),
   /** Informations des mentions légales, générées automatiquement. */
   legal: z.object({
     legalName: text(120),

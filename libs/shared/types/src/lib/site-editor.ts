@@ -7,7 +7,25 @@ import type { MediaStatus, SiteStatus, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /** Couleurs proposées (maquette AppMonSite), toutes lisibles sous du texte blanc (AA). */
-export const SITE_COLOR_PALETTE = ['#0B3B33', '#1D4ED8', '#B45309', '#6D28D9', '#0F172A'] as const;
+export const SITE_COLOR_PALETTE = [
+  '#0B3B33',
+  '#1D4ED8',
+  '#B45309',
+  '#6D28D9',
+  '#BE123C',
+  '#0F172A',
+] as const;
+export type SiteColor = (typeof SITE_COLOR_PALETTE)[number];
+
+/** Nom de chaque couleur, lu par les lecteurs d'écran. */
+export const SITE_COLOR_NAMES: Readonly<Record<SiteColor, string>> = {
+  '#0B3B33': 'Vert sapin',
+  '#1D4ED8': 'Bleu roi',
+  '#B45309': 'Ambre',
+  '#6D28D9': 'Violet',
+  '#BE123C': 'Framboise',
+  '#0F172A': 'Bleu nuit',
+};
 
 export const SITE_STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
   MODERN: 'Artisan, moderne',
