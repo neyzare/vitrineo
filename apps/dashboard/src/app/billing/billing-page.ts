@@ -251,7 +251,9 @@ export function frenchDate(
                 >{{ cardLabel(card.brand) }}</span
               >
               <span class="flex flex-1 flex-col gap-0.5">
-                <span class="text-sm font-semibold">Carte finissant par {{ card.last4 }}</span>
+                <span class="text-sm font-semibold whitespace-nowrap"
+                  >Carte finissant par {{ card.last4 }}</span
+                >
                 <span class="text-xs text-muted"
                   >Expire en {{ pad(card.expMonth) }}/{{ card.expYear % 100 }}</span
                 >

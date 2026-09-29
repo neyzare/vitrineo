@@ -195,7 +195,10 @@ export class Shell {
     const reportMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
     return {
       title: `Formule ${PLAN_LABELS[layout.plan]}`,
-      text: `Votre rapport de ${formatMonth(reportMonth)} arrive le 1er ${formatMonth(layout.nextReportOn)}.`,
+      // Rapport mensuel : seulement avec les conseils IA (formule Pro et plus).
+      text: hasFeature(layout.plan, 'advice')
+        ? `Votre rapport de ${formatMonth(reportMonth)} arrive le 1er ${formatMonth(layout.nextReportOn)}.`
+        : 'Passez à Pro pour le suivi des prospects et le rapport mensuel.',
     };
   });
 
@@ -218,12 +221,7 @@ export class Shell {
     })),
   );
 
-  protected readonly siteUrl = computed(() => {
-    const domain = this.site.site()?.primaryDomain;
-    if (!domain) return null;
-    // En local, les sites sont servis en http sur le port 4300 (`<slug>.localhost:4300`).
-    return domain.endsWith('.localhost') ? `http://${domain}:4300` : `https://${domain}`;
-  });
+  protected readonly siteUrl = this.site.siteUrl;
 
   constructor() {
     // Referme le menu mobile après chaque navigation.

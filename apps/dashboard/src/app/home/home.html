@@ -55,15 +55,8 @@
       title="Vos premières statistiques arrivent"
       description="Dès que votre site recevra des visites, vous verrez ici vos visites, vos appels et vos demandes."
     >
-      @if (site.site()?.primaryDomain; as domain) {
-        <a
-          vtButton
-          variant="secondary"
-          size="sm"
-          [href]="'https://' + domain"
-          target="_blank"
-          rel="noopener"
-        >
+      @if (site.siteUrl(); as url) {
+        <a vtButton variant="secondary" size="sm" [href]="url" target="_blank" rel="noopener">
           <ng-icon name="lucideExternalLink" size="16" aria-hidden="true" />Voir mon site
         </a>
       }
