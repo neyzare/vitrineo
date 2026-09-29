@@ -102,6 +102,7 @@ Voir `docs/architecture/abonnement.md`. Pour tester en local :
 
    Reporter le secret affiché (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET`, puis relancer l'API
    et le worker (le worker traite les événements).
+
 3. Parcours : inscription jusqu'à « Payer et mettre en ligne », carte de test
    `4242 4242 4242 4242` (date future, CVC quelconque). Carte refusée au renouvellement :
    `4000 0000 0000 0341`. Écran Abonnement : changer de formule, carte, résilier (portail).

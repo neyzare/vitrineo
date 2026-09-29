@@ -23,7 +23,11 @@ describe('validateWorkerEnv', () => {
   });
 
   it('exige Stripe et l’API interne en production (inscriptions payées)', () => {
-    const production = { ...validEnv, NODE_ENV: 'production', TOKEN_ENCRYPTION_KEY: 'k'.repeat(44) };
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      TOKEN_ENCRYPTION_KEY: 'k'.repeat(44),
+    };
     expect(() => validateWorkerEnv(production)).toThrow(/STRIPE_SECRET_KEY est obligatoire/);
     const complete = validateWorkerEnv({
       ...production,
