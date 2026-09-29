@@ -72,7 +72,8 @@
         }
       },
       "options": {
-        "port": 4300
+        "port": 4300,
+        "allowedHosts": [".test"]
       },
       "dependsOn": ["tracker"]
     },
