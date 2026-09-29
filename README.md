@@ -96,7 +96,8 @@ Voir `docs/architecture/abonnement.md`. Pour tester en local :
    (`stripe login`), puis relayer les webhooks vers l'API :
 
    ```sh
-   stripe listen --forward-to localhost:3000/api/webhooks/stripe
+   stripe listen --forward-to localhost:3000/api/webhooks/stripe \
+     --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.finalized,invoice.paid,invoice.payment_failed,invoice.voided,invoice.marked_uncollectible
    ```
 
    Reporter le secret affiché (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET`, puis relancer l'API
