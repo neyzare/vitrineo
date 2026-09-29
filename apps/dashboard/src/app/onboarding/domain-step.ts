@@ -182,7 +182,7 @@ type Selection =
             [attr.aria-invalid]="ownDomainError() ? true : null"
             [attr.aria-describedby]="ownField.describedBy()"
             [(ngModel)]="ownDomain"
-            (ngModelChange)="ownDomainError.set(null)"
+            (ngModelChange)="ownDomainError.set(null); ownDomainValue.set($event)"
           />
         </vt-field>
       }
@@ -271,9 +271,11 @@ export class DomainStep {
   protected ownDomain = this.saved?.choice?.kind === 'connect' ? this.saved.choice.hostname : '';
   protected readonly ownDomainError = signal<string | null>(null);
   /** Domaine affiché dans la carte « Adresse e-mail pro » : jamais un nom déjà pris. */
+  protected readonly ownDomainValue = signal(this.ownDomain);
   protected readonly mailDomain = computed(
     () =>
       this.purchaseHostname() ||
+      (this.selection().kind === 'connect' && normalizeCustomHostname(this.ownDomainValue())) ||
       this.suggestions().find((item) => item.included)?.hostname ||
       'votre-entreprise.fr',
   );
