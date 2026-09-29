@@ -74,7 +74,10 @@ nouvel hôte compris). Idempotente ; un slug pris entre-temps donne 409 `SLUG_TA
 
 Sans paiement tant que Stripe n'est pas branché : `ONBOARDING_FREE_LAUNCH` (actif hors
 production, **désactivé par défaut en production**). L'étape 11 insère le Checkout avant cet
-appel ; l'étape 12 ajoute la recherche et l'achat de domaine à l'écran Domaine.
+appel. À l'écran Domaine (étape 12), l'artisan choisit le domaine inclus dans sa formule, garde
+l'adresse gratuite seule, ou indique un domaine qu'il possède (`answers.domain.choice`, voir
+`domaines.md`) ; le sous-domaine gratuit est toujours créé et sert tant que le domaine n'est pas
+actif.
 
 ## Écran Succès
 
