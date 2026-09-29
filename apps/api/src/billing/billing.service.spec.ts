@@ -39,12 +39,10 @@ function setup(
     billingPortal: { sessions: { create: vi.fn().mockResolvedValue({ url: 'https://portal' }) } },
     subscriptions: {
       list: vi.fn().mockResolvedValue({ data: options.stripeSubscriptions ?? [] }),
-      retrieve: vi
-        .fn()
-        .mockResolvedValue({
-          id: 'sub_1',
-          items: { data: [{ id: 'si_1', price: { id: 'price_pro_MONTH' } }] },
-        }),
+      retrieve: vi.fn().mockResolvedValue({
+        id: 'sub_1',
+        items: { data: [{ id: 'si_1', price: { id: 'price_pro_MONTH' } }] },
+      }),
     },
   };
   const catalog = {

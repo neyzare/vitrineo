@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { Button } from '@vitrio/ui';
 import { OnboardingStore } from './onboarding-store';
@@ -9,8 +9,9 @@ const POLL_INTERVAL_MS = 2_000;
 const MAX_WAIT_MS = 90_000;
 
 /**
- * Retour de Stripe Checkout (`/inscription/paiement`) : le paiement est confirmé par webhook,
- * puis le serveur met le site en ligne. La page attend cet état, puis ouvre l'écran Succès.
+ * Retour de Stripe Checkout (`/inscription/paiement?session_id=…`) : le paiement est confirmé
+ * par webhook, puis le serveur met le site en ligne. La page attend cet état sans rien
+ * affirmer avant, puis ouvre l'écran Succès.
  * Si l'artisan ferme l'onglet, la mise en ligne se fait quand même.
  */
 @Component({
@@ -34,19 +35,22 @@ const MAX_WAIT_MS = 90_000;
     </span>
     <div class="flex max-w-[520px] flex-col gap-2" aria-live="polite">
       <h1 class="font-display text-[28px] font-bold tracking-tight">
-        {{ late() ? 'Paiement reçu, mise en ligne en cours' : 'Paiement confirmé' }}
+        {{ late() ? 'Paiement pas encore confirmé' : 'Nous vérifions votre paiement…' }}
       </h1>
       <p class="text-base text-muted">
         @if (late()) {
-          La mise en ligne prend plus de temps que prévu. Elle se fera automatiquement : revenez sur
-          cette page dans quelques minutes.
+          Si votre paiement a abouti, votre site sera mis en ligne automatiquement dans quelques
+          minutes. Sinon, vous pouvez reprendre le paiement.
         } @else {
-          Nous mettons votre site en ligne, cela prend quelques secondes.
+          Dès qu’il est confirmé, votre site est mis en ligne. Cela prend quelques secondes.
         }
       </p>
     </div>
     @if (late()) {
-      <a vtButton variant="secondary" routerLink="/">Aller à mon tableau de bord</a>
+      <div class="flex flex-wrap justify-center gap-2">
+        <a vtButton routerLink="/inscription/formule">Reprendre le paiement</a>
+        <a vtButton variant="secondary" routerLink="/">Aller à mon tableau de bord</a>
+      </div>
     }
   `,
 })
@@ -61,6 +65,11 @@ export class PaymentReturnPage {
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) clearTimeout(this.timer);
     });
+    // Arrivée sans retour de Stripe (lien copié, favori) : rien à attendre ici.
+    if (!inject(ActivatedRoute).snapshot.queryParamMap.get('session_id')) {
+      void this.router.navigate(['/inscription']);
+      return;
+    }
     void this.poll();
   }
 

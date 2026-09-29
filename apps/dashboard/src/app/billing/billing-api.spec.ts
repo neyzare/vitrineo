@@ -11,6 +11,9 @@ import {
 } from '@angular/router';
 import { AuthStore } from '../core/auth/auth-store';
 import { isStripeUrl } from './billing-api';
+import { frenchDate } from './billing-page';
+import { apiErrorMessage } from '../core/http-errors';
+import { HttpErrorResponse } from '@angular/common/http';
 import { featureGuard } from './feature-guard';
 
 describe('isStripeUrl', () => {
@@ -51,5 +54,24 @@ describe('featureGuard', () => {
     expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe(
       '/abonnement?fonction=leads',
     );
+  });
+});
+
+describe('frenchDate', () => {
+  const now = new Date(2026, 8, 29);
+  it('écrit « 1er » et n’ajoute l’année que si besoin', () => {
+    expect(frenchDate(new Date(2026, 9, 1), 'long', 'if-other', now)).toBe('1er octobre');
+    expect(frenchDate(new Date(2027, 0, 12), 'long', 'if-other', now)).toBe('12 janvier 2027');
+    expect(frenchDate(new Date(2026, 8, 1), 'short', 'always', now)).toBe('1er sept. 2026');
+  });
+});
+
+describe('apiErrorMessage', () => {
+  it('ne montre jamais le message technique d’une erreur serveur', () => {
+    const error = new HttpErrorResponse({
+      status: 500,
+      error: { message: 'Internal server error' },
+    });
+    expect(apiErrorMessage(error, 'Réessayez.')).toBe('Réessayez.');
   });
 });

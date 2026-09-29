@@ -214,14 +214,14 @@ let nextId = 0;
           <fieldset
             class="mt-2 flex flex-col gap-4 border-t border-line-soft pt-5"
             formGroupName="legal"
+            aria-describedby="act-legal-help"
           >
-            <legend class="float-left mb-1 flex w-full flex-col gap-1">
-              <span class="text-[15px] font-semibold">Mentions légales</span>
-              <span class="text-[13px] font-normal text-muted">
-                Obligatoires sur tout site professionnel. Votre SIRET suffit : nous retrouvons le
-                reste.
-              </span>
-            </legend>
+            <!-- Nom du groupe : la légende seule ; l'aide est reliée par aria-describedby. -->
+            <legend class="float-left text-[15px] font-semibold">Mentions légales</legend>
+            <p id="act-legal-help" class="-mt-3 text-[13px] text-muted">
+              Obligatoires sur tout site professionnel. Votre SIRET suffit : nous retrouvons le
+              reste.
+            </p>
             <div class="flex items-start gap-2.5">
               <vt-field
                 class="flex-1"

@@ -1,5 +1,15 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
@@ -44,16 +54,21 @@ const INVOICE_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone
 /** Abonnements remplacés par une nouvelle souscription (Checkout), pas modifiés au portail. */
 const REPLACEABLE: readonly SubscriptionStatus[] = ['CANCELED', 'INCOMPLETE_EXPIRED', 'UNPAID'];
 
-const longDate = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
-const shortDate = new Intl.DateTimeFormat('fr-FR', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
+/**
+ * Date à la française, « 1er » compris (« 1er octobre », « 1er sept. 2026 ») ; l'année seulement
+ * si demandée ou si elle diffère de l'année en cours.
+ */
+export function frenchDate(
+  value: Date,
+  month: 'long' | 'short',
+  year: 'always' | 'if-other' = 'always',
+  now = new Date(),
+): string {
+  const withYear = year === 'always' || value.getFullYear() !== now.getFullYear();
+  const monthName = new Intl.DateTimeFormat('fr-FR', { month }).format(value);
+  const day = value.getDate();
+  return `${day === 1 ? '1er' : day} ${monthName}${withYear ? ` ${value.getFullYear()}` : ''}`;
+}
 
 /**
  * Écran Abonnement (maquette AppAbonnement) : formules (changement dans le portail Stripe, ou
@@ -93,7 +108,9 @@ const shortDate = new Intl.DateTimeFormat('fr-FR', {
       }
       @if (error()) {
         <p
-          class="rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink"
+          #errorBox
+          tabindex="-1"
+          class="scroll-mt-6 rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink focus:outline-none"
         >
           {{ error() }}
         </p>
@@ -108,7 +125,7 @@ const shortDate = new Intl.DateTimeFormat('fr-FR', {
               <h2 [id]="'plan-' + plan" class="font-display text-xl font-bold tracking-tight">
                 {{ details[plan].label }}
               </h2>
-              @if (isCurrent(plan)) {
+              @if (isCurrentPlan(plan)) {
                 <vt-badge tone="green">Actuelle</vt-badge>
               } @else if (plan === 'premium') {
                 <vt-badge tone="amber">Le plus complet</vt-badge>
@@ -324,7 +341,9 @@ const shortDate = new Intl.DateTimeFormat('fr-FR', {
                       }}</vt-badge>
                     </td>
                     <td class="py-2.5 text-right">
-                      @if (invoice.pdfUrl) {
+                      @if (!invoice.pdfUrl) {
+                        <span class="text-faint">Indisponible</span>
+                      } @else {
                         <a
                           [href]="invoice.pdfUrl"
                           target="_blank"
@@ -438,6 +457,8 @@ export class BillingPage {
   protected readonly billing = signal<BillingResponse | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
+  private readonly errorBox = viewChild<ElementRef<HTMLElement>>('errorBox');
+  private readonly injector = inject(Injector);
   protected readonly pending = signal(false);
   protected readonly interval = signal<BillingInterval>('MONTH');
   protected readonly isOwner = computed(() => this.site.site()?.role === 'OWNER');
@@ -474,6 +495,17 @@ export class BillingPage {
     }
   }
 
+  /** Formule en cours, quelle que soit la période affichée (badge « Actuelle »). */
+  protected isCurrentPlan(plan: PlanId): boolean {
+    const data = this.billing();
+    if (!data) return false;
+    const subscription = data.subscription;
+    if (subscription && !REPLACEABLE.includes(subscription.status))
+      return subscription.plan === plan;
+    return !subscription && data.plan === plan;
+  }
+
+  /** Formule et période en cours : rien à choisir sur cette carte. */
   protected isCurrent(plan: PlanId): boolean {
     const data = this.billing();
     if (!data) return false;
@@ -487,7 +519,7 @@ export class BillingPage {
   protected planClass(plan: PlanId): string {
     return cn(
       'flex flex-col gap-[18px] rounded-card bg-surface p-6',
-      this.isCurrent(plan) ? 'border-2 border-primary p-[23px]' : 'border border-line',
+      this.isCurrentPlan(plan) ? 'border-2 border-primary p-[23px]' : 'border border-line',
     );
   }
 
@@ -531,7 +563,7 @@ export class BillingPage {
 
   protected nextChargeDate(): string {
     const end = this.billing()?.subscription?.currentPeriodEnd;
-    return end ? longDate.format(new Date(end)) : '';
+    return end ? frenchDate(new Date(end), 'long', 'if-other') : '';
   }
 
   protected nextCharge(): string {
@@ -546,11 +578,11 @@ export class BillingPage {
   }
 
   protected formatDate(day: string): string {
-    return longDate.format(new Date(day));
+    return frenchDate(new Date(day), 'long');
   }
 
   protected formatShort(iso: string): string {
-    return shortDate.format(new Date(iso));
+    return frenchDate(new Date(iso), 'short');
   }
 
   protected euros(cents: number): string {
@@ -573,6 +605,15 @@ export class BillingPage {
         apiErrorMessage(error, 'Le paiement est indisponible pour le moment. Réessayez.'),
       );
       this.pending.set(false);
+      // Le message est en haut de page : il est ramené sous les yeux (et lu).
+      afterNextRender(
+        () => {
+          const box = this.errorBox()?.nativeElement;
+          box?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          box?.focus({ preventScroll: true });
+        },
+        { injector: this.injector },
+      );
     }
   }
 }

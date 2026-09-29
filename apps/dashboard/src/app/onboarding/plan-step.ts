@@ -107,7 +107,7 @@ import { OnboardingStore } from './onboarding-store';
               <dd>{{ monthly() }}</dd>
             </div>
             <div class="flex justify-between gap-3">
-              <dt class="text-ink-2">Adresse {{ baseDomain() }}</dt>
+              <dt class="text-ink-2">Adresse du site</dt>
               <dd>Incluse</dd>
             </div>
             <div class="flex justify-between gap-3">
@@ -173,7 +173,7 @@ import { OnboardingStore } from './onboarding-store';
     <vt-onboarding-footer
       [step]="5"
       back="/inscription/domaine"
-      [label]="billingEnabled() ? 'Payer et publier' : 'Mettre en ligne'"
+      [label]="billingEnabled() ? 'Payer et mettre en ligne' : 'Mettre en ligne'"
       [disabled]="!canLaunch()"
       [pending]="pending()"
       (continued)="launch()"

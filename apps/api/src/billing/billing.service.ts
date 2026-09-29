@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import { STRIPE_METADATA, type Stripe } from '@vitrio/server-stripe';
-import { legalAnswersSchema } from '@vitrio/site-schema';
+import { legalAnswersSchema, parseSiteContent } from '@vitrio/site-schema';
 import {
   BILLING_ERRORS,
   type BillingAlert,
@@ -120,6 +120,10 @@ export class BillingService {
         locale: 'fr',
         line_items: [{ price, quantity: 1 }],
         subscription_data: { metadata, default_tax_rates: [taxRate] },
+        // Vitrio facture lui-même (TVA française par taux explicite) : pas de « Managed
+        // Payments », que Stripe active par défaut sur les nouveaux comptes et qui refuse les
+        // taux de TVA fournis.
+        managed_payments: { enabled: false },
         metadata,
         // Factures conformes (B2B) : adresse obligatoire, numéro de TVA proposé.
         billing_address_collection: 'required',
@@ -221,6 +225,7 @@ export class BillingService {
         select: {
           ...SITE_PLAN_SELECT,
           name: true,
+          publishedContent: { select: { data: true, schemaVersion: true } },
           domains: { select: { ...SITE_DOMAIN_SELECT, expiresAt: true } },
           subscription: {
             select: {
@@ -284,9 +289,7 @@ export class BillingService {
         ...invoice,
         issuedAt: invoice.issuedAt.toISOString(),
       })),
-      billingName: legal.success
-        ? `${site.name}, ${legal.data.postalCode} ${legal.data.city}`
-        : site.name,
+      billingName: billingName(site.name, legal.success ? legal.data : null, site.publishedContent),
       domain: domain
         ? {
             hostname: domain.hostname,
@@ -361,4 +364,25 @@ function alreadySubscribed(): ConflictException {
     message: 'Un abonnement est déjà en cours pour ce site.',
     code: BILLING_ERRORS.alreadySubscribed,
   });
+}
+
+/**
+ * « Plomberie Martin, 45000 Orléans » : ville des mentions légales de l'inscription, sinon de
+ * l'adresse du site publié.
+ */
+function billingName(
+  name: string,
+  legal: { postalCode: string; city: string } | null,
+  published: { data: unknown; schemaVersion: number } | null,
+): string {
+  const address =
+    legal ??
+    (published ? parsedAddress(parseSiteContent(published.data, published.schemaVersion)) : null);
+  return address ? `${name}, ${address.postalCode} ${address.city}` : name;
+}
+
+function parsedAddress(
+  parsed: ReturnType<typeof parseSiteContent>,
+): { postalCode: string; city: string } | null {
+  return parsed.success ? parsed.data.business.address : null;
 }
