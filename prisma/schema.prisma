@@ -233,7 +233,11 @@ enum DomainType {
 }
 
 enum DomainStatus {
+  /// Domaine inclus choisi : commande chez le registrar à venir ou en cours (après paiement).
+  REGISTERING
+  /// Domaine relié (ou acheté) dont les DNS ne sont pas encore vérifiés.
   PENDING_VERIFICATION
+  /// Inutilisé : la preuve de propriété et le routage sont vérifiés ensemble (ACTIVE).
   VERIFIED
   ACTIVE
   FAILED
@@ -253,6 +257,13 @@ model Domain {
   verificationToken String?
   verifiedAt        DateTime?
   lastCheckedAt     DateTime?
+  /// Dernier problème constaté (DNS, commande), affichable à l'artisan.
+  lastIssue         String?
+  /// Domaine actif dont les DNS ne pointent plus vers Vitrio depuis cette date.
+  failingSince      DateTime?
+  /// Commande chez le registrar, en étapes enregistrées (une relance ne rachète jamais).
+  registrarCartId   String?
+  registrarOrderId  String?
   registeredAt      DateTime?
   expiresAt         DateTime?
   autoRenew         Boolean      @default(true)
@@ -261,9 +272,12 @@ model Domain {
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
 
+  // Index uniques partiels (migration 20260929100000_domains) : un seul domaine inclus non
+  // échoué et un seul domaine principal par site.
   @@unique([id, siteId])
   @@index([siteId])
   @@index([status, expiresAt])
+  @@index([status, lastCheckedAt])
 }
 
 enum MediaStatus {

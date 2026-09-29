@@ -79,6 +79,8 @@ export interface BillingResponse {
     status: DomainStatus;
     /** Renouvellement d'un domaine acheté par Vitrio (étape 12). */
     renewsOn: IsoDate | null;
+    /** Acheté par Vitrio et inclus dans la formule. */
+    managedByVitrio: boolean;
   } | null;
 }
 

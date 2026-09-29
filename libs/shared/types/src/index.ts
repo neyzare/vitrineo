@@ -12,3 +12,4 @@ export * from './lib/site-editor';
 export * from './lib/site-rendering';
 export * from './lib/onboarding';
 export * from './lib/billing';
+export * from './lib/domains';

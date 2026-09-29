@@ -30,6 +30,7 @@ export const DOMAIN_TYPES = ['SUBDOMAIN', 'CUSTOM'] as const;
 export type DomainType = (typeof DOMAIN_TYPES)[number];
 
 export const DOMAIN_STATUSES = [
+  'REGISTERING',
   'PENDING_VERIFICATION',
   'VERIFIED',
   'ACTIVE',
