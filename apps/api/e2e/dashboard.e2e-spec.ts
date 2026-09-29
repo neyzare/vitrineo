@@ -168,7 +168,9 @@ describe('Accueil du dashboard (e2e)', () => {
     expect(response.body as SiteLayoutResponse).toMatchObject({
       newLeads: 1,
       adviceTodo: 1,
-      plan: null,
+      // Site sans abonnement : formule choisie à l'inscription (Premium dans les tests).
+      plan: 'premium',
+      billingAlert: null,
     });
   });
 

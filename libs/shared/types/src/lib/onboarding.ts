@@ -34,8 +34,10 @@ export interface OnboardingResponse<TAnswers = unknown> {
   suggestedSlug: string | null;
   /** Domaine des sous-domaines gratuits (`vitrio.fr`, `localhost` en local). */
   baseDomain: string;
-  /** Mise en ligne sans paiement possible (avant l'étape 11). */
+  /** Mise en ligne sans paiement (développement, sans Stripe). */
   freeLaunch: boolean;
+  /** Paiement par Stripe Checkout avant la mise en ligne. */
+  billingEnabled: boolean;
   /** Envoi du logo possible (stockage configuré). */
   uploadsEnabled: boolean;
 }

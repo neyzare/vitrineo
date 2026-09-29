@@ -1,3 +1,8 @@
+import { createStripeClient } from '@vitrio/server-stripe';
+import { BillingMailService } from '../billing/billing-mail.service';
+import { BillingProcessor } from '../billing/billing.processor';
+import { InternalApiClient } from '../billing/internal-api.client';
+import { StripeSyncService, WORKER_STRIPE } from '../billing/stripe-sync.service';
 import { AiCopyService } from '../ai/ai-copy.service';
 import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
@@ -50,6 +55,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.googleSync },
       { name: QUEUES.media },
       { name: QUEUES.ai },
+      { name: QUEUES.billing },
     ),
   ],
   providers: [
@@ -114,6 +120,19 @@ import { SitesProcessor } from '../sites/sites.processor';
     },
     AiCopyService,
     AiProcessor,
+    {
+      // Stripe si la clé est fournie ; sinon les événements restent en attente (journal).
+      provide: WORKER_STRIPE,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) => {
+        const key = config.get('STRIPE_SECRET_KEY', { infer: true });
+        return key ? createStripeClient(key) : null;
+      },
+    },
+    InternalApiClient,
+    StripeSyncService,
+    BillingMailService,
+    BillingProcessor,
   ],
 })
 export class AppModule {}

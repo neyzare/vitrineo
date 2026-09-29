@@ -299,4 +299,17 @@ describe('Inscription en 6 étapes (e2e)', () => {
       expect(response.body).toEqual({ found: false, legal: null });
     }
   });
+
+  it('refuse le paiement et le webhook quand Stripe n’est pas configuré', async () => {
+    const cookie = await newUser('onb-sans-stripe');
+    const { siteId } = (await post(cookie, '/api/onboarding', { trade: 'plombier' }).expect(201))
+      .body as OnboardingResponse;
+    const refused = await post(cookie, `/api/sites/${siteId}/billing/checkout`, {
+      plan: 'pro',
+      interval: 'MONTH',
+    }).expect(409);
+    expect(refused.body.code).toBe('BILLING_DISABLED');
+    await post(cookie, `/api/sites/${siteId}/onboarding/checkout`).expect(409);
+    await e2e.http().post('/api/webhooks/stripe').send('{}').expect(404);
+  });
 });

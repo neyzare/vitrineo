@@ -9,6 +9,7 @@ function setup(options: {
   sent?: string[];
   smsError?: Error;
   ownerPhone?: string | null;
+  plan?: 'essentiel' | 'pro';
 }) {
   const lead = {
     id: 'lead-1',
@@ -26,6 +27,8 @@ function setup(options: {
     firstContactAt: options.firstContactAt ?? null,
     site: {
       status: 'ACTIVE',
+      onboarding: null,
+      subscription: { plan: options.plan ?? 'pro', status: 'ACTIVE' },
       notificationSettings: options.settings ?? null,
       domains: [{ hostname: 'plomberie-martin.fr', isPrimary: true, type: 'CUSTOM' }],
       members: [
@@ -108,6 +111,17 @@ describe('LeadNotificationsService', () => {
     const notUrgent = setup({ settings: { smsOnUrgentLead: true } });
     await notUrgent.service.leadReceived(job);
     expect(notUrgent.sms.send).not.toHaveBeenCalled();
+  });
+
+  it('n’envoie pas de SMS avec la formule Essentiel (alertes SMS réservées à Pro)', async () => {
+    const essentiel = setup({
+      isUrgent: true,
+      plan: 'essentiel',
+      settings: { smsOnUrgentLead: true, smsPhone: '07 11 22 33 44' },
+    });
+    await essentiel.service.leadReceived(job);
+    expect(essentiel.sms.send).not.toHaveBeenCalled();
+    expect(essentiel.mailer.send).toHaveBeenCalled();
   });
 
   it('ne renvoie pas un e-mail déjà parti quand le job est rejoué', async () => {

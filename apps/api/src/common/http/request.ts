@@ -1,4 +1,4 @@
-import type { SiteMemberRole } from '@vitrio/shared-types';
+import type { PlanId, SiteMemberRole } from '@vitrio/shared-types';
 import type { Request } from 'express';
 
 /** Utilisateur de la session courante, posé par le SessionGuard. */
@@ -12,6 +12,8 @@ export interface RequestUser {
 export interface RequestSite {
   id: string;
   role: SiteMemberRole;
+  /** Formule effective (`sitePlan`) : droits vérifiés par le FeatureGuard. */
+  plan: PlanId | null;
 }
 
 export interface AppRequest extends Request {

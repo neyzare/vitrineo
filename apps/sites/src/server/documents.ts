@@ -57,6 +57,17 @@ export const UNAVAILABLE_PAGE = errorPage(
   'Le site ne peut pas être affiché pour le moment. Réessayez dans quelques minutes.',
 );
 
+/**
+ * Site en pause (impayé, fin d'abonnement) : page propre au nom du site, jamais une erreur
+ * technique ni son contenu.
+ */
+export function suspendedPage(name: string): string {
+  return errorPage(
+    `${name} : site momentanément indisponible`,
+    'Ce site est en pause pour le moment. Revenez un peu plus tard.',
+  );
+}
+
 /** Scripts autorisés dans les pages : données structurées, script du site, Turnstile. */
 const ALLOWED_SCRIPT =
   /type="application\/ld\+json"|src="\/site\.js"|src="https:\/\/challenges\.cloudflare\.com\/turnstile\//;

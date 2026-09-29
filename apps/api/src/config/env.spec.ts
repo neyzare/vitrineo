@@ -51,6 +51,8 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      STRIPE_SECRET_KEY: 'sk_live_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: token,
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -71,6 +73,8 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      STRIPE_SECRET_KEY: 'sk_live_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -94,6 +98,8 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      STRIPE_SECRET_KEY: 'sk_live_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -108,6 +114,8 @@ describe('validateApiEnv', () => {
     const production = {
       ...validEnv,
       NODE_ENV: 'production',
+      STRIPE_SECRET_KEY: 'sk_live_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
@@ -118,6 +126,17 @@ describe('validateApiEnv', () => {
     expect(
       validateApiEnv({ ...production, SITES_BASE_DOMAIN: 'vitrio.fr' }).SITES_BASE_DOMAIN,
     ).toBe('vitrio.fr');
+  });
+
+  it('réserve la mise en ligne gratuite au développement sans Stripe', () => {
+    const stripe = { STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' };
+    expect(validateApiEnv({ ...validEnv, ...stripe }).ONBOARDING_FREE_LAUNCH).toBe(false);
+    expect(() =>
+      validateApiEnv({ ...validEnv, ...stripe, ONBOARDING_FREE_LAUNCH: 'true' }),
+    ).toThrow(/ONBOARDING_FREE_LAUNCH est réservé/);
+    expect(() => validateApiEnv({ ...validEnv, STRIPE_SECRET_KEY: 'sk_test_x' })).toThrow(
+      /vont ensemble/,
+    );
   });
 
   it('accepte un annuaire SIRET désactivé (saisie manuelle)', () => {

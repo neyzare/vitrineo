@@ -3,13 +3,17 @@ import {
   createParamDecorator,
   type ExecutionContext,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '@vitrio/server-prisma';
 import type { SiteMemberRole } from '@vitrio/shared-types';
+import { SITE_PLAN_SELECT, sitePlan } from '../billing/site-plan';
+import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import type { AppRequest, RequestSite } from '../common/http/request';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,6 +36,7 @@ export class SiteAccessGuard implements CanActivate {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reflector: Reflector,
+    @Optional() @Inject(STRIPE) private readonly stripe: StripeContext | null = null,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -45,7 +50,7 @@ export class SiteAccessGuard implements CanActivate {
 
     const membership = await this.prisma.siteMember.findUnique({
       where: { siteId_userId: { siteId, userId: user.id } },
-      select: { role: true, site: { select: { status: true } } },
+      select: { role: true, site: { select: { status: true, ...SITE_PLAN_SELECT } } },
     });
     if (!membership || membership.site.status === 'CLOSED') {
       throw new NotFoundException();
@@ -59,7 +64,11 @@ export class SiteAccessGuard implements CanActivate {
       throw new ForbiddenException();
     }
 
-    request.site = { id: siteId, role: membership.role };
+    request.site = {
+      id: siteId,
+      role: membership.role,
+      plan: sitePlan(membership.site, this.stripe !== null),
+    };
     return true;
   }
 }

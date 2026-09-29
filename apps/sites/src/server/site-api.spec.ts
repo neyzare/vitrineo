@@ -29,6 +29,16 @@ describe('lookupSite', () => {
     expect((init.headers as Record<string, string>)['x-internal-token']).toBe('jeton');
   });
 
+  it('signale un site en pause sans son contenu', async () => {
+    const body = { suspended: true, siteId: 's1', name: 'Plomberie Martin' };
+    const lookup = await lookupSite(
+      'martin.fr',
+      env,
+      fetcher(new Response(JSON.stringify(body), { status: 200 })) as never,
+    );
+    expect(lookup).toEqual({ kind: 'suspended', name: 'Plomberie Martin' });
+  });
+
   it('distingue un hôte inconnu (404) d’une panne (503 côté serveur)', async () => {
     expect(
       await lookupSite('x.fr', env, fetcher(new Response('', { status: 404 })) as never),

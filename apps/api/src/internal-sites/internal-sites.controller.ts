@@ -8,7 +8,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { SiteRenderResponse } from '@vitrio/shared-types';
+import type { SiteHostResponse, SiteRenderResponse } from '@vitrio/shared-types';
 import { IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/decorators';
 import { InternalCollectDto, InternalLeadDto } from './internal-sites.dto';
@@ -45,8 +45,8 @@ export class InternalSitesController {
 
   /** Site publié servi pour ce Host (voir InternalSitesService). */
   @Get('by-host')
-  byHost(@Query() query: ByHostQueryDto): Promise<SiteRenderResponse> {
-    return this.sites.byHost(query.host);
+  byHost(@Query() query: ByHostQueryDto): Promise<SiteHostResponse> {
+    return this.sites.hostResponse(query.host);
   }
 
   /** Aperçu du brouillon d'un site (lien signé de l'éditeur), jamais mis en cache. */

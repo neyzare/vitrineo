@@ -2,6 +2,7 @@ import {
   INTERNAL_TOKEN_HEADER,
   normalizeHostname,
   PREVIEW_TOKEN_PATTERN,
+  type SuspendedSiteResponse,
 } from '@vitrio/shared-types';
 import type { RenderedSite } from '../app/core/site';
 import type { InternalApiEnv } from './env';
@@ -10,6 +11,8 @@ export type { RenderedSite };
 
 export type SiteLookup =
   | { kind: 'found'; site: RenderedSite }
+  /** Site en pause : page d'indisponibilité (503), sans contenu. */
+  | { kind: 'suspended'; name: string }
   | { kind: 'unknown' }
   | { kind: 'unavailable'; reason: string };
 
@@ -57,7 +60,9 @@ async function fetchSite(
     });
     if (response.status === 404) return { kind: 'unknown' };
     if (!response.ok) return { kind: 'unavailable', reason: `API ${response.status}` };
-    return { kind: 'found', site: (await response.json()) as RenderedSite };
+    const body = (await response.json()) as RenderedSite | SuspendedSiteResponse;
+    if ('suspended' in body && body.suspended) return { kind: 'suspended', name: body.name };
+    return { kind: 'found', site: body as RenderedSite };
   } catch (error) {
     return { kind: 'unavailable', reason: String(error) };
   }

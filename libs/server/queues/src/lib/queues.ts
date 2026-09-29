@@ -11,6 +11,7 @@ export const QUEUES = {
   googleSync: 'google-sync',
   media: 'media',
   ai: 'ai',
+  billing: 'billing',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -20,7 +21,25 @@ export const NOTIFICATION_JOBS = {
   passwordReset: 'password-reset',
   leadReceived: 'lead-received',
   leadFollowUp: 'lead-follow-up',
+  /** Paiement refusé : e-mail au propriétaire avec le lien de mise à jour de la carte. */
+  paymentFailed: 'payment-failed',
+  /** Site mis en pause (impayé ou fin d'abonnement). */
+  sitePaused: 'site-paused',
 } as const;
+
+/**
+ * E-mail de facturation d'un site. `reference` rend l'envoi unique (facture, abonnement) :
+ * un événement Stripe rejoué n'envoie pas deux fois le même e-mail.
+ */
+export interface BillingNotificationJob {
+  siteId: string;
+  reference: string;
+}
+
+export const billingNotificationJobId = {
+  paymentFailed: (invoiceId: string) => `payment-failed-${invoiceId}`,
+  sitePaused: (reference: string) => `site-paused-${reference}`,
+};
 
 /**
  * Nouvelle demande reçue par un site : e-mail à l'artisan, SMS si urgente, puis relance
@@ -63,7 +82,7 @@ export interface PasswordResetJob {
   email: string;
 }
 
-export type NotificationJob = PasswordResetJob | LeadReceivedJob;
+export type NotificationJob = PasswordResetJob | LeadReceivedJob | BillingNotificationJob;
 
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
@@ -202,6 +221,26 @@ export function searchConsoleSyncOptions(
       ttl: initial ? 60_000 : 24 * 60 * 60_000,
     },
   };
+}
+
+/** Jobs de la file `billing`. */
+export const BILLING_JOBS = {
+  /** Traitement d'un événement Stripe reçu par le webhook (`StripeEvent`). */
+  processEvent: 'process-stripe-event',
+  /**
+   * Toutes les 5 minutes : reprend les événements jamais traités (Redis indisponible à la
+   * réception), puis filet de sécurité des impayés trop anciens.
+   */
+  sweep: 'sweep-billing',
+} as const;
+
+export interface ProcessStripeEventJob {
+  eventId: string;
+}
+
+/** Un événement Stripe n'est mis en file qu'une fois, même rejoué par Stripe ou le balayage. */
+export function stripeEventJobId(eventId: string): string {
+  return `stripe-${eventId}`;
 }
 
 /** Jobs de la file `ai`. */

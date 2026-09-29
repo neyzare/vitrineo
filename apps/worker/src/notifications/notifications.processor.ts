@@ -1,6 +1,8 @@
+import { BillingMailService } from '../billing/billing-mail.service';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import {
+  type BillingNotificationJob,
   type LeadReceivedJob,
   NOTIFICATION_JOBS,
   type NotificationJob,
@@ -19,6 +21,7 @@ export class NotificationsProcessor extends WorkerHost {
   constructor(
     private readonly passwordReset: PasswordResetService,
     private readonly leads: LeadNotificationsService,
+    private readonly billing: BillingMailService,
   ) {
     super();
   }
@@ -31,6 +34,10 @@ export class NotificationsProcessor extends WorkerHost {
         return this.leads.leadReceived(job.data as LeadReceivedJob);
       case NOTIFICATION_JOBS.leadFollowUp:
         return this.leads.followUp(job.data as LeadReceivedJob);
+      case NOTIFICATION_JOBS.paymentFailed:
+        return this.billing.paymentFailed(job.data as BillingNotificationJob);
+      case NOTIFICATION_JOBS.sitePaused:
+        return this.billing.sitePaused(job.data as BillingNotificationJob);
       default:
         this.logger.warn(`Job inconnu ignoré : ${job.name}`);
     }

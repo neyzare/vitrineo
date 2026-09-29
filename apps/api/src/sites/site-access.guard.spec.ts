@@ -7,7 +7,10 @@ import { SiteAccessGuard } from './site-access.guard';
 const SITE_ID = '0198f7a2-1111-7000-8000-000000000001';
 
 function setup(
-  membership: { role: 'OWNER' | 'EDITOR'; site: { status: string } } | null,
+  membership: {
+    role: 'OWNER' | 'EDITOR';
+    site: { status: string; onboarding?: unknown; subscription?: unknown };
+  } | null,
   roles?: string[],
 ) {
   const findUnique = vi.fn().mockResolvedValue(membership);
@@ -32,11 +35,15 @@ describe('SiteAccessGuard', () => {
   it('autorise un membre et pose le site vérifié sur la requête', async () => {
     const { guard, request, context, findUnique } = setup({
       role: 'EDITOR',
-      site: { status: 'ACTIVE' },
+      site: {
+        status: 'ACTIVE',
+        onboarding: null,
+        subscription: { plan: 'pro', status: 'ACTIVE' },
+      },
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(request.site).toEqual({ id: SITE_ID, role: 'EDITOR' });
+    expect(request.site).toEqual({ id: SITE_ID, role: 'EDITOR', plan: 'pro' });
     expect(findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { siteId_userId: { siteId: SITE_ID, userId: 'user-1' } } }),
     );

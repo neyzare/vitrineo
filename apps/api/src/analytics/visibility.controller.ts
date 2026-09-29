@@ -1,3 +1,4 @@
+import { hasFeature } from '@vitrio/shared-types';
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import type { VisibilityResponse } from '@vitrio/shared-types';
 import type { RequestSite } from '../common/http/request';
@@ -12,10 +13,13 @@ export class VisibilityController {
 
   /** Écran Visibilité : Google, audience, appareils, pages, communes, recherches. */
   @Get('visibility')
-  get(
+  async get(
     @CurrentSite() site: RequestSite,
     @Query() query: DashboardQueryDto,
   ): Promise<VisibilityResponse> {
-    return this.visibility.visibility(site.id, query.period);
+    const visibility = await this.visibility.visibility(site.id, query.period);
+    // Statistiques de base pour toutes les formules ; données Search Console à partir de Pro.
+    if (hasFeature(site.plan, 'searchConsole')) return visibility;
+    return { ...visibility, google: null, searches: [] };
   }
 }

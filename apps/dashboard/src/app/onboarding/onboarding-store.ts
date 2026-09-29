@@ -146,6 +146,32 @@ export class OnboardingStore {
     this.auth.selectSite(siteId);
   }
 
+  /** Page de paiement Stripe Checkout de l'abonnement choisi. */
+  checkout(): Promise<{ url: string }> {
+    const siteId = this.siteId();
+    if (!siteId) throw new Error('Inscription non commencée.');
+    return this.api.checkout(siteId);
+  }
+
+  /**
+   * Relit l'inscription (retour du paiement : mise en ligne faite par le serveur). `siteId`
+   * vient du retour de Stripe : après le rechargement de la page, le site peut déjà être en
+   * ligne, donc absent de `onboardingSite`.
+   */
+  async refresh(
+    siteId = this.siteId() ?? this.auth.onboardingSite()?.id,
+  ): Promise<OnboardingState | null> {
+    if (!siteId) return null;
+    const state = await this.api.get(siteId);
+    this.state.set(state);
+    if (state.status === 'ACTIVE') {
+      this.launchedSiteId.set(siteId);
+      await this.auth.refresh();
+      this.auth.selectSite(siteId);
+    }
+    return state;
+  }
+
   slugAvailability(slug: string) {
     return this.api.slugAvailability(slug);
   }

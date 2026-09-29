@@ -1,3 +1,5 @@
+import { sitePlan } from '@vitrio/site-schema';
+import { hasFeature } from '@vitrio/shared-types';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -48,7 +50,11 @@ export class LeadNotificationsService {
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.appUrl = config.get('APP_URL', { infer: true });
+    this.billingEnabled = !!config.get('STRIPE_SECRET_KEY', { infer: true });
   }
+
+  /** Paiement configuré : les droits ne viennent que de l'abonnement (`sitePlan`). */
+  private readonly billingEnabled: boolean;
 
   async leadReceived({ siteId, leadId }: LeadReceivedJob): Promise<void> {
     const loaded = await this.load(siteId, leadId);
@@ -160,6 +166,8 @@ export class LeadNotificationsService {
         site: {
           select: {
             status: true,
+            onboarding: true,
+            subscription: { select: { plan: true, status: true } },
             notificationSettings: true,
             domains: { select: { hostname: true, isPrimary: true, type: true } },
             members: {
@@ -176,6 +184,10 @@ export class LeadNotificationsService {
     if (site.status === 'CLOSED') return null;
 
     const settings = { ...DEFAULT_SETTINGS, ...(site.notificationSettings ?? {}) };
+    // Alertes SMS : réservées aux formules qui les comprennent (Pro et plus).
+    if (!hasFeature(sitePlan(site, this.billingEnabled), 'smsAlerts')) {
+      settings.smsOnUrgentLead = false;
+    }
     const owners = site.members.map((member) => member.user);
     const domain =
       site.domains.find((item) => item.isPrimary) ??

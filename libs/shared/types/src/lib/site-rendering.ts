@@ -99,3 +99,14 @@ export const PREVIEW_TOKEN_PATTERN = /^[A-Za-z0-9_-]{10,200}\.[A-Za-z0-9_-]{43}$
 
 /** Durée de validité d'un lien d'aperçu. */
 export const PREVIEW_TOKEN_TTL_SECONDS = 30 * 60;
+
+/** Site en pause (impayé, fin d'abonnement) : le SSR rend une page d'indisponibilité (503). */
+export interface SuspendedSiteResponse {
+  suspended: true;
+  siteId: string;
+  name: string;
+}
+
+/** Réponse de `GET /api/internal/sites/by-host`. */
+export type SiteHostResponse<TContent = unknown> =
+  SiteRenderResponse<TContent> | SuspendedSiteResponse;

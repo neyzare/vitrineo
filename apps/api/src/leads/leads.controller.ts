@@ -1,3 +1,4 @@
+import { FeatureGuard, RequiresFeature } from '../sites/feature.guard';
 import {
   BadRequestException,
   Body,
@@ -43,7 +44,8 @@ const LeadId = () =>
  * avant `:leadId`, qui les masquerait sinon.
  */
 @Controller('sites/:siteId/leads')
-@UseGuards(SiteAccessGuard)
+@UseGuards(SiteAccessGuard, FeatureGuard)
+@RequiresFeature('leads')
 export class LeadsController {
   constructor(private readonly leads: LeadsService) {}
 

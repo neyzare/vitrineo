@@ -91,6 +91,11 @@ enum SiteStatus {
   CLOSED
 }
 
+enum SuspensionReason {
+  UNPAID
+  CANCELED
+}
+
 enum SiteStyle {
   MODERN
   CLASSIC
@@ -105,32 +110,37 @@ enum SiteFont {
 }
 
 model Site {
-  id                     String     @id @default(uuid(7)) @db.Uuid
+  id                     String            @id @default(uuid(7)) @db.Uuid
   name                   String
   /// Sous-domaine Vitrio (`<slug>.vitrio.fr`), unique.
-  slug                   String     @unique
+  slug                   String            @unique
   /// Métier choisi à l'onboarding (clé d'un template de `libs/shared/site-schema`).
   trade                  String
-  style                  SiteStyle  @default(MODERN)
-  font                   SiteFont   @default(MODERN)
-  primaryColor           String     @default("#0e7c66")
-  status                 SiteStatus @default(ONBOARDING)
+  style                  SiteStyle         @default(MODERN)
+  font                   SiteFont          @default(MODERN)
+  primaryColor           String            @default("#0e7c66")
+  status                 SiteStatus        @default(ONBOARDING)
+  /// Motif d'une mise en pause (`SUSPENDED`) : un paiement ne réactive qu'un site mis en pause
+  /// pour impayé ou résiliation, jamais une pause décidée pour une autre raison.
+  suspendedReason        SuspensionReason?
+  /// Client Stripe du site, créé au premier paiement. Source du rattachement des webhooks.
+  stripeCustomerId       String?           @unique
   /// Durée de conservation des prospects (RGPD), en mois.
-  leadRetentionMonths    Int        @default(36)
+  leadRetentionMonths    Int               @default(36)
   /// Dernière étape d'onboarding atteinte (1 à 6, `ONBOARDING_STEPS`), pour reprendre là où
   /// l'on s'était arrêté.
-  onboardingStep         Int        @default(1)
+  onboardingStep         Int               @default(1)
   /// Réponses de l'onboarding, étape par étape (`onboardingAnswersSchema`, validé à chaque
   /// lecture et écriture). Conservées après la mise en ligne (historique de la création).
   onboarding             Json?
   /// Version actuellement en ligne. Le rendu public ne lit que celle-ci.
-  publishedContentId     String?    @unique @db.Uuid
+  publishedContentId     String?           @unique @db.Uuid
   /// Purge du cache demandée (publication) et pas encore confirmée par le worker : file
   /// persistante (outbox). Posée dans la transaction de publication, effacée après la purge,
   /// reprise par le worker si le job s'est perdu (Redis indisponible au moment de publier).
   cachePurgePendingSince DateTime?
-  createdAt              DateTime   @default(now())
-  updatedAt              DateTime   @updatedAt
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
 
   /// La version en ligne appartient forcément à ce site : garanti par le trigger
   /// "Site_publishedContent_same_site" (migration SQL). Une clé composite obligerait à
@@ -513,6 +523,8 @@ enum SubscriptionStatus {
   TRIALING
   ACTIVE
   PAST_DUE
+  UNPAID
+  INCOMPLETE_EXPIRED
   PAUSED
   CANCELED
   INCOMPLETE
@@ -524,12 +536,15 @@ model Subscription {
   plan                 Plan
   interval             BillingInterval    @default(MONTH)
   status               SubscriptionStatus
-  stripeCustomerId     String
   stripeSubscriptionId String?            @unique
+  /// Prix Stripe en cours (formule et période).
+  stripePriceId        String?
   currentPeriodStart   DateTime?
   currentPeriodEnd     DateTime?
   cancelAtPeriodEnd    Boolean            @default(false)
   canceledAt           DateTime?
+  /// Premier paiement refusé de la relance en cours ; remis à zéro au paiement suivant.
+  pastDueSince         DateTime?
   /// Résumé du moyen de paiement pour l'affichage (jamais le numéro complet).
   cardBrand            String?
   cardLast4            String?
@@ -542,8 +557,8 @@ model Subscription {
   invoices Invoice[]
 
   @@unique([id, siteId])
-  /// Webhooks Stripe `customer.*` : retrouver l'abonnement par client.
-  @@index([stripeCustomerId])
+  /// Filet de sécurité du worker : abonnements impayés depuis trop longtemps.
+  @@index([status, pastDueSince])
 }
 
 enum InvoiceStatus {
@@ -737,4 +752,22 @@ model AiGeneration {
   @@index([siteId, createdAt])
   /// Budget global journalier (nombre de générations du jour).
   @@index([createdAt])
+}
+
+/// Événements Stripe reçus (webhooks) : idempotence et reprise. L'API l'insère et enfile le
+/// traitement ; le worker relit l'objet chez Stripe, met la base à jour, puis pose
+/// `processedAt`. Exception assumée au principe `siteId` : le site n'est connu qu'au
+/// traitement (par le client Stripe). Purgé au-delà de 90 jours.
+model StripeEvent {
+  /// Identifiant Stripe (`evt_…`) : un événement rejoué n'est traité qu'une fois.
+  id          String    @id
+  type        String
+  /// Objet concerné (`sub_…`, `in_…`, `cs_…`), relu chez Stripe au traitement.
+  objectId    String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  attempts    Int       @default(0)
+  error       String?
+
+  @@index([processedAt, receivedAt])
 }

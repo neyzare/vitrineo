@@ -15,6 +15,7 @@ import {
   aiCopyInput,
   aiCopySchema,
   buildOnboardingContent,
+  type CompleteOnboarding,
   completeOnboardingSchema,
   deepEqual,
   mediaHostMatcher,
@@ -31,6 +32,9 @@ import {
 } from '@vitrio/site-schema';
 import {
   type AiGenerationResponse,
+  BILLING_ERRORS,
+  type CheckoutResponse,
+  type SubscriptionStatus,
   type LaunchCheck,
   type LaunchChecklistResponse,
   ONBOARDING_ERRORS,
@@ -46,6 +50,7 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import type { ApiEnv } from '../config/env';
 import { REDIS } from '../common/redis.module';
 import { lockSite, SitePublisher } from '../content/site-publisher.service';
+import { BillingService } from '../billing/billing.service';
 import { InternalSitesService } from '../internal-sites/internal-sites.service';
 import { MediaService } from '../media/media.service';
 
@@ -108,6 +113,7 @@ export class OnboardingService {
     private readonly publisher: SitePublisher,
     private readonly media: MediaService,
     private readonly sites: InternalSitesService,
+    private readonly billing: BillingService,
     @InjectQueue(QUEUES.ai) private readonly queue: Queue<GenerateCopyJob>,
     @Inject(REDIS) private readonly redis: Redis,
     config: ConfigService<ApiEnv, true>,
@@ -190,6 +196,7 @@ export class OnboardingService {
         (businessName ? await this.freeSlug(businessName, answers.legal?.city) : null),
       baseDomain: this.baseDomain,
       freeLaunch: this.freeLaunch,
+      billingEnabled: this.billing.enabled,
       uploadsEnabled: this.media.enabled,
     };
   }
@@ -212,6 +219,11 @@ export class OnboardingService {
     if (key === 'domain') {
       const { slug } = value as NonNullable<OnboardingAnswers['domain']>;
       if (!(await this.slugAvailable(slug, siteId))) throw slugTaken();
+      // Paiement déjà ouvert : l'adresse réservée suit la nouvelle réponse (réservée à son tour).
+      const reserved = await this.prisma.domain.count({
+        where: { siteId, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+      });
+      if (reserved) await this.reserveSubdomain(siteId, slug);
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -374,28 +386,33 @@ export class OnboardingService {
     const site = await this.load(siteId);
     if (site.status === 'ACTIVE') return this.get(siteId);
     assertOnboarding(site);
+    // Paiement : un abonnement actif (webhook Stripe traité), sauf développement sans Stripe.
     if (!this.freeLaunch) {
-      throw new ConflictException({
-        message: 'Le paiement en ligne arrive bientôt : votre site n’est pas encore publié.',
-        code: ONBOARDING_ERRORS.paymentRequired,
+      const subscription = await this.prisma.subscription.findUnique({
+        where: { siteId },
+        select: { status: true },
       });
+      if (!subscription || !PAID_STATUSES.includes(subscription.status)) {
+        throw new ConflictException({
+          message: 'Le paiement de votre abonnement n’est pas encore confirmé.',
+          code: ONBOARDING_ERRORS.paymentRequired,
+        });
+      }
     }
-    const parsed = completeOnboardingSchema.safeParse(readAnswers(site));
-    if (!parsed.success) {
-      throw new BadRequestException({
-        message: 'Des étapes sont incomplètes. Vérifiez vos réponses avant la mise en ligne.',
-        issues: schemaIssues(completeOnboardingSchema, readAnswers(site)),
-      });
-    }
-    const answers = parsed.data;
-    const issue = slugIssue(answers.domain.slug);
-    if (issue) throw new BadRequestException(issue);
+    const answers = completeAnswers(site);
 
     const copy = await this.currentCopy(siteId, answers);
     const built = buildContent(answers, copy);
     const { style, primaryColor, font } = answers.style;
     const content = this.publisher.validate(siteId, { content: built, primaryColor, style });
-    const hostname = `${answers.domain.slug}.${this.baseDomain}`;
+    // Adresse réservée au paiement (et non la réponse, modifiable ensuite) : c'est celle que
+    // l'artisan a payée, garantie libre.
+    const reserved = await this.prisma.domain.findFirst({
+      where: { siteId, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+      select: { hostname: true },
+    });
+    const hostname = reserved?.hostname ?? `${answers.domain.slug}.${this.baseDomain}`;
+    const slug = hostname.slice(0, -(this.baseDomain.length + 1));
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -409,19 +426,40 @@ export class OnboardingService {
         await tx.siteContent.deleteMany({ where: { siteId, status: 'DRAFT' } });
         await tx.site.update({
           where: { id: siteId },
-          data: { slug: answers.domain.slug, status: 'ACTIVE', onboardingStep: 6 },
+          data: { slug, status: 'ACTIVE', onboardingStep: 6 },
         });
         await this.publisher.publishNew(tx, siteId, content, { primaryColor, style, font });
-        await tx.domain.create({
-          data: {
+        // Sous-domaine réservé avant le paiement : il devient actif (sinon il est créé).
+        await tx.domain.deleteMany({
+          where: {
             siteId,
-            hostname,
             type: 'SUBDOMAIN',
-            status: 'ACTIVE',
-            isPrimary: true,
-            verifiedAt: new Date(),
+            status: 'PENDING_VERIFICATION',
+            hostname: { not: hostname },
           },
         });
+        const domain = await tx.domain.findUnique({
+          where: { hostname },
+          select: { id: true, siteId: true },
+        });
+        if (domain && domain.siteId !== siteId) throw slugTaken();
+        if (domain) {
+          await tx.domain.update({
+            where: { id: domain.id },
+            data: { status: 'ACTIVE', isPrimary: true, verifiedAt: new Date() },
+          });
+        } else {
+          await tx.domain.create({
+            data: {
+              siteId,
+              hostname,
+              type: 'SUBDOMAIN',
+              status: 'ACTIVE',
+              isPrimary: true,
+              verifiedAt: new Date(),
+            },
+          });
+        }
       });
     } catch (error) {
       // Sous-domaine pris entre la vérification et la mise en ligne (rien n'est réservé avant).
@@ -431,6 +469,60 @@ export class OnboardingService {
     // Le cache négatif de l'hôte (« inconnu ») est effacé avec les domaines du site.
     await this.publisher.invalidateCache(siteId, [hostname]);
     return this.get(siteId);
+  }
+
+  /**
+   * Paiement de l'abonnement à la fin de l'inscription : réponses et adresse vérifiées, puis
+   * adresse réservée (domaine en attente et slug du site) avant de partir chez Stripe. Un
+   * paiement ne peut donc pas aboutir à un site impossible à mettre en ligne.
+   */
+  async checkout(siteId: string, email: string): Promise<CheckoutResponse> {
+    const site = await this.load(siteId);
+    assertOnboarding(site);
+    if (!this.billing.enabled) {
+      throw new ConflictException({
+        message: 'Le paiement en ligne n’est pas encore disponible.',
+        code: BILLING_ERRORS.disabled,
+      });
+    }
+    const answers = completeAnswers(site);
+    await this.reserveSubdomain(siteId, answers.domain.slug);
+    return this.billing.checkout(
+      siteId,
+      email,
+      { plan: answers.plan.plan, interval: 'MONTH' },
+      'onboarding',
+    );
+  }
+
+  /** Réserve le sous-domaine du site (domaine en attente, slug), ou 409 s'il est pris. */
+  private async reserveSubdomain(siteId: string, slug: string): Promise<void> {
+    const hostname = `${slug}.${this.baseDomain}`;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await lockSite(tx, siteId);
+        await releaseStaleReservation(tx, hostname, siteId);
+        const taken = await tx.domain.findUnique({ where: { hostname }, select: { siteId: true } });
+        if (taken && taken.siteId !== siteId) throw slugTaken();
+        await tx.domain.deleteMany({
+          where: {
+            siteId,
+            type: 'SUBDOMAIN',
+            status: 'PENDING_VERIFICATION',
+            hostname: { not: hostname },
+          },
+        });
+        if (!taken) {
+          await tx.domain.create({
+            data: { siteId, hostname, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
+          });
+        }
+        await tx.site.update({ where: { id: siteId }, data: { slug } });
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) throw slugTaken();
+      throw error;
+    }
   }
 
   /**
@@ -550,13 +642,16 @@ export class OnboardingService {
 
   /** Sous-domaine libre : ni slug d'un autre site, ni domaine déjà enregistré. */
   private async slugAvailable(slug: string, siteId?: string): Promise<boolean> {
+    const hostname = `${slug}.${this.baseDomain}`;
     const [site, domain] = await Promise.all([
       this.prisma.site.findUnique({ where: { slug }, select: { id: true } }),
       this.prisma.domain.findUnique({
-        where: { hostname: `${slug}.${this.baseDomain}` },
-        select: { siteId: true },
+        where: { hostname },
+        select: { siteId: true, ...STALE_RESERVATION_SELECT },
       }),
     ]);
+    // Réservation abandonnée (paiement jamais fait) : l'adresse est libre.
+    if (domain && domain.siteId !== siteId && isStaleReservation(domain)) return true;
     return (!site || site.id === siteId) && (!domain || domain.siteId === siteId);
   }
 }
@@ -581,6 +676,71 @@ function buildContent(...args: Parameters<typeof buildOnboardingContent>): SiteC
 /** Ville d'une zone saisie en clair : « Orléans et 20 km autour » → « Orléans ». */
 function zoneCity(zone: string): string {
   return (zone.split(/,| et | - |\(/)[0] ?? zone).trim().slice(0, 60) || 'votre ville';
+}
+
+/** Réservation d'adresse (paiement ouvert à l'inscription) libérée au bout de ce délai. */
+const RESERVATION_TTL_MS = 24 * 60 * 60_000;
+
+const STALE_RESERVATION_SELECT = {
+  type: true,
+  status: true,
+  createdAt: true,
+  site: { select: { status: true, subscription: { select: { status: true } } } },
+} as const;
+
+/**
+ * Réservation abandonnée : sous-domaine en attente d'une inscription jamais payée, depuis
+ * plus de 24 h. Évite qu'un paiement annulé bloque une adresse pour toujours.
+ */
+function isStaleReservation(domain: {
+  type: string;
+  status: string;
+  createdAt: Date;
+  site: { status: string; subscription: { status: SubscriptionStatus } | null };
+}): boolean {
+  return (
+    domain.type === 'SUBDOMAIN' &&
+    domain.status === 'PENDING_VERIFICATION' &&
+    domain.site.status === 'ONBOARDING' &&
+    !domain.site.subscription &&
+    domain.createdAt.getTime() < Date.now() - RESERVATION_TTL_MS
+  );
+}
+
+/** Libère la réservation abandonnée d'un autre site sur cet hôte (transaction en cours). */
+async function releaseStaleReservation(
+  tx: Prisma.TransactionClient,
+  hostname: string,
+  siteId: string,
+): Promise<void> {
+  const domain = await tx.domain.findUnique({
+    where: { hostname },
+    select: { id: true, siteId: true, ...STALE_RESERVATION_SELECT },
+  });
+  if (!domain || domain.siteId === siteId || !isStaleReservation(domain)) return;
+  await tx.domain.delete({ where: { id: domain.id } });
+  await tx.site.update({
+    where: { id: domain.siteId },
+    data: { slug: `tmp-${crypto.randomUUID()}` },
+  });
+}
+
+/** Abonnement payé : la mise en ligne peut se faire. */
+const PAID_STATUSES: readonly SubscriptionStatus[] = ['ACTIVE', 'TRIALING'];
+
+/** Toutes les réponses de l'inscription, ou 400 avec les étapes à compléter. */
+function completeAnswers(site: { onboarding: Prisma.JsonValue }): CompleteOnboarding {
+  const answers = readAnswers(site);
+  const parsed = completeOnboardingSchema.safeParse(answers);
+  if (!parsed.success) {
+    throw new BadRequestException({
+      message: 'Des étapes sont incomplètes. Vérifiez vos réponses avant la mise en ligne.',
+      issues: schemaIssues(completeOnboardingSchema, answers),
+    });
+  }
+  const issue = slugIssue(parsed.data.domain.slug);
+  if (issue) throw new BadRequestException(issue);
+  return parsed.data;
 }
 
 /** Réponses enregistrées ; une valeur illisible (format changé) repart de zéro. */

@@ -131,7 +131,8 @@ export function toGsm(value: string): string {
   );
 }
 
-function layout(options: {
+/** Mise en page commune des e-mails Vitrio (en-tête, bloc, pied avec les réglages). */
+export function layout(options: {
   badge: string | null;
   title: string;
   body: string;
@@ -273,7 +274,7 @@ function initials(name: string): string {
   return letters.toLocaleUpperCase('fr-FR');
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

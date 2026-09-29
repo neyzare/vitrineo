@@ -1,9 +1,10 @@
+import { BillingBanner } from '../billing/billing-banner';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { PLAN_LABELS } from '@vitrio/shared-types';
+import { hasFeature, PLAN_LABELS } from '@vitrio/shared-types';
 import {
   Badge,
   BottomNav,
@@ -43,6 +44,7 @@ import { SiteContext } from '../core/site/site-context';
     Sidebar,
     SiteSwitcher,
     TopBar,
+    BillingBanner,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh bg-background' },
@@ -122,7 +124,12 @@ import { SiteContext } from '../core/site/site-context';
           </a>
         </vt-top-bar>
       </div>
-      <router-outlet />
+      @if (billingAlert(); as alert) {
+        <vt-billing-banner [alert]="alert" />
+      }
+      <main id="contenu" class="contents">
+        <router-outlet />
+      </main>
     </div>
 
     @if (!chrome.bottomNavHidden()) {
@@ -148,6 +155,7 @@ export class Shell {
     this.site.layout.hasValue() ? this.site.layout.value() : undefined,
   );
   protected readonly newLeads = computed(() => this.layout()?.newLeads ?? 0);
+  protected readonly billingAlert = computed(() => this.layout()?.billingAlert ?? null);
 
   protected readonly navItems = computed<SidebarNavItem[]>(() => {
     const layout = this.layout();
@@ -159,6 +167,7 @@ export class Shell {
         link: '/prospects',
         badge: layout?.newLeads,
         badgeLabel: 'nouveaux',
+        locked: !!layout && !hasFeature(layout.plan, 'leads'),
       },
       { label: 'Visibilité', icon: 'lucideChartLine', link: '/visibilite' },
       { label: 'Mon site', icon: 'lucideGlobe', link: '/mon-site' },
@@ -168,6 +177,7 @@ export class Shell {
         link: '/conseils',
         badge: layout?.adviceTodo,
         badgeLabel: 'à lire',
+        locked: !!layout && !hasFeature(layout.plan, 'advice'),
       },
       { label: 'Abonnement', icon: 'lucideCreditCard', link: '/abonnement' },
       { label: 'Paramètres', icon: 'lucideSettings', link: '/parametres' },
@@ -185,7 +195,10 @@ export class Shell {
     const reportMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
     return {
       title: `Formule ${PLAN_LABELS[layout.plan]}`,
-      text: `Votre rapport de ${formatMonth(reportMonth)} arrive le 1er ${formatMonth(layout.nextReportOn)}.`,
+      // Rapport mensuel : seulement avec les conseils IA (formule Pro et plus).
+      text: hasFeature(layout.plan, 'advice')
+        ? `Votre rapport de ${formatMonth(reportMonth)} arrive le 1er ${formatMonth(layout.nextReportOn)}.`
+        : 'Passez à Pro pour le suivi des prospects et le rapport mensuel.',
     };
   });
 
@@ -208,10 +221,7 @@ export class Shell {
     })),
   );
 
-  protected readonly siteUrl = computed(() => {
-    const domain = this.site.site()?.primaryDomain;
-    return domain ? `https://${domain}` : null;
-  });
+  protected readonly siteUrl = this.site.siteUrl;
 
   constructor() {
     // Referme le menu mobile après chaque navigation.

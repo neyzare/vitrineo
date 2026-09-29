@@ -2,7 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   NotFoundException,
+  ParseUUIDPipe,
   Param,
   Post,
   Put,
@@ -12,12 +14,14 @@ import {
 import { ONBOARDING_STEP_SCHEMAS, type OnboardingAnswerKey } from '@vitrio/site-schema';
 import type {
   AiGenerationResponse,
+  CheckoutResponse,
   LaunchChecklistResponse,
   OnboardingResponse,
   SiretLookupResponse,
   SlugAvailabilityResponse,
 } from '@vitrio/shared-types';
-import { CurrentUser } from '../auth/decorators';
+import { CurrentUser, Public } from '../auth/decorators';
+import { InternalTokenGuard } from '../internal-sites/internal-token.guard';
 import type { RequestSite, RequestUser } from '../common/http/request';
 import { CurrentSite, SiteAccessGuard, SiteRoles } from '../sites/site-access.guard';
 import { StartOnboardingDto } from './onboarding.dto';
@@ -80,6 +84,15 @@ export class SiteOnboardingController {
     return this.onboarding.requestGeneration(site.id, user.id);
   }
 
+  /** Paiement par Stripe Checkout ; la mise en ligne suit la confirmation du paiement. */
+  @Post('checkout')
+  checkout(
+    @CurrentSite() site: RequestSite,
+    @CurrentUser() user: RequestUser,
+  ): Promise<CheckoutResponse> {
+    return this.onboarding.checkout(site.id, user.email);
+  }
+
   @Post('launch')
   launch(@CurrentSite() site: RequestSite): Promise<OnboardingResponse> {
     return this.onboarding.launch(site.id);
@@ -99,5 +112,22 @@ export class SiteOnboardingController {
   ): Promise<OnboardingResponse> {
     if (!Object.hasOwn(ONBOARDING_STEP_SCHEMAS, step)) throw new NotFoundException();
     return this.onboarding.saveStep(site.id, step as OnboardingAnswerKey, body);
+  }
+}
+
+/**
+ * Mise en ligne déclenchée par le worker après la confirmation du paiement (webhook Stripe) :
+ * le site est publié même si l'artisan a fermé l'onglet. Réseau interne, jeton partagé.
+ */
+@Public()
+@Controller('internal/onboarding')
+@UseGuards(InternalTokenGuard)
+export class InternalOnboardingController {
+  constructor(private readonly onboarding: OnboardingService) {}
+
+  @Post(':siteId/launch')
+  @HttpCode(204)
+  async launch(@Param('siteId', new ParseUUIDPipe()) siteId: string): Promise<void> {
+    await this.onboarding.launch(siteId);
   }
 }

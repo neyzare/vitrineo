@@ -21,6 +21,7 @@ import {
   robotsTxt,
   sitemapXml,
   stripClientScripts,
+  suspendedPage,
   UNAVAILABLE_PAGE,
   withBaseHref,
 } from './server/documents';
@@ -140,8 +141,11 @@ app.use((req, res, next) => {
         res.status(404).type('html').send(PREVIEW_EXPIRED_PAGE);
         return;
       }
-      if (lookup.kind === 'unavailable') {
-        console.error(`Aperçu impossible : ${lookup.reason}`);
+      if (lookup.kind !== 'found') {
+        // L'API ne renvoie jamais un aperçu « en pause » : traité comme une panne.
+        console.error(
+          `Aperçu impossible : ${lookup.kind === 'unavailable' ? lookup.reason : lookup.kind}`,
+        );
         res.status(503).type('html').send(UNAVAILABLE_PAGE);
         return;
       }
@@ -206,6 +210,18 @@ app.use((req, res, next) => {
       if (lookup.kind === 'unknown') {
         res.status(404).setHeader('cache-control', NOT_FOUND_CACHE_CONTROL).type('html');
         res.send(NOT_FOUND_PAGE);
+        return;
+      }
+      if (lookup.kind === 'suspended') {
+        // 503 temporaire (les moteurs gardent le site indexé), cache court : le site revient
+        // en ligne dès le paiement, sans attendre l'expiration du CDN.
+        res
+          .status(503)
+          .setHeader('retry-after', '86400')
+          .setHeader('cache-control', NOT_FOUND_CACHE_CONTROL)
+          .setHeader('x-robots-tag', 'noindex')
+          .type('html');
+        res.send(suspendedPage(lookup.name));
         return;
       }
       console.error(`Résolution du site impossible (${req.headers.host}) : ${lookup.reason}`);

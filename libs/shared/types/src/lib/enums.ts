@@ -94,11 +94,17 @@ export const SUBSCRIPTION_STATUSES = [
   'TRIALING',
   'ACTIVE',
   'PAST_DUE',
+  'UNPAID',
+  'INCOMPLETE_EXPIRED',
   'PAUSED',
   'CANCELED',
   'INCOMPLETE',
 ] as const;
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/** Motif de la mise en pause d'un site : seul un paiement réactive un site mis en pause pour impayé. */
+export const SUSPENSION_REASONS = ['UNPAID', 'CANCELED'] as const;
+export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];
 
 export const INVOICE_STATUSES = ['DRAFT', 'OPEN', 'PAID', 'VOID', 'UNCOLLECTIBLE'] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];

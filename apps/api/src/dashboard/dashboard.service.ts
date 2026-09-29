@@ -1,3 +1,7 @@
+import { Inject, Optional } from '@nestjs/common';
+import { STRIPE, type StripeContext } from '../billing/stripe.module';
+import { billingAlert } from '../billing/billing.service';
+import { sitePlan } from '../billing/site-plan';
 import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
@@ -25,8 +29,6 @@ const KPI_BUCKETS = 8;
 const FUNNEL_DAYS = 90;
 const PENDING_LIMIT = 5;
 const SEARCHES_LIMIT = 5;
-/** Abonnements pour lesquels la formule est affichée dans la coquille. */
-const LIVE_SUBSCRIPTIONS = ['ACTIVE', 'TRIALING', 'PAST_DUE'] as const;
 
 interface DayStat {
   day: string;
@@ -49,7 +51,10 @@ type DayMetric = 'visits' | 'leads' | 'callClicks' | 'formSubmits';
  */
 @Injectable()
 export class DashboardService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() @Inject(STRIPE) private readonly stripe: StripeContext | null = null,
+  ) {}
 
   async dashboard(
     siteId: string,
@@ -195,17 +200,35 @@ export class DashboardService {
 
   /** Badges de navigation, formule et date du prochain rapport. */
   async layout(siteId: string, now = new Date()): Promise<SiteLayoutResponse> {
-    const [newLeads, adviceTodo, subscription] = await Promise.all([
+    const [newLeads, adviceTodo, site] = await Promise.all([
       this.prisma.lead.count({ where: { siteId, status: 'NEW' } }),
       this.prisma.advice.count({ where: { siteId, status: 'TODO' } }),
-      this.prisma.subscription.findFirst({
-        where: { siteId, status: { in: [...LIVE_SUBSCRIPTIONS] } },
-        select: { plan: true },
+      this.prisma.site.findUniqueOrThrow({
+        where: { id: siteId },
+        select: {
+          status: true,
+          onboarding: true,
+          subscription: {
+            select: {
+              plan: true,
+              status: true,
+              pastDueSince: true,
+              cancelAtPeriodEnd: true,
+              currentPeriodEnd: true,
+            },
+          },
+        },
       }),
     ]);
     const [year, month] = parisDay(now).split('-').map(Number) as [number, number];
     const nextReportOn = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-    return { newLeads, adviceTodo, plan: subscription?.plan ?? null, nextReportOn };
+    return {
+      newLeads,
+      adviceTodo,
+      plan: sitePlan(site, this.stripe !== null),
+      nextReportOn,
+      billingAlert: billingAlert(site.status, site.subscription),
+    };
   }
 
   /**

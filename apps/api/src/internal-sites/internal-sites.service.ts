@@ -6,11 +6,12 @@ import {
   isServableDomain,
   normalizeHostname,
   siteColor,
+  type SiteHostResponse,
   type SiteRenderResponse,
 } from '@vitrio/shared-types';
 import type { ApiEnv } from '../config/env';
 import { PreviewTokenService } from '../content/preview-token.service';
-import { SiteCacheService } from '../site-cache/site-cache.service';
+import { type HostSite, SiteCacheService } from '../site-cache/site-cache.service';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 
 /**
@@ -18,6 +19,7 @@ import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
  * site → contenu). En régime normal, aucune requête en base par page vue.
  *
  * - 404 : hôte réellement inconnu, domaine non actif, site non actif ou jamais publié ;
+ * - site en pause (impayé, fin d'abonnement) : état « suspendu » pour une page propre ;
  * - 503 : contenu publié illisible (le CDN continue de servir la version en cache).
  */
 @Injectable()
@@ -39,10 +41,25 @@ export class InternalSitesService {
     this.previewHost = new URL(config.get('SITES_PREVIEW_URL', { infer: true })).host;
   }
 
-  async byHost(rawHost: string): Promise<SiteRenderResponse> {
-    const siteId = await this.siteIdForHost(rawHost);
-    if (!siteId) throw new NotFoundException();
+  /**
+   * Réponse du SSR pour un Host : le site publié, ou l'état « en pause » (le SSR rend alors une
+   * page d'indisponibilité, jamais une 404). 404 pour un hôte inconnu.
+   */
+  async hostResponse(rawHost: string): Promise<SiteHostResponse> {
+    const host = await this.hostSite(rawHost);
+    if (!host) throw new NotFoundException();
+    if (host.suspended) return { suspended: true, siteId: host.siteId, name: host.name };
+    return this.renderSite(host.siteId);
+  }
 
+  /** Site publié et en ligne pour ce Host (formulaire de demande, vérifications) ; 404 sinon. */
+  async byHost(rawHost: string): Promise<SiteRenderResponse> {
+    const host = await this.hostSite(rawHost);
+    if (!host || host.suspended) throw new NotFoundException();
+    return this.renderSite(host.siteId);
+  }
+
+  private async renderSite(siteId: string): Promise<SiteRenderResponse> {
     const cached = await this.cache.getContent(siteId);
     if (cached === 'none') throw new NotFoundException();
     if (cached === 'invalid') throw new ServiceUnavailableException();
@@ -66,30 +83,39 @@ export class InternalSitesService {
   }
 
   /**
-   * Site actif servi pour ce Host (domaine actif), sans charger son contenu : un seul accès
-   * Redis en régime normal. Sert aussi à la collecte des statistiques, appelée à chaque page vue.
+   * Site en ligne pour ce Host (domaine actif), sans charger son contenu : un seul accès Redis
+   * en régime normal. Sert à la collecte des statistiques, appelée à chaque page vue : un site
+   * en pause n'en reçoit pas.
    */
   async siteIdForHost(rawHost: string): Promise<string | null> {
+    const host = await this.hostSite(rawHost);
+    return host && !host.suspended ? host.siteId : null;
+  }
+
+  private async hostSite(rawHost: string): Promise<HostSite | null> {
     // En local, le sous-domaine du site est `<slug>.localhost` (SITES_BASE_DOMAIN) : il est
     // en base comme n'importe quel domaine, aucune règle propre au développement ici.
     const hostname = normalizeHostname(rawHost);
     if (!hostname) return null;
-    let siteId = await this.cache.getHostSite(hostname);
-    if (siteId === undefined) {
-      siteId = await this.findSiteId(hostname);
-      await this.cache.setHostSite(hostname, siteId);
+    let host = await this.cache.getHostSite(hostname);
+    if (host === undefined) {
+      host = await this.findHost(hostname);
+      await this.cache.setHostSite(hostname, host);
     }
-    return siteId;
+    return host;
   }
 
-  private async findSiteId(hostname: string): Promise<string | null> {
+  /** Domaine actif d'un site en ligne ou en pause ; `null` sinon (hôte inconnu, 404). */
+  private async findHost(hostname: string): Promise<HostSite | null> {
     const domain = await this.prisma.domain.findUnique({
       where: { hostname },
-      select: { status: true, site: { select: { id: true, status: true } } },
+      select: { status: true, site: { select: { id: true, status: true, name: true } } },
     });
-    return domain && isServableDomain(domain.status) && domain.site.status === 'ACTIVE'
-      ? domain.site.id
-      : null;
+    if (!domain || !isServableDomain(domain.status)) return null;
+    const site = domain.site;
+    if (site.status === 'ACTIVE') return { siteId: site.id, suspended: false };
+    if (site.status === 'SUSPENDED') return { siteId: site.id, suspended: true, name: site.name };
+    return null;
   }
 
   /**

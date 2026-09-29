@@ -16,6 +16,8 @@ export interface SidebarNavItem {
   badgeLabel?: string;
   /** Actif seulement sur l'URL exacte (utile pour l'accueil). */
   exact?: boolean;
+  /** Réservé à une formule supérieure : cadenas (le lien mène à l'offre). */
+  locked?: boolean;
 }
 
 /**
@@ -39,7 +41,10 @@ export interface SidebarNavItem {
         >
           <ng-icon [name]="item.icon" size="18" aria-hidden="true" />
           <span class="flex-1">{{ item.label }}</span>
-          @if (item.badge) {
+          @if (item.locked) {
+            <ng-icon name="lucideLock" size="14" class="text-faint" aria-hidden="true" />
+            <span class="sr-only">(formule supérieure)</span>
+          } @else if (item.badge) {
             <vt-badge tone="red"
               >{{ item.badge
               }}<span class="sr-only"> {{ item.badgeLabel ?? 'en attente' }}</span></vt-badge

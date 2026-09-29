@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import type { OnboardingAnswerKey, OnboardingAnswers, SiteContent } from '@vitrio/site-schema';
 import type {
   AiGenerationResponse,
+  CheckoutResponse,
   LaunchChecklistResponse,
   OnboardingResponse,
   SiretLookupResponse,
@@ -46,6 +47,12 @@ export class OnboardingApi {
   requestGeneration(siteId: string): Promise<GenerationState> {
     return firstValueFrom(
       this.http.post<GenerationState>(`/api/sites/${siteId}/onboarding/generation`, {}),
+    );
+  }
+
+  checkout(siteId: string): Promise<CheckoutResponse> {
+    return firstValueFrom(
+      this.http.post<CheckoutResponse>(`/api/sites/${siteId}/onboarding/checkout`, {}),
     );
   }
 

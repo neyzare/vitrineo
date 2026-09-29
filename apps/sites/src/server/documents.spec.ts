@@ -1,5 +1,12 @@
 import { siteFixture } from '../testing/site-fixture';
-import { errorPage, robotsTxt, sitemapXml, stripClientScripts, withBaseHref } from './documents';
+import {
+  errorPage,
+  robotsTxt,
+  sitemapXml,
+  stripClientScripts,
+  suspendedPage,
+  withBaseHref,
+} from './documents';
 
 describe('stripClientScripts', () => {
   it('garde le script du site et Turnstile, pas les autres scripts externes', () => {
@@ -62,5 +69,13 @@ describe('robots.txt et sitemap.xml', () => {
 describe('errorPage', () => {
   it('échappe les textes', () => {
     expect(errorPage('<b>', 'a & b')).toContain('<title>&#60;b&#62;</title>');
+  });
+});
+
+describe('suspendedPage', () => {
+  it('affiche le nom du site, échappé, sans l’indexer', () => {
+    const html = suspendedPage('Martin & <Fils>');
+    expect(html).toContain('Martin &#38; &#60;Fils&#62; : site momentanément indisponible');
+    expect(html).toContain('<meta name="robots" content="noindex">');
   });
 });

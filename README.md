@@ -86,6 +86,32 @@ pnpm prisma generate                       # régénérer le client
 pnpm prisma db seed                        # données de démonstration
 ```
 
+## Abonnements Stripe (mode test)
+
+Voir `docs/architecture/abonnement.md`. Pour tester en local :
+
+1. Renseigner `STRIPE_SECRET_KEY` et `STRIPE_PUBLISHABLE_KEY` (clés `sk_test_…`, `pk_test_…`)
+   dans `.env`, puis créer le catalogue (idempotent) : `pnpm stripe:setup`.
+2. Installer la CLI Stripe (<https://docs.stripe.com/stripe-cli>), se connecter une fois
+   (`stripe login`), puis relayer les webhooks vers l'API :
+
+   ```sh
+   stripe listen --forward-to localhost:3000/api/webhooks/stripe \
+     --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.finalized,invoice.paid,invoice.payment_failed,invoice.voided,invoice.marked_uncollectible
+   ```
+
+   Reporter le secret affiché (`whsec_…`) dans `STRIPE_WEBHOOK_SECRET`, puis relancer l'API
+   et le worker (le worker traite les événements).
+
+3. Parcours : inscription jusqu'à « Payer et mettre en ligne », carte de test
+   `4242 4242 4242 4242` (date future, CVC quelconque). Carte refusée au renouvellement :
+   `4000 0000 0000 0341`. Écran Abonnement : changer de formule, carte, résilier (portail).
+4. Rejouer ou simuler un événement : `stripe trigger invoice.payment_failed`,
+   `stripe events resend evt_…`.
+
+Réglage manuel du compte Stripe : Paramètres > Facturation > Relances, 4 tentatives sur
+7 jours puis **résilier l'abonnement** (le site est alors mis en pause).
+
 ## Conventions
 
 Voir `CLAUDE.md` (principes non négociables, dont l'isolation multi-tenant par `siteId`) et

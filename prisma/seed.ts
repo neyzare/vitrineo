@@ -1024,13 +1024,16 @@ async function main(): Promise<void> {
           })),
         });
 
+        await tx.site.update({
+          where: { id: siteId },
+          data: { stripeCustomerId: 'cus_demo_plomberie_martin' },
+        });
         const subscription = await tx.subscription.create({
           data: {
             siteId,
             plan: 'pro',
             interval: 'MONTH',
             status: 'ACTIVE',
-            stripeCustomerId: 'cus_demo_plomberie_martin',
             stripeSubscriptionId: 'sub_demo_plomberie_martin',
             currentPeriodStart: monthStart(2026, 9),
             currentPeriodEnd: monthStart(2026, 10),
