@@ -222,7 +222,11 @@ export function frenchDate(
                   aria-hidden="true"
                   ><ng-icon name="lucideCheck" size="11"
                 /></span>
-                DNS et certificat SSL gérés pour vous
+                {{
+                  domain.type === 'CUSTOM' && !domain.managedByVitrio
+                    ? 'Certificat SSL géré pour vous'
+                    : 'DNS et certificat SSL gérés pour vous'
+                }}
               </li>
             </ul>
           } @else {

@@ -4,9 +4,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   Injector,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -20,7 +22,7 @@ import {
   type SiteDomain,
   type SiteDomainsResponse,
 } from '@vitrio/shared-types';
-import { Badge, Button, Card, PageHeader, type Tone } from '@vitrio/ui';
+import { Badge, Button, Card, Field, PageHeader, TextInput, type Tone } from '@vitrio/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
@@ -46,7 +48,18 @@ const REFRESH_MS = 20_000;
  */
 @Component({
   selector: 'vt-domains-page',
-  imports: [FormsModule, RouterLink, NgIcon, Badge, Button, Card, PageHeader, DomainSuggestions],
+  imports: [
+    FormsModule,
+    RouterLink,
+    NgIcon,
+    Badge,
+    Button,
+    Card,
+    Field,
+    PageHeader,
+    TextInput,
+    DomainSuggestions,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-[22px]' },
   template: `
@@ -63,14 +76,18 @@ const REFRESH_MS = 20_000;
     <div aria-live="polite" class="contents">
       @if (notice()) {
         <p
-          class="rounded-card border border-primary-border bg-primary-soft px-4 py-3 text-sm text-primary-dark"
+          #messageBox
+          tabindex="-1"
+          class="scroll-mt-6 rounded-card border border-primary-border bg-primary-soft px-4 py-3 text-sm text-primary-dark focus:outline-none"
         >
           {{ notice() }}
         </p>
       }
       @if (error()) {
         <p
-          class="rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink"
+          #messageBox
+          tabindex="-1"
+          class="scroll-mt-6 rounded-field bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger-ink focus:outline-none"
         >
           {{ error() }}
         </p>
@@ -84,7 +101,7 @@ const REFRESH_MS = 20_000;
           @for (domain of data.domains; track domain.id) {
             <li class="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
               <div class="flex flex-wrap items-center gap-2.5">
-                <span class="min-w-0 font-display text-lg font-bold break-all">{{
+                <span class="min-w-0 font-display text-lg font-bold [overflow-wrap:anywhere]">{{
                   domain.hostname
                 }}</span>
                 <vt-badge [tone]="badge(domain).tone">{{ badge(domain).label }}</vt-badge>
@@ -113,7 +130,7 @@ const REFRESH_MS = 20_000;
                 </p>
               }
               @if (domain.dns; as records) {
-                <div class="overflow-x-auto rounded-tile border border-line">
+                <div class="relative overflow-x-auto rounded-tile border border-line">
                   <table class="w-full min-w-[560px] text-left text-sm">
                     <caption class="sr-only">
                       Enregistrements DNS à créer pour
@@ -147,7 +164,9 @@ const REFRESH_MS = 20_000;
                               variant="ghost"
                               size="sm"
                               [attr.aria-label]="
-                                'Copier la valeur ' + record.type + ' de ' + record.name
+                                copied() === record.value
+                                  ? 'Valeur ' + record.type + ' copiée'
+                                  : 'Copier la valeur ' + record.type + ' pour ' + record.name
                               "
                               (click)="copy(record)"
                             >
@@ -245,7 +264,7 @@ const REFRESH_MS = 20_000;
           } @else {
             <form class="flex flex-col gap-2.5 sm:flex-row" role="search" (ngSubmit)="search()">
               <label
-                class="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-field border border-field-border bg-surface px-3.5 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
+                class="flex h-11 w-full min-w-0 items-center gap-2.5 rounded-field border border-field-border bg-surface px-3.5 sm:flex-1 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
               >
                 <ng-icon
                   name="lucideGlobe"
@@ -254,7 +273,7 @@ const REFRESH_MS = 20_000;
                   aria-hidden="true"
                 />
                 <input
-                  class="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+                  class="min-w-0 flex-1 bg-transparent text-base outline-none lg:text-[15px]"
                   aria-label="Nom de domaine recherché"
                   name="query"
                   autocomplete="off"
@@ -301,17 +320,34 @@ const REFRESH_MS = 20_000;
                 enregistrements DNS, on vérifie et on active le certificat SSL.
               </p>
             </div>
-            <div class="flex flex-col gap-2.5 sm:flex-row">
-              <input
-                class="h-11 min-w-0 flex-1 rounded-field border border-field-border bg-surface px-3.5 text-[15px] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-primary"
-                aria-label="Votre nom de domaine"
-                name="ownDomain"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="mon-entreprise.fr"
-                [(ngModel)]="ownDomain"
-              />
-              <button vtButton variant="secondary" type="submit" [disabled]="busy() === 'connect'">
+            <div class="flex flex-col gap-2.5 sm:flex-row sm:items-start">
+              <vt-field
+                class="w-full sm:flex-1"
+                label="Votre nom de domaine"
+                controlId="own-domain"
+                [error]="connectError() ?? undefined"
+                #ownField="vtField"
+              >
+                <input
+                  vtInput
+                  id="own-domain"
+                  name="ownDomain"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="mon-entreprise.fr"
+                  [attr.aria-invalid]="connectError() ? true : null"
+                  [attr.aria-describedby]="ownField.describedBy()"
+                  [(ngModel)]="ownDomain"
+                  (ngModelChange)="connectError.set(null)"
+                />
+              </vt-field>
+              <button
+                vtButton
+                variant="secondary"
+                type="submit"
+                class="sm:mt-[25px]"
+                [disabled]="busy() === 'connect'"
+              >
                 Relier ce domaine
               </button>
             </div>
@@ -348,12 +384,18 @@ export class DomainsPage {
   protected readonly searching = signal(false);
   protected readonly selected = signal<string | null>(null);
   protected ownDomain = '';
+  protected readonly connectError = signal<string | null>(null);
+  private readonly messageBox = viewChild<ElementRef<HTMLElement>>('messageBox');
+  private fragmentPending = !!this.fragment;
 
   protected readonly isOwner = computed(() => this.site.site()?.role === 'OWNER');
   private readonly siteName = computed(() => this.site.site()?.name ?? '');
 
   constructor() {
-    void this.load().then(() => this.focusFragment());
+    void this.load().then(() => {
+      // Sans recherche initiale, la page est complète : la section visée est affichée.
+      if (!this.searching()) this.focusFragment();
+    });
     const timer = setInterval(() => {
       const pending = this.data()?.domains.some((domain) =>
         ['REGISTERING', 'PENDING_VERIFICATION'].includes(domain.status),
@@ -381,7 +423,8 @@ export class DomainsPage {
 
   /** Arrivée depuis « Transférer » ou « Ajouter un domaine » : section ciblée. */
   private focusFragment(): void {
-    if (!this.fragment) return;
+    if (!this.fragmentPending || !this.fragment) return;
+    this.fragmentPending = false;
     afterNextRender(
       () => {
         const target = document.getElementById(this.fragment ?? '');
@@ -453,6 +496,8 @@ export class DomainsPage {
       this.error.set(apiErrorMessage(error, 'Recherche impossible pour le moment.'));
     } finally {
       this.searching.set(false);
+      // Liste affichée : la section visée par le lien (« Transférer ») n'est plus déplacée.
+      this.focusFragment();
     }
   }
 
@@ -460,6 +505,10 @@ export class DomainsPage {
     const siteId = this.site.siteId();
     const hostname = this.selected();
     if (!siteId || !hostname) return;
+    const confirmed = confirm(
+      `Choisir ${hostname} ? Il est inclus dans votre formule, renouvelé tant que vous êtes abonné, et ne pourra pas être remplacé par un autre nom ensuite.`,
+    );
+    if (!confirmed) return;
     await this.run('purchase', async () => {
       await this.api.purchase(siteId, hostname);
       this.suggestions.set([]);
@@ -474,7 +523,8 @@ export class DomainsPage {
     const hostname = normalizeCustomHostname(this.ownDomain);
     if (!siteId) return;
     if (!hostname) {
-      this.error.set('Saisissez votre nom de domaine, par exemple mon-entreprise.fr.');
+      this.connectError.set('Saisissez votre nom de domaine, par exemple mon-entreprise.fr.');
+      document.getElementById('own-domain')?.focus();
       return;
     }
     await this.run('connect', async () => {
@@ -489,7 +539,9 @@ export class DomainsPage {
     if (!siteId) return;
     await this.run(domain.id, async () => {
       await this.api.check(siteId, domain.id);
-      this.notice.set(`Vérification de ${domain.hostname} lancée : résultat dans un instant.`);
+      this.notice.set(
+        `Vérification du domaine ${domain.hostname} lancée : résultat dans un instant.`,
+      );
       setTimeout(() => void this.load(), 4_000);
     });
   }
@@ -516,6 +568,19 @@ export class DomainsPage {
     );
   }
 
+  /** Message affiché en haut de page : amené à l'écran et annoncé. */
+  private showMessage(): void {
+    if (!this.notice() && !this.error()) return;
+    afterNextRender(
+      () => {
+        const box = this.messageBox()?.nativeElement;
+        box?.scrollIntoView({ block: 'nearest' });
+        box?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected async copy(record: DnsRecord): Promise<void> {
     try {
       await navigator.clipboard.writeText(record.value);
@@ -537,6 +602,7 @@ export class DomainsPage {
       this.error.set(apiErrorMessage(error, 'Action impossible pour le moment. Réessayez.'));
     } finally {
       this.busy.set(null);
+      this.showMessage();
     }
   }
 }

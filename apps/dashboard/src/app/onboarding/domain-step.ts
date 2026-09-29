@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,7 +17,7 @@ import {
   normalizeCustomHostname,
   type SlugAvailabilityResponse,
 } from '@vitrio/shared-types';
-import { Badge, Button, IconTile } from '@vitrio/ui';
+import { Badge, Button, Field, IconTile, TextInput } from '@vitrio/ui';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
 import { DomainSuggestions } from '../domains/domain-suggestions';
@@ -41,7 +42,9 @@ type Selection =
     NgIcon,
     Badge,
     Button,
+    Field,
     IconTile,
+    TextInput,
     DomainSuggestions,
     OnboardingFooter,
     OnboardingHeading,
@@ -61,7 +64,7 @@ type Selection =
         (ngSubmit)="search()"
       >
         <label
-          class="flex h-[52px] min-w-0 flex-1 items-center gap-2.5 rounded-tile border-2 border-primary bg-surface px-4 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
+          class="flex h-[52px] w-full min-w-0 items-center gap-2.5 rounded-tile border-2 border-primary sm:flex-1 bg-surface px-4 focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-primary"
         >
           <ng-icon name="lucideGlobe" size="18" class="shrink-0 text-primary" aria-hidden="true" />
           <input
@@ -108,8 +111,11 @@ type Selection =
             [checked]="selection().kind === 'subdomain'"
             (change)="selection.set({ kind: 'subdomain' })"
           />
-          <span class="min-w-0 flex-1 text-base font-semibold break-all">{{ freeHost() }}</span>
+          <span class="min-w-0 flex-1 text-base font-semibold [overflow-wrap:anywhere]">{{
+            freeHost()
+          }}</span>
           <vt-badge tone="neutral">Sans nom de domaine</vt-badge>
+          <span class="sr-only sm:hidden">Adresse gratuite</span>
           <span class="hidden w-40 text-right text-sm font-semibold text-ink-2 sm:inline"
             >Adresse gratuite</span
           >
@@ -130,7 +136,7 @@ type Selection =
           >
             <input
               id="slug"
-              class="min-w-0 flex-1 bg-transparent text-[15px] outline-none"
+              class="min-w-0 flex-1 bg-transparent text-base outline-none lg:text-[15px]"
               name="slug"
               autocomplete="off"
               spellcheck="false"
@@ -139,10 +145,12 @@ type Selection =
               [ngModel]="slug()"
               (ngModelChange)="onSlugInput($event)"
             />
-            <span class="shrink-0 text-[15px] text-muted">.{{ baseDomain() }}</span>
+            <span class="shrink-0 text-base text-muted lg:text-[15px]">.{{ baseDomain() }}</span>
           </div>
           <p id="slug-status" class="text-[13px]" aria-live="polite">
-            @if (checkingSlug()) {
+            @if (!candidateSlug()) {
+              <span class="text-error">Saisissez une adresse.</span>
+            } @else if (checkingSlug()) {
               <span class="text-muted">Vérification…</span>
             } @else if (slugResult(); as result) {
               @if (result.available) {
@@ -156,25 +164,27 @@ type Selection =
       }
 
       @if (selection().kind === 'connect') {
-        <div class="flex w-full max-w-[760px] flex-col gap-2">
-          <label class="text-[13px] font-semibold text-ink-2" for="own-domain"
-            >Votre nom de domaine</label
-          >
+        <vt-field
+          class="w-full max-w-[760px]"
+          label="Votre nom de domaine"
+          controlId="own-domain"
+          [error]="ownDomainError() ?? undefined"
+          hint="Votre site est en ligne tout de suite sur son adresse gratuite. Après la mise en ligne, on vous indique les réglages DNS à faire chez votre hébergeur de domaine."
+          #ownField="vtField"
+        >
           <input
+            vtInput
             id="own-domain"
-            class="h-11 rounded-field border border-field-border bg-surface px-3.5 text-[15px] outline-none focus:outline-2 focus:outline-offset-1 focus:outline-primary"
             name="ownDomain"
             autocomplete="off"
             spellcheck="false"
             placeholder="mon-entreprise.fr"
-            aria-describedby="own-domain-hint"
+            [attr.aria-invalid]="ownDomainError() ? true : null"
+            [attr.aria-describedby]="ownField.describedBy()"
             [(ngModel)]="ownDomain"
+            (ngModelChange)="ownDomainError.set(null)"
           />
-          <p id="own-domain-hint" class="text-[13px] text-muted">
-            Votre site est en ligne tout de suite sur {{ freeHost() }}. Après la mise en ligne, on
-            vous indique les réglages DNS à faire chez votre hébergeur de domaine.
-          </p>
-        </div>
+        </vt-field>
       }
 
       <div class="grid w-full max-w-[760px] gap-3.5 sm:grid-cols-3">
@@ -188,7 +198,7 @@ type Selection =
         <div class="flex flex-col gap-2 rounded-card border border-line bg-surface p-5">
           <vt-icon-tile icon="lucideMail" />
           <span class="text-sm font-semibold">Adresse e-mail pro</span>
-          <span class="text-[13px] leading-[1.45] text-muted break-words"
+          <span class="text-[13px] leading-[1.45] text-muted [overflow-wrap:anywhere]"
             >contact&#64;{{ mailDomain() }} avec la formule Pro.</span
           >
         </div>
@@ -231,6 +241,7 @@ export class DomainStep {
   private readonly store = inject(OnboardingStore);
   private readonly domains = inject(DomainsApi);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   private readonly saved = this.store.answers().domain;
 
@@ -240,11 +251,10 @@ export class DomainStep {
   protected readonly searching = signal(false);
   protected readonly searchError = signal<string | null>(null);
   protected readonly selection = signal<Selection>(this.initialSelection());
-  protected ownDomain = this.saved?.choice?.kind === 'connect' ? this.saved.choice.hostname : '';
 
   /** Sous-domaine gratuit (toujours créé), proposé par le serveur ou modifié ici. */
   protected readonly slug = signal(this.store.state()?.suggestedSlug ?? '');
-  private readonly candidateSlug = computed(() => slugify(this.slug()));
+  protected readonly candidateSlug = computed(() => slugify(this.slug()));
   protected readonly freeHost = computed(
     () => `${this.candidateSlug() || 'votre-nom'}.${this.baseDomain()}`,
   );
@@ -258,9 +268,14 @@ export class DomainStep {
     const selection = this.selection();
     return selection.kind === 'purchase' ? selection.hostname : null;
   });
-  /** Domaine affiché dans la carte « Adresse e-mail pro ». */
+  protected ownDomain = this.saved?.choice?.kind === 'connect' ? this.saved.choice.hostname : '';
+  protected readonly ownDomainError = signal<string | null>(null);
+  /** Domaine affiché dans la carte « Adresse e-mail pro » : jamais un nom déjà pris. */
   protected readonly mailDomain = computed(
-    () => this.purchaseHostname() ?? this.suggestions()[0]?.hostname ?? 'votre-entreprise.fr',
+    () =>
+      this.purchaseHostname() ||
+      this.suggestions().find((item) => item.included)?.hostname ||
+      'votre-entreprise.fr',
   );
 
   protected readonly canContinue = computed(() => {
@@ -287,7 +302,10 @@ export class DomainStep {
   private initialQuery(): string {
     const choice = this.saved?.choice;
     if (choice?.kind === 'purchase') return choice.hostname;
-    return this.store.answers().activity?.businessName ?? this.store.state()?.suggestedSlug ?? '';
+    // Comme la maquette : le nom sous forme d'adresse (« plomberie-martin »).
+    return slugify(
+      this.store.answers().activity?.businessName ?? this.store.state()?.suggestedSlug ?? '',
+    );
   }
 
   private initialSelection(): Selection {
@@ -374,7 +392,8 @@ export class DomainStep {
     } else if (selection.kind === 'connect') {
       const hostname = normalizeCustomHostname(this.ownDomain);
       if (!hostname) {
-        this.error.set('Saisissez votre nom de domaine, par exemple mon-entreprise.fr.');
+        this.ownDomainError.set('Saisissez votre nom de domaine, par exemple mon-entreprise.fr.');
+        this.document.getElementById('own-domain')?.focus();
         return;
       }
       choice = { kind: 'connect', hostname };
