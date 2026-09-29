@@ -18,6 +18,8 @@ function domainRow(overrides: object = {}) {
     failingSince: null,
     registrarCartId: null,
     registrarOrderId: null,
+    registeredAt: null,
+    lastIssue: null,
     autoRenew: true,
     expiresAt: null,
     createdAt: new Date(),
@@ -34,7 +36,8 @@ function setup(
     primary?: object | null;
     owns?: boolean;
     cartPrice?: number;
-    orderState?: 'pending' | 'delivered' | 'failed';
+    orderState?: 'pending' | 'delivered' | 'failed' | 'blocked';
+    available?: boolean;
   } = {},
 ) {
   const domain = options.domain === undefined ? domainRow() : options.domain;
@@ -45,7 +48,6 @@ function setup(
       ),
       findFirstOrThrow: vi.fn().mockResolvedValue(domain),
       findMany: vi.fn().mockResolvedValue([{ hostname: 'plomberie-martin.vitrio.fr' }]),
-      update: vi.fn().mockResolvedValue({ hostname: 'plomberie-martin.fr' }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       count: vi.fn().mockResolvedValue(0),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -68,7 +70,7 @@ function setup(
         },
         members: [{ user: { email: 'julien@example.test' } }],
       }),
-      update: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     subscription: {
       findUnique: vi
@@ -84,6 +86,7 @@ function setup(
   };
   const registrar = {
     sandbox: true,
+    check: vi.fn().mockResolvedValue({ available: options.available ?? true, priceCents: 699 }),
     createCart: vi.fn().mockResolvedValue({ cartId: 'cart-1', priceCents: 699 }),
     cartPrice: vi.fn().mockResolvedValue(options.cartPrice ?? 699),
     owns: vi.fn().mockResolvedValue(options.owns ?? false),
@@ -146,15 +149,19 @@ describe('DomainSyncService.register', () => {
       }),
     );
     // Panier puis commande enregistrés avant la suite : une relance ne repaie pas.
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ registrarCartId: 'cart-1' }) }),
     );
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    // Marqueur posé avant de payer, puis identifiant de la commande.
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { registrarOrderId: 'checkout-started' } }),
+    );
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { registrarOrderId: 'order-1' } }),
     );
     expect(registrar.configureDns).toHaveBeenCalled();
     expect(registrar.setAutoRenew).toHaveBeenCalledWith('plomberie-martin.fr', true);
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'PENDING_VERIFICATION' }),
       }),
@@ -169,7 +176,7 @@ describe('DomainSyncService.register', () => {
     });
     await service.register(job);
     expect(registrar.checkout).not.toHaveBeenCalled();
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
     );
   });
@@ -192,6 +199,40 @@ describe('DomainSyncService.register', () => {
     await service.register(job);
     expect(registrar.checkout).not.toHaveBeenCalled();
     expect(registrar.configureDns).not.toHaveBeenCalled();
+  });
+
+  it('libère le droit si le nom a été pris entre le choix et le paiement', async () => {
+    const { service, registrar, prisma } = setup({ available: false });
+    await service.register(job);
+    expect(registrar.createCart).not.toHaveBeenCalled();
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+    );
+  });
+
+  it('ne repaie jamais un panier dont le paiement a commencé sans réponse', async () => {
+    const { service, registrar, prisma } = setup({
+      domain: domainRow({ registrarCartId: 'cart-1', registrarOrderId: 'checkout-started' }),
+    });
+    await service.register(job);
+    expect(registrar.checkout).not.toHaveBeenCalled();
+    // Pas encore à nous : commande à retrouver, signalée une fois.
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { lastIssue: expect.stringContaining('vérification') } }),
+    );
+    expect(registrar.configureDns).not.toHaveBeenCalled();
+  });
+
+  it('signale une commande bloquée chez le registrar (paiement du compte, documents)', async () => {
+    const { service, prisma, registrar } = setup({
+      domain: domainRow({ registrarCartId: 'cart-1', registrarOrderId: 'order-1' }),
+      orderState: 'blocked',
+    });
+    await service.register(job);
+    expect(registrar.configureDns).not.toHaveBeenCalled();
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { lastIssue: expect.stringContaining('registrar') } }),
+    );
   });
 });
 
@@ -219,14 +260,15 @@ describe('DomainSyncService.check', () => {
       where: { siteId: SITE_ID, isPrimary: true },
       data: { isPrimary: false },
     });
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'ACTIVE', isPrimary: true }),
       }),
     );
-    expect(prisma.site.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { cachePurgePendingSince: expect.any(Date) } }),
-    );
+    expect(prisma.site.updateMany).toHaveBeenCalledWith({
+      where: { id: SITE_ID, cachePurgePendingSince: null },
+      data: { cachePurgePendingSince: expect.any(Date) },
+    });
     expect(redis.del).toHaveBeenCalled();
     expect(sites.add).toHaveBeenCalled();
   });
@@ -237,8 +279,10 @@ describe('DomainSyncService.check', () => {
       primary: { id: 'p1', type: 'CUSTOM', managedByVitrio: true },
     });
     await service.check(job);
-    expect(prisma.domain.updateMany).not.toHaveBeenCalled();
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: { isPrimary: false } }),
+    );
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.not.objectContaining({ isPrimary: true }) }),
     );
   });
@@ -246,7 +290,7 @@ describe('DomainSyncService.check', () => {
   it('note ce qui manque, et abandonne après 7 jours', async () => {
     const { service, prisma } = setup({ domain: connected(), dnsOk: false });
     await service.check(job);
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ lastIssue: 'Enregistrement TXT introuvable.' }),
       }),
@@ -256,7 +300,7 @@ describe('DomainSyncService.check', () => {
       dnsOk: false,
     });
     await old.service.check(job);
-    expect(old.prisma.domain.update).toHaveBeenCalledWith(
+    expect(old.prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
     );
   });
@@ -271,7 +315,7 @@ describe('DomainSyncService.check', () => {
       dnsOk: false,
     });
     await service.check(job);
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'FAILED', isPrimary: false }),
       }),
@@ -285,12 +329,60 @@ describe('DomainSyncService.check', () => {
       dnsOk: false,
     });
     await service.check(job);
-    expect(prisma.domain.update).toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ failingSince: expect.any(Date) }),
       }),
     );
-    expect(prisma.domain.update).not.toHaveBeenCalledWith(
+    expect(prisma.domain.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+    );
+  });
+
+  it('ne vérifie jamais un domaine inclus qui n’a pas été acheté', async () => {
+    for (const domain of [
+      domainRow({ status: 'FAILED', registeredAt: null }),
+      domainRow({ status: 'PENDING_VERIFICATION', registeredAt: null }),
+      domainRow({ status: 'FAILED', registeredAt: new Date() }),
+    ]) {
+      const { service, dns, prisma } = setup({ domain });
+      await service.check(job);
+      expect(dns.check).not.toHaveBeenCalled();
+      expect(prisma.domain.updateMany).not.toHaveBeenCalled();
+    }
+  });
+
+  it('libère un domaine inclus transféré ailleurs par l’artisan', async () => {
+    const { service, prisma } = setup({
+      domain: domainRow({
+        status: 'ACTIVE',
+        isPrimary: true,
+        registeredAt: new Date(),
+        failingSince: new Date(Date.now() - 4 * DAY),
+      }),
+      dnsOk: false,
+      owns: false,
+    });
+    await service.check(job);
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'FAILED', managedByVitrio: false }),
+      }),
+    );
+  });
+
+  it('ne désactive pas un domaine inclus toujours à nous (alerte seulement)', async () => {
+    const { service, prisma } = setup({
+      domain: domainRow({
+        status: 'ACTIVE',
+        registeredAt: new Date(),
+        failingSince: new Date(Date.now() - 4 * DAY),
+      }),
+      dnsOk: false,
+      owns: true,
+    });
+    await service.check(job);
+    expect(prisma.domain.updateMany).not.toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
     );
   });

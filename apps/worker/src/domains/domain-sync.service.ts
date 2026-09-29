@@ -1,13 +1,17 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { type Prisma, PrismaService, type SubscriptionStatus } from '@vitrio/server-prisma';
 import {
   type DnsChecker,
   type DomainRegistrar,
   includedDomainPaid,
   type Ingress,
   isApexHostname,
+  lockSiteDomains,
+  type OrderState,
   type RegistrantContact,
+  requestCachePurge,
+  restorePrimaryDomain,
 } from '@vitrio/server-domains';
 import {
   DOMAIN_JOBS,
@@ -34,6 +38,11 @@ export interface WorkerDomains {
   billingEnabled: boolean;
 }
 
+/** Commande retrouvée déjà livrée (domaine à nous), sans identifiant de commande. */
+const OWNED = 'owned';
+/** Paiement du panier commencé, identifiant de commande pas encore reçu. */
+const CHECKOUT_STARTED = 'checkout-started';
+
 const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 /** Domaine relié jamais configuré : abandonné au bout de 7 jours. */
@@ -42,14 +51,12 @@ const PENDING_EXPIRY_MS = 7 * DAY;
 const FAILING_EXPIRY_MS = 3 * DAY;
 /** Domaine relié en échec depuis 30 jours : supprimé (le nom redevient disponible). */
 const FAILED_RETENTION_MS = 30 * DAY;
-/** Commande sans livraison au-delà : alerte (journal), la commande reste suivie. */
-const ORDER_ALERT_MS = 2 * DAY;
 /** Domaine inclus jamais payé (site résilié à l'inscription) : abandonné. */
 const UNPAID_REGISTRATION_MS = 30 * DAY;
 /** Expiration relue chez le registrar dans les 30 jours qui précèdent. */
 const EXPIRY_REFRESH_MS = 30 * DAY;
 /** Statuts d'abonnement qui gardent le domaine inclus renouvelé. */
-const RENEWING = ['ACTIVE', 'TRIALING', 'PAST_DUE'];
+const RENEWING: SubscriptionStatus[] = ['ACTIVE', 'TRIALING', 'PAST_DUE'];
 
 const DOMAIN_SELECT = {
   id: true,
@@ -65,6 +72,8 @@ const DOMAIN_SELECT = {
   registrarOrderId: true,
   autoRenew: true,
   expiresAt: true,
+  registeredAt: true,
+  lastIssue: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -111,7 +120,7 @@ export class DomainSyncService {
         !domain.registrarCartId &&
         Date.now() - domain.createdAt.getTime() > UNPAID_REGISTRATION_MS
       ) {
-        await this.fail(domain.id, 'Commande abandonnée : abonnement non payé.');
+        await this.fail(domain, 'Commande abandonnée : abonnement non payé.');
       }
       return;
     }
@@ -121,53 +130,72 @@ export class DomainSyncService {
     if (!orderId) {
       let cartId = domain.registrarCartId;
       if (!cartId) {
+        // Nom pris entre le choix et le paiement : le droit de la formule est libéré.
+        const offer = await registrar.check(domain.hostname);
+        if (!offer.available) {
+          await this.fail(domain, 'Ce nom a été pris entre-temps : choisissez-en un autre.');
+          return;
+        }
         const owner = await this.registrant(siteId);
         if (!owner) {
-          await this.issue(
-            domain.id,
-            'Mentions légales incomplètes : titulaire du domaine inconnu.',
-          );
+          await this.issue(domain, 'Mentions légales incomplètes : titulaire du domaine inconnu.');
           return;
         }
         const cart = await registrar.createCart(domain.hostname, owner);
         cartId = cart.cartId;
-        await this.prisma.domain.update({
-          where: { id: domain.id },
+        await this.prisma.domain.updateMany({
+          where: { id: domain.id, siteId },
           data: { registrarCartId: cartId, lastIssue: null },
         });
       }
       // Prix relu juste avant de payer : un domaine premium ou une hausse ne passe jamais.
       const price = await registrar.cartPrice(cartId);
       if (price > this.domains.priceCapCents) {
-        await this.fail(domain.id, 'Prix du domaine au-dessus de ce que la formule inclut.');
+        await this.fail(domain, 'Prix du domaine au-dessus de ce que la formule inclut.');
         this.logger.warn(`Domaine ${domain.hostname} non commandé : ${price} centimes HT.`);
         return;
       }
       if (await registrar.owns(domain.hostname)) {
         // Commande déjà passée par une tentative précédente (identifiant perdu) : livrée.
-        orderId = 'owned';
+        orderId = OWNED;
       } else {
+        // Marqueur posé AVANT de payer : si la réponse se perd (délai dépassé alors que le
+        // registrar a traité le paiement), la relance ne repaie jamais ce panier.
+        await this.prisma.domain.updateMany({
+          where: { id: domain.id, siteId },
+          data: { registrarOrderId: CHECKOUT_STARTED },
+        });
         orderId = (await registrar.checkout(cartId)).orderId;
       }
-      await this.prisma.domain.update({
-        where: { id: domain.id },
+      await this.prisma.domain.updateMany({
+        where: { id: domain.id, siteId },
         data: { registrarOrderId: orderId },
       });
       this.logger.log(`Domaine ${domain.hostname} commandé (site ${siteId}, commande ${orderId}).`);
     }
 
-    const state = orderId === 'owned' ? 'delivered' : await registrar.orderState(orderId);
+    const state = await this.orderState(orderId, domain.hostname);
     if (state === 'failed') {
-      await this.fail(domain.id, 'Commande refusée par le registrar.');
+      await this.fail(domain, 'Commande refusée par le registrar.');
       this.logger.error(`Commande ${orderId} du domaine ${domain.hostname} refusée.`);
       return;
     }
-    if (state === 'pending') {
-      if (Date.now() - domain.updatedAt.getTime() > ORDER_ALERT_MS) {
-        this.logger.error(`Commande ${orderId} du domaine ${domain.hostname} toujours en attente.`);
+    if (state === 'blocked' || state === 'unknown') {
+      // Action humaine nécessaire (paiement du compte Vitrio, documents, commande à retrouver) :
+      // alerte une fois, affichée à l'artisan ; le balayage continue de suivre la commande.
+      const issue =
+        state === 'blocked'
+          ? 'Commande en attente chez le registrar : nous nous en occupons.'
+          : 'Commande en cours de vérification par notre équipe.';
+      if (domain.lastIssue !== issue) {
+        this.logger.error(
+          `Commande du domaine ${domain.hostname} (site ${siteId}, ${orderId}) : ${state}, action requise.`,
+        );
+        await this.issue(domain, issue);
       }
-      return; // Le balayage reprend la commande.
+      return;
     }
+    if (state === 'pending') return; // Le balayage reprend la commande.
 
     await registrar.configureDns(domain.hostname, this.domains.ingress);
     await registrar.setAutoRenew(domain.hostname, true);
@@ -175,8 +203,8 @@ export class DomainSyncService {
     const expiresAt =
       (await registrar.expiration(domain.hostname)) ??
       new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), now.getUTCDate()));
-    await this.prisma.domain.update({
-      where: { id: domain.id },
+    await this.prisma.domain.updateMany({
+      where: { id: domain.id, siteId },
       data: {
         status: 'PENDING_VERIFICATION',
         registeredAt: now,
@@ -186,6 +214,18 @@ export class DomainSyncService {
       },
     });
     await this.enqueueCheck(siteId, domain.id);
+  }
+
+  /**
+   * État d'une commande. Paiement commencé sans identifiant reçu : jamais relancé ; livré si
+   * le domaine est à nous, sinon « inconnu » (à retrouver à la main, alerte).
+   */
+  private async orderState(orderId: string, hostname: string): Promise<OrderState | 'unknown'> {
+    if (orderId === OWNED) return 'delivered';
+    if (orderId === CHECKOUT_STARTED) {
+      return (await this.domains.registrar.owns(hostname)) ? 'delivered' : 'unknown';
+    }
+    return this.domains.registrar.orderState(orderId);
   }
 
   /**
@@ -236,10 +276,10 @@ export class DomainSyncService {
   // --- Vérification des DNS -----------------------------------------------------------------
 
   /**
-   * Vérifie un domaine (relié : preuve TXT et routage ; acheté : routage seul). Activé, il
-   * devient l'adresse principale du site (sauf si un domaine acheté l'est déjà). Un domaine
-   * relié actif qui ne pointe plus vers Vitrio depuis 3 jours est désactivé : son nouveau
-   * propriétaire peut alors le relier à son propre site.
+   * Vérifie un domaine (relié : preuve TXT et routage ; acheté : routage seul, et seulement
+   * une fois réellement enregistré à notre nom). Activé, il devient l'adresse principale du
+   * site (sauf si un domaine acheté l'est déjà). Un domaine actif qui ne pointe plus vers
+   * Vitrio depuis 3 jours est désactivé : son nouveau propriétaire peut alors le relier.
    */
   async check({ siteId, domainId }: DomainJob): Promise<void> {
     const domain = await this.prisma.domain.findFirst({
@@ -247,6 +287,9 @@ export class DomainSyncService {
       select: DOMAIN_SELECT,
     });
     if (!domain || !['PENDING_VERIFICATION', 'ACTIVE', 'FAILED'].includes(domain.status)) return;
+    // Domaine inclus : sans preuve TXT, il n'est vérifiable que s'il est à nous. Jamais un nom
+    // non acheté (commande refusée, prix au-dessus du plafond, jamais payé).
+    if (domain.managedByVitrio && (!domain.registeredAt || domain.status === 'FAILED')) return;
     const result = await this.domains.dns.check({
       hostname: domain.hostname,
       apex: isApexHostname(domain.hostname),
@@ -256,8 +299,8 @@ export class DomainSyncService {
 
     if (result.ok) {
       if (domain.status === 'ACTIVE') {
-        await this.prisma.domain.update({
-          where: { id: domain.id },
+        await this.prisma.domain.updateMany({
+          where: { id: domain.id, siteId },
           data: { lastCheckedAt: now, lastIssue: null, failingSince: null },
         });
         return;
@@ -266,18 +309,17 @@ export class DomainSyncService {
       return;
     }
 
-    const age = now.getTime() - domain.createdAt.getTime();
     if (domain.status === 'ACTIVE') {
       const failingSince = domain.failingSince ?? now;
-      if (!domain.managedByVitrio && now.getTime() - failingSince.getTime() > FAILING_EXPIRY_MS) {
-        await this.deactivate(domain.id, siteId, result.issue);
+      if (now.getTime() - failingSince.getTime() > FAILING_EXPIRY_MS) {
+        await this.deactivate(domain, result.issue);
         return;
       }
       if (domain.managedByVitrio && !domain.failingSince) {
         this.logger.error(`Domaine acheté ${domain.hostname} mal configuré : ${result.issue}`);
       }
-      await this.prisma.domain.update({
-        where: { id: domain.id },
+      await this.prisma.domain.updateMany({
+        where: { id: domain.id, siteId },
         data: { lastCheckedAt: now, lastIssue: result.issue, failingSince },
       });
       return;
@@ -285,9 +327,9 @@ export class DomainSyncService {
     const expired =
       domain.status === 'PENDING_VERIFICATION' &&
       !domain.managedByVitrio &&
-      age > PENDING_EXPIRY_MS;
-    await this.prisma.domain.update({
-      where: { id: domain.id },
+      now.getTime() - domain.createdAt.getTime() > PENDING_EXPIRY_MS;
+    await this.prisma.domain.updateMany({
+      where: { id: domain.id, siteId },
       data: {
         lastCheckedAt: now,
         lastIssue: expired
@@ -300,16 +342,17 @@ export class DomainSyncService {
 
   /**
    * Domaine vérifié : actif, et adresse principale du site si celle-ci est le sous-domaine ou
-   * un domaine relié (un domaine acheté reste principal). Le cache du site est purgé (l'adresse
-   * canonique change), avec l'outbox en cas de perte du job.
+   * un domaine relié (un domaine acheté reste principal). Statut revérifié sous verrou (retiré
+   * ou expiré entre-temps : rien). Le cache du site est purgé (l'adresse canonique change).
    */
   private async activate(domainId: string, siteId: string): Promise<void> {
     const hostname = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${siteId}::uuid FOR UPDATE`;
-      const domain = await tx.domain.findFirstOrThrow({
-        where: { id: domainId, siteId },
+      await lockSiteDomains(tx, siteId);
+      const domain = await tx.domain.findFirst({
+        where: { id: domainId, siteId, status: { in: ['PENDING_VERIFICATION', 'FAILED'] } },
         select: { hostname: true, managedByVitrio: true },
       });
+      if (!domain) return null;
       const primary = await tx.domain.findFirst({
         where: { siteId, isPrimary: true, status: 'ACTIVE' },
         select: { id: true, type: true, managedByVitrio: true },
@@ -325,8 +368,8 @@ export class DomainSyncService {
         });
       }
       const now = new Date();
-      await tx.domain.update({
-        where: { id: domainId },
+      await tx.domain.updateMany({
+        where: { id: domainId, siteId },
         data: {
           status: 'ACTIVE',
           verifiedAt: now,
@@ -336,54 +379,55 @@ export class DomainSyncService {
           ...(becomesPrimary ? { isPrimary: true } : {}),
         },
       });
-      await tx.site.update({ where: { id: siteId }, data: { cachePurgePendingSince: now } });
+      await requestCachePurge(tx, siteId);
       return domain.hostname;
     });
+    if (!hostname) return;
     this.logger.log(`Domaine ${hostname} actif pour le site ${siteId}.`);
     await this.purge(siteId, [hostname, `www.${hostname}`]);
   }
 
-  /** Domaine relié qui ne pointe plus vers Vitrio : plus servi, le sous-domaine reprend la main. */
-  private async deactivate(domainId: string, siteId: string, issue: string | null): Promise<void> {
-    const hostname = await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${siteId}::uuid FOR UPDATE`;
-      const domain = await tx.domain.update({
-        where: { id: domainId },
+  /**
+   * Domaine qui ne pointe plus vers Vitrio : plus servi, l'adresse principale est recalculée.
+   * Un domaine inclus qui n'est plus à nous (transféré par l'artisan) devient un domaine relié
+   * échoué : le droit de la formule est libéré, et le nom le sera au bout de 30 jours.
+   */
+  private async deactivate(
+    domain: { id: string; siteId: string; hostname: string; managedByVitrio: boolean },
+    issue: string | null,
+  ): Promise<void> {
+    const { id, siteId, hostname } = domain;
+    let transferred = false;
+    if (domain.managedByVitrio) {
+      transferred = !(await this.domains.registrar.owns(hostname));
+      if (!transferred) {
+        // Toujours à nous : problème de notre zone DNS, jamais désactivé automatiquement.
+        this.logger.error(
+          `Domaine acheté ${hostname} (site ${siteId}) injoignable depuis 3 jours.`,
+        );
+        return;
+      }
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await lockSiteDomains(tx, siteId);
+      await tx.domain.updateMany({
+        where: { id, siteId },
         data: {
           status: 'FAILED',
           isPrimary: false,
           failingSince: null,
           lastCheckedAt: new Date(),
-          lastIssue: `Le domaine ne pointe plus vers Vitrio : ${issue ?? 'configuration DNS modifiée'}`,
+          lastIssue: transferred
+            ? 'Domaine transféré chez un autre registrar : reliez-le pour le garder sur votre site.'
+            : `Le domaine ne pointe plus vers Vitrio : ${issue ?? 'configuration DNS modifiée'}`,
+          ...(transferred ? { managedByVitrio: false, autoRenew: false } : {}),
         },
-        select: { hostname: true, isPrimary: true },
       });
-      await this.restorePrimary(tx, siteId);
-      await tx.site.update({ where: { id: siteId }, data: { cachePurgePendingSince: new Date() } });
-      return domain.hostname;
+      await restorePrimaryDomain(tx, siteId);
+      await requestCachePurge(tx, siteId);
     });
-    this.logger.warn(`Domaine ${hostname} désactivé pour le site ${siteId} (DNS modifiés).`);
+    this.logger.warn(`Domaine ${hostname} désactivé pour le site ${siteId}.`);
     await this.purge(siteId, [hostname, `www.${hostname}`]);
-  }
-
-  /** Sans domaine principal actif : le domaine acheté, sinon le sous-domaine. */
-  private async restorePrimary(
-    tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
-    siteId: string,
-  ): Promise<void> {
-    const primary = await tx.domain.count({ where: { siteId, isPrimary: true, status: 'ACTIVE' } });
-    if (primary) return;
-    await tx.domain.updateMany({ where: { siteId, isPrimary: true }, data: { isPrimary: false } });
-    const fallback =
-      (await tx.domain.findFirst({
-        where: { siteId, status: 'ACTIVE', managedByVitrio: true },
-        select: { id: true },
-      })) ??
-      (await tx.domain.findFirst({
-        where: { siteId, status: 'ACTIVE', type: 'SUBDOMAIN' },
-        select: { id: true },
-      }));
-    if (fallback) await tx.domain.update({ where: { id: fallback.id }, data: { isPrimary: true } });
   }
 
   // --- Balayage -------------------------------------------------------------------------------
@@ -391,7 +435,7 @@ export class DomainSyncService {
   /**
    * Toutes les 15 minutes : vérifications en attente (toutes les 15 minutes le premier jour,
    * puis toutes les heures), domaines actifs revérifiés chaque jour (toutes les heures s'ils
-   * échouent), commandes à reprendre, domaines reliés abandonnés, renouvellement.
+   * échouent), commandes à reprendre, domaines abandonnés, renouvellement.
    */
   async sweep(): Promise<void> {
     const now = Date.now();
@@ -424,8 +468,11 @@ export class DomainSyncService {
     });
     for (const domain of pending) await this.enqueueCheck(domain.siteId, domain.id);
 
+    // Commandes à reprendre, les plus anciennes d'abord (une commande non payée ne coûte
+    // que deux lectures).
     const registering = await this.prisma.domain.findMany({
       where: { status: 'REGISTERING', managedByVitrio: true },
+      orderBy: { updatedAt: 'asc' },
       take: 200,
       select: { id: true, siteId: true },
     });
@@ -437,53 +484,73 @@ export class DomainSyncService {
       );
     }
 
-    // Domaines reliés en échec depuis 30 jours : supprimés (le nom redevient disponible).
+    // Noms libérés au bout de 30 jours : domaines reliés en échec, domaines inclus jamais
+    // enregistrés (commande refusée, nom pris) et domaines expirés.
+    const before = new Date(now - FAILED_RETENTION_MS);
     const { count } = await this.prisma.domain.deleteMany({
       where: {
         type: 'CUSTOM',
-        managedByVitrio: false,
-        status: 'FAILED',
-        updatedAt: { lt: new Date(now - FAILED_RETENTION_MS) },
+        updatedAt: { lt: before },
+        OR: [
+          { status: 'FAILED', managedByVitrio: false },
+          { status: 'FAILED', managedByVitrio: true, registeredAt: null },
+          { status: 'EXPIRED' },
+        ],
       },
     });
-    if (count) this.logger.log(`${count} domaine(s) relié(s) abandonné(s) supprimé(s).`);
+    if (count) this.logger.log(`${count} domaine(s) abandonné(s) supprimé(s).`);
 
     await this.syncRenewals();
   }
 
   /**
    * Renouvellement automatique du domaine inclus tant que l'abonnement donne accès (actif, en
-   * essai, en relance) ; arrêté sinon (le domaine reste à l'artisan, transférable). Expiration
-   * relue dans les 30 jours qui précèdent ; un domaine expiré n'est plus servi.
+   * essai, en relance) ; arrêté sinon (le domaine reste à l'artisan, transférable). Seuls les
+   * domaines qui demandent une action sont lus : renouvellement à changer, ou expiration dans
+   * les 30 jours (relue chez le registrar ; un domaine expiré n'est plus servi).
    */
   private async syncRenewals(): Promise<void> {
+    const now = Date.now();
+    const renewing: Prisma.SiteWhereInput = { subscription: { status: { in: RENEWING } } };
+    const renewalChanges: Prisma.DomainWhereInput[] = this.domains.billingEnabled
+      ? [
+          { autoRenew: true, site: { NOT: renewing } },
+          { autoRenew: false, site: renewing },
+        ]
+      : [{ autoRenew: false }];
     const managed = await this.prisma.domain.findMany({
       where: {
         managedByVitrio: true,
         status: { in: ['PENDING_VERIFICATION', 'ACTIVE'] },
         registeredAt: { not: null },
+        OR: [{ expiresAt: { lt: new Date(now + EXPIRY_REFRESH_MS) } }, ...renewalChanges],
       },
-      take: 500,
+      orderBy: { expiresAt: 'asc' },
+      take: 200,
       select: {
         ...DOMAIN_SELECT,
         site: { select: { subscription: { select: { status: true } } } },
       },
     });
-    const now = Date.now();
     for (const domain of managed) {
       try {
-        const renew = this.domains.billingEnabled
-          ? RENEWING.includes(domain.site.subscription?.status ?? '')
-          : true;
+        const status = domain.site.subscription?.status;
+        const renew = this.domains.billingEnabled ? !!status && RENEWING.includes(status) : true;
         if (renew !== domain.autoRenew) {
           await this.domains.registrar.setAutoRenew(domain.hostname, renew);
-          await this.prisma.domain.update({ where: { id: domain.id }, data: { autoRenew: renew } });
+          await this.prisma.domain.updateMany({
+            where: { id: domain.id, siteId: domain.siteId },
+            data: { autoRenew: renew },
+          });
           this.logger.log(`Renouvellement de ${domain.hostname} ${renew ? 'repris' : 'arrêté'}.`);
         }
         if (!domain.expiresAt || domain.expiresAt.getTime() - now > EXPIRY_REFRESH_MS) continue;
         const expiresAt = await this.domains.registrar.expiration(domain.hostname);
         if (expiresAt && expiresAt.getTime() !== domain.expiresAt.getTime()) {
-          await this.prisma.domain.update({ where: { id: domain.id }, data: { expiresAt } });
+          await this.prisma.domain.updateMany({
+            where: { id: domain.id, siteId: domain.siteId },
+            data: { expiresAt },
+          });
         } else if (domain.expiresAt.getTime() < now) {
           await this.expire(domain.id, domain.siteId, domain.hostname);
         }
@@ -495,13 +562,13 @@ export class DomainSyncService {
 
   private async expire(domainId: string, siteId: string, hostname: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${siteId}::uuid FOR UPDATE`;
-      await tx.domain.update({
-        where: { id: domainId },
+      await lockSiteDomains(tx, siteId);
+      await tx.domain.updateMany({
+        where: { id: domainId, siteId },
         data: { status: 'EXPIRED', isPrimary: false, lastIssue: 'Domaine expiré, non renouvelé.' },
       });
-      await this.restorePrimary(tx, siteId);
-      await tx.site.update({ where: { id: siteId }, data: { cachePurgePendingSince: new Date() } });
+      await restorePrimaryDomain(tx, siteId);
+      await requestCachePurge(tx, siteId);
     });
     this.logger.warn(`Domaine ${hostname} expiré (site ${siteId}).`);
     await this.purge(siteId, [hostname, `www.${hostname}`]);
@@ -532,15 +599,18 @@ export class DomainSyncService {
     );
   }
 
-  private async fail(domainId: string, issue: string): Promise<void> {
-    await this.prisma.domain.update({
-      where: { id: domainId },
+  private async fail(domain: { id: string; siteId: string }, issue: string): Promise<void> {
+    await this.prisma.domain.updateMany({
+      where: { id: domain.id, siteId: domain.siteId },
       data: { status: 'FAILED', lastIssue: issue },
     });
   }
 
-  private async issue(domainId: string, issue: string): Promise<void> {
-    await this.prisma.domain.update({ where: { id: domainId }, data: { lastIssue: issue } });
+  private async issue(domain: { id: string; siteId: string }, issue: string): Promise<void> {
+    await this.prisma.domain.updateMany({
+      where: { id: domain.id, siteId: domain.siteId },
+      data: { lastIssue: issue },
+    });
   }
 
   /** Clés Redis du site et des hôtes tout de suite, CDN par le job de purge. */

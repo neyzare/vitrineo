@@ -118,6 +118,7 @@ export class OvhRegistrar implements DomainRegistrar {
     const status = await this.client.get<string>(`/me/order/${orderId}/status`);
     if (status === 'delivered') return 'delivered';
     if (status === 'cancelled' || status === 'cancelling') return 'failed';
+    if (status === 'notPaid' || status === 'documentsRequested') return 'blocked';
     return 'pending';
   }
 

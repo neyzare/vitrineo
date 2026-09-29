@@ -18,11 +18,14 @@ import {
   domainCandidates,
   INCLUDED_DOMAIN_HELD,
   includedDomainPaid,
+  lockSiteDomains,
   newVerificationToken,
   type ParsedHostname,
   parseCustomHostname,
+  requestCachePurge,
+  restorePrimaryDomain,
 } from '@vitrio/server-domains';
-import { PrismaService } from '@vitrio/server-prisma';
+import { type Prisma, PrismaService } from '@vitrio/server-prisma';
 import { DOMAIN_JOBS, type DomainJob, domainJobId, QUEUES } from '@vitrio/server-queues';
 import {
   DOMAIN_ERRORS,
@@ -37,7 +40,6 @@ import type Redis from 'ioredis';
 import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import { REDIS } from '../common/redis.module';
 import { isUniqueViolation } from '../common/prisma-errors';
-import { lockSite } from '../content/site-publisher.service';
 import { InternalSitesService } from '../internal-sites/internal-sites.service';
 import { SiteCacheService } from '../site-cache/site-cache.service';
 import { DOMAINS, type DomainsContext } from './domains.context';
@@ -51,6 +53,8 @@ const OFFER_TTL_SECONDS = 10 * 60;
 const SEARCH_TIMEOUT_MS = 3000;
 /** Domaines reliés (non échoués) par site : au-delà, abus. */
 const MAX_CONNECTED_DOMAINS = 5;
+/** Demande d'un autre site non vérifiée au-delà : remplaçable (la preuve TXT départage). */
+const STALE_CLAIM_MS = 24 * 60 * 60_000;
 
 type DomainRow = {
   id: string;
@@ -196,11 +200,17 @@ export class DomainsService {
 
   private async limitSearches(userId: string): Promise<void> {
     const key = `domain-search-limit:${userId}`;
-    const [[, count]] = (await this.redis
-      .multi()
-      .incr(key)
-      .expire(key, SEARCH_WINDOW_SECONDS, 'NX')
-      .exec()) as [[Error | null, number], [Error | null, number]];
+    let count = 0;
+    try {
+      [[, count]] = (await this.redis
+        .multi()
+        .incr(key)
+        .expire(key, SEARCH_WINDOW_SECONDS, 'NX')
+        .exec()) as [[Error | null, number], [Error | null, number]];
+    } catch (error) {
+      // Redis indisponible : recherche permise (le registrar a ses propres limites).
+      this.logger.warn(`Limite des recherches de domaine illisible : ${String(error)}`);
+    }
     if (count > SEARCH_LIMIT) {
       throw new HttpException(
         'Beaucoup de recherches en peu de temps. Réessayez dans quelques minutes.',
@@ -263,7 +273,11 @@ export class DomainsService {
    * Nom achetable pour ce site : domaine nu sur une extension proposée, libre chez nous et
    * chez le registrar, prix sous le plafond (disponibilité relue, sans cache).
    */
-  async validatePurchase(siteId: string, input: string): Promise<string> {
+  async validatePurchase(
+    siteId: string,
+    input: string,
+    options: { allowUnknown?: boolean } = {},
+  ): Promise<string> {
     const parsed = this.parse(input);
     const tld = parsed.hostname.slice(parsed.hostname.indexOf('.') + 1);
     if (!parsed.apex || !this.ctx.tlds.includes(tld)) {
@@ -278,6 +292,9 @@ export class DomainsService {
       offer = await this.ctx.registrar.check(parsed.hostname);
     } catch (error) {
       this.logger.warn(`Disponibilité de ${parsed.hostname} inconnue : ${String(error)}`);
+      // Inscription : une panne du registrar ne bloque pas le paiement (le worker revérifie
+      // disponibilité et prix avant de commander).
+      if (options.allowUnknown) return parsed.hostname;
       throw new ServiceUnavailableException({
         message: 'Vérification du nom impossible pour le moment. Réessayez.',
         code: DOMAIN_ERRORS.searchUnavailable,
@@ -303,6 +320,7 @@ export class DomainsService {
    * paiement de l'abonnement ; l'index unique partiel garantit un seul domaine inclus.
    */
   private async createRegistration(siteId: string, hostname: string): Promise<DomainRow> {
+    await this.releaseStaleClaim(siteId, hostname);
     let domain: DomainRow;
     try {
       domain = await this.prisma.domain.create({
@@ -334,6 +352,7 @@ export class DomainsService {
     if (connected >= MAX_CONNECTED_DOMAINS) {
       throw new ConflictException(`${MAX_CONNECTED_DOMAINS} domaines reliés au plus par site.`);
     }
+    await this.releaseStaleClaim(siteId, hostname);
     let domain: DomainRow;
     try {
       domain = await this.prisma.domain.create({
@@ -362,10 +381,21 @@ export class DomainsService {
     return hostname;
   }
 
+  /**
+   * Nom libre pour ce site. La demande d'un autre site jamais vérifiée (en échec, ou en attente
+   * depuis plus de 24 h) ne bloque pas : c'est la preuve TXT qui départage. Un inconnu ne peut
+   * donc retenir le domaine de quelqu'un d'autre plus de 24 h.
+   */
   private async assertFree(siteId: string, hostname: string): Promise<void> {
     const existing = await this.prisma.domain.findUnique({
       where: { hostname },
-      select: { siteId: true },
+      select: {
+        siteId: true,
+        type: true,
+        status: true,
+        managedByVitrio: true,
+        createdAt: true,
+      },
     });
     if (!existing) return;
     if (existing.siteId === siteId) {
@@ -374,13 +404,31 @@ export class DomainsService {
         code: DOMAIN_ERRORS.taken,
       });
     }
+    if (isStaleClaim(existing)) return;
+    if (existing.type === 'CUSTOM' && existing.status === 'PENDING_VERIFICATION') {
+      throw new ConflictException({
+        message:
+          'Ce domaine est en cours de connexion sur un autre compte. S’il est à vous, réessayez dans 24 h.',
+        code: DOMAIN_ERRORS.taken,
+      });
+    }
     throw taken();
+  }
+
+  /** Supprime la demande abandonnée d'un autre site sur ce nom (voir `assertFree`). */
+  private async releaseStaleClaim(siteId: string, hostname: string): Promise<void> {
+    const { count } = await this.prisma.domain.deleteMany({
+      where: { hostname, siteId: { not: siteId }, ...staleClaimWhere() },
+    });
+    if (count) this.logger.log(`Demande abandonnée sur ${hostname} remplacée (site ${siteId}).`);
   }
 
   /** Nouvelle vérification des DNS (une par minute au plus). */
   async check(siteId: string, domainId: string): Promise<SiteDomain> {
     const domain = await this.find(siteId, domainId);
-    if (domain.type === 'SUBDOMAIN' || domain.status === 'REGISTERING') return this.toDto(domain);
+    // Sous-domaine et domaine inclus : suivis par le worker (un domaine inclus n'est vérifiable
+    // qu'une fois acheté, sans preuve TXT) ; le bouton sert aux domaines reliés.
+    if (domain.type === 'SUBDOMAIN' || domain.managedByVitrio) return this.toDto(domain);
     await this.enqueue(DOMAIN_JOBS.check, { siteId, domainId });
     return this.toDto(domain);
   }
@@ -395,19 +443,12 @@ export class DomainsService {
       throw new ConflictException('Ce domaine ne peut pas être retiré.');
     }
     await this.prisma.$transaction(async (tx) => {
-      await lockSite(tx, siteId);
+      await lockSiteDomains(tx, siteId);
       await tx.domain.deleteMany({ where: { id: domainId, siteId } });
-      if (domain.isPrimary) {
-        await tx.domain.updateMany({
-          where: { siteId, type: 'SUBDOMAIN', status: 'ACTIVE' },
-          data: { isPrimary: true },
-        });
-      }
+      // Principal retiré : domaine inclus actif, sinon sous-domaine (même règle que le worker).
+      await restorePrimaryDomain(tx, siteId);
       // Adresse canonique changée : purge garantie (outbox) même si Redis est indisponible.
-      await tx.site.update({
-        where: { id: siteId },
-        data: { cachePurgePendingSince: new Date() },
-      });
+      await requestCachePurge(tx, siteId);
     });
     await this.cache.invalidate(siteId, [domain.hostname, `www.${domain.hostname}`]);
   }
@@ -435,8 +476,11 @@ export class DomainsService {
 
   /** Choix de l'étape Domaine vérifié (enregistrement de la réponse, paiement). */
   async validateChoice(siteId: string, choice: DomainChoice): Promise<void> {
-    if (choice.kind === 'purchase') await this.validatePurchase(siteId, choice.hostname);
-    else await this.validateConnect(siteId, choice.hostname);
+    if (choice.kind === 'purchase') {
+      await this.validatePurchase(siteId, choice.hostname, { allowUnknown: true });
+    } else {
+      await this.validateConnect(siteId, choice.hostname);
+    }
   }
 
   /**
@@ -551,6 +595,33 @@ export class DomainsService {
       createdAt: domain.createdAt.toISOString(),
     };
   }
+}
+
+/** Demande d'un domaine relié jamais vérifiée : en échec, ou en attente depuis plus de 24 h. */
+function staleClaimWhere(): Prisma.DomainWhereInput {
+  return {
+    type: 'CUSTOM',
+    managedByVitrio: false,
+    OR: [
+      { status: 'FAILED' },
+      { status: 'PENDING_VERIFICATION', createdAt: { lt: new Date(Date.now() - STALE_CLAIM_MS) } },
+    ],
+  };
+}
+
+function isStaleClaim(domain: {
+  type: string;
+  status: string;
+  managedByVitrio: boolean;
+  createdAt: Date;
+}): boolean {
+  return (
+    domain.type === 'CUSTOM' &&
+    !domain.managedByVitrio &&
+    (domain.status === 'FAILED' ||
+      (domain.status === 'PENDING_VERIFICATION' &&
+        Date.now() - domain.createdAt.getTime() > STALE_CLAIM_MS))
+  );
 }
 
 function taken(): ConflictException {

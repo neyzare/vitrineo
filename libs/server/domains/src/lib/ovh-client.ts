@@ -99,7 +99,11 @@ export class OvhClient {
     this.timeDelta ??= this.fetchImpl(`${this.baseUrl}/auth/time`, {
       signal: AbortSignal.timeout(this.timeoutMs),
     })
-      .then(async (response) => Number(await response.text()) - Math.round(Date.now() / 1000))
+      .then(async (response) => {
+        const time = Number(await response.text());
+        if (!response.ok || !Number.isFinite(time)) throw new OvhError(response.status, 'heure');
+        return time - Math.round(Date.now() / 1000);
+      })
       .catch((error: unknown) => {
         this.timeDelta = null;
         throw error;

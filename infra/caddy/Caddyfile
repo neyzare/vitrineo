@@ -36,6 +36,12 @@
 	import sites
 }
 
+# Domaine nu de Vitrio : vers le tableau de bord (en attendant le site vitrine). Déclaré ici,
+# sinon il tomberait dans le bloc des domaines clients, où `ask` refuse son certificat.
+{$SITES_BASE_DOMAIN} {
+	redir https://app.{$SITES_BASE_DOMAIN}{uri} 302
+}
+
 # API et tableau de bord : noms fixes, certificats classiques.
 api.{$SITES_BASE_DOMAIN} {
 	import no_internal

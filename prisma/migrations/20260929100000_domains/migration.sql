@@ -7,11 +7,13 @@ ADD COLUMN     "registrarOrderId" TEXT;
 -- CreateIndex
 CREATE INDEX "Domain_status_lastCheckedAt_idx" ON "Domain"("status", "lastCheckedAt");
 
--- Un seul domaine principal par site (le dernier créé est gardé si des doublons existent).
+-- Un seul domaine principal par site (le dernier créé est gardé si des doublons existent,
+-- l'identifiant départage deux domaines créés au même instant).
 UPDATE "Domain" AS d SET "isPrimary" = false
 WHERE d."isPrimary" AND EXISTS (
   SELECT 1 FROM "Domain" AS o
-  WHERE o."siteId" = d."siteId" AND o."isPrimary" AND o."createdAt" > d."createdAt"
+  WHERE o."siteId" = d."siteId" AND o."isPrimary"
+    AND (o."createdAt", o."id") > (d."createdAt", d."id")
 );
 CREATE UNIQUE INDEX "Domain_one_primary_per_site" ON "Domain"("siteId") WHERE "isPrimary";
 

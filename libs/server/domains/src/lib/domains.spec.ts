@@ -170,6 +170,7 @@ describe('OVHcloud', () => {
       ],
       'GET /me/order/42/status': 'delivered',
       'GET /me/order/43/status': 'notPaid',
+      'GET /me/order/44/status': 'checking',
     });
     const registrar = new OvhRegistrar(client);
     await expect(registrar.check('martin.fr')).resolves.toEqual({
@@ -179,7 +180,8 @@ describe('OVHcloud', () => {
     });
     await expect(registrar.check('pris.fr')).resolves.toMatchObject({ available: false });
     await expect(registrar.orderState('42')).resolves.toBe('delivered');
-    await expect(registrar.orderState('43')).resolves.toBe('pending');
+    await expect(registrar.orderState('43')).resolves.toBe('blocked');
+    await expect(registrar.orderState('44')).resolves.toBe('pending');
     await expect(registrar.owns('martin.fr')).resolves.toBe(false);
   });
 

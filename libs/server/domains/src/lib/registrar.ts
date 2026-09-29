@@ -23,7 +23,8 @@ export interface RegistrantContact {
   siren: string | null;
 }
 
-export type OrderState = 'pending' | 'delivered' | 'failed';
+/** `blocked` : action humaine nécessaire (paiement du compte refusé, documents demandés). */
+export type OrderState = 'pending' | 'delivered' | 'failed' | 'blocked';
 
 /**
  * Registrar des domaines inclus dans la formule. La commande se fait en étapes enregistrées

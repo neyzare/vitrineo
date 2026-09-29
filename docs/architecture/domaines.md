@@ -41,7 +41,9 @@ domaines). Un nom n'appartient qu'à un site (`hostname` unique).
   proposée, et sous `DOMAIN_PRICE_CAP_CENTS` HT par an. Au-dessus : non proposé (pas de
   supplément).
 - **Choix** : à l'étape Domaine de l'inscription (`answers.domain.choice`, revérifié au
-  paiement, domaine créé à la mise en ligne sans jamais la bloquer), ou depuis l'écran Nom de
+  paiement sans bloquer si le registrar est en panne, domaine créé à la mise en ligne sans
+  jamais la bloquer ; limite connue : un arrêt de l'API juste après la mise en ligne perd ce
+  choix, à refaire depuis l'écran Nom de domaine), ou depuis l'écran Nom de
   domaine (`POST …/domains/purchase`). Le domaine est créé en `REGISTERING`.
 - **Commande** (worker, job `register`) **seulement après le premier paiement** : abonnement
   `ACTIVE` avec une facture payée (`includedDomainPaid`, même règle dans l'API). Déclenchée par
@@ -49,7 +51,15 @@ domaines). Un nom n'appartient qu'à un site (`hostname` unique).
   jamais deux fois : panier (titulaire = l'entreprise de l'artisan, depuis ses mentions légales
   publiées : le domaine lui appartient), **prix relu juste avant de payer** (domaine premium,
   hausse : refusé), domaine déjà à nous (commande perdue) = livré, paiement, livraison, zone
-  DNS (A/AAAA vers le proxy, `www` en CNAME), renouvellement automatique.
+  DNS (A/AAAA vers le proxy, `www` en CNAME), renouvellement automatique. Le marqueur
+  `registrarOrderId = checkout-started` est posé **avant** de payer : si la réponse se perd,
+  la relance ne repaie jamais (commande retrouvée si le domaine est à nous, sinon alerte). Nom
+  pris entre-temps, commande refusée ou prix au-dessus du plafond : `FAILED`, le droit de la
+  formule est libéré et le nom au bout de 30 jours. Commande bloquée chez le registrar
+  (paiement du compte refusé, documents) : alerte, message à l'artisan, suivi continué.
+- **Vérification** d'un domaine inclus seulement une fois enregistré à notre nom (sans preuve
+  TXT, jamais un nom non acheté). Transféré ailleurs par l'artisan, il devient un domaine relié
+  en échec (plus servi) ; toujours à nous mais injoignable, alerte sans désactivation.
 - **Renouvellement** : actif tant que l'abonnement donne accès (actif, essai, relance), arrêté
   sinon ; expiration relue dans les 30 jours qui précèdent. Un domaine expiré n'est plus servi.
 - **Transfert** : `POST …/domains/:id/transfer-code` déverrouille le domaine et remet le code
@@ -72,6 +82,9 @@ compte OVH.
   empêche de s'approprier le domaine d'un autre. Toutes les 15 minutes le premier jour, puis
   toutes les heures ; bouton « Vérifier maintenant » (une vérification par minute). Échec au
   bout de 7 jours ; supprimé après 30 jours d'échec (le nom redevient disponible).
+- **Squat** : la demande d'un autre site jamais vérifiée (en échec, ou en attente depuis plus
+  de 24 h) ne bloque pas un nouveau venu, qui la remplace. Un inconnu ne peut donc retenir le
+  domaine de quelqu'un d'autre plus de 24 h ; la preuve TXT départage.
 - Un domaine actif est revérifié chaque jour : s'il ne pointe plus vers Vitrio pendant 3 jours
   (domaine vendu, DNS changés), il est désactivé et le sous-domaine redevient principal. Son
   nouveau propriétaire peut alors le relier. Un DNS derrière un proxy (Cloudflare en orange)
@@ -90,10 +103,12 @@ compte OVH.
   Caddy appelle `ask` : `GET /api/internal/domains/check?token=…&domain=…`. L'API répond 200
   seulement pour un domaine `ACTIVE` (ou le `www.` de celui-ci) d'un site en ligne ou en
   pause, 404 sinon : domaine non enregistré, en attente, sous-domaine Vitrio, nom invalide,
-  base ou Redis indisponibles. Le jeton interne est dans l'URL (Caddy n'envoie pas d'en-tête),
-  comparé à temps constant. La résolution passe par le cache des hôtes (cache négatif compris) :
-  un flot de noms inconnus ne touche pas la base.
-- `www.<domaine>` est redirigé (308) vers le domaine nu ; HTTP vers HTTPS.
+  base indisponible. Le jeton interne est dans l'URL (Caddy n'envoie pas d'en-tête), comparé à
+  temps constant : 401 sans lui. La résolution passe par le cache des hôtes (cache négatif
+  compris) : un flot de noms inconnus ne touche pas la base. Redis indisponible, elle lit la
+  base à chaque demande (pas de cache), comme le rendu des sites.
+- `www.<domaine>` est redirigé (308) vers le domaine nu ; HTTP vers HTTPS. Le domaine nu de
+  Vitrio est déclaré à part (redirection vers le tableau de bord).
 - `/api/internal/*` répond 404 sur tous les hôtes publics.
 
 Déploiement : Caddy en frontal sur les ports 80 et 443 (IPv4 et IPv6 annoncées dans

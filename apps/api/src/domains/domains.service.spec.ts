@@ -16,7 +16,7 @@ function setup(
     subscription?: string | null;
     paidInvoices?: number;
     included?: number;
-    existing?: { siteId: string } | null;
+    existing?: object | null;
     stripe?: boolean;
     served?: boolean;
   } = {},
@@ -55,6 +55,7 @@ function setup(
       findUnique: vi.fn().mockResolvedValue(options.existing ?? null),
       findMany: vi.fn().mockResolvedValue([]),
       create: vi.fn(async ({ data }: { data: object }) => ({ ...created, ...data })),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   };
   const redis = {
@@ -168,8 +169,36 @@ describe('DomainsService', () => {
     );
   });
 
+  it('laisse un autre site reprendre une demande jamais vérifiée (la preuve TXT départage)', async () => {
+    const stale = {
+      siteId: 'autre-site',
+      type: 'CUSTOM',
+      managedByVitrio: false,
+      status: 'PENDING_VERIFICATION',
+      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60_000),
+    };
+    const { service, prisma } = setup({ existing: stale });
+    await expect(service.connect(SITE_ID, 'martin.fr')).resolves.toMatchObject({
+      status: 'PENDING_VERIFICATION',
+    });
+    expect(prisma.domain.deleteMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ hostname: 'martin.fr', siteId: { not: SITE_ID } }),
+    });
+    // Demande récente : l'autre compte a 24 h pour prouver la propriété.
+    const { service: fresh } = setup({ existing: { ...stale, createdAt: new Date() } });
+    await expect(fresh.connect(SITE_ID, 'martin.fr')).rejects.toThrow(/réessayez dans 24 h/);
+  });
+
   it('refuse de relier un domaine déjà utilisé ou une adresse Vitrio', async () => {
-    const { service } = setup({ existing: { siteId: 'autre-site' } });
+    const { service } = setup({
+      existing: {
+        siteId: 'autre-site',
+        type: 'CUSTOM',
+        managedByVitrio: false,
+        status: 'ACTIVE',
+        createdAt: new Date(),
+      },
+    });
     await expect(service.connect(SITE_ID, 'martin.fr')).rejects.toMatchObject({
       response: { code: 'DOMAIN_TAKEN' },
     });
