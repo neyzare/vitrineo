@@ -18,10 +18,16 @@ export interface ParsedHostname {
  */
 export function parseCustomHostname(
   input: string,
-  reserved: { baseDomain: string; cnameTarget: string },
+  reserved: { baseDomain: string; cnameTarget: string; sandbox?: boolean },
 ): ParsedHostname | { issue: string } {
   const hostname = normalizeCustomHostname(input);
   if (!hostname) return { issue: 'Nom de domaine invalide (ex. mon-entreprise.fr).' };
+  // Bac à sable : noms réservés aux tests (RFC 2606), pour la démonstration locale de Caddy.
+  if (reserved.sandbox && hostname.endsWith('.test')) {
+    const labels = hostname.split('.');
+    const registrable = labels.slice(-2).join('.');
+    return { hostname, registrable, apex: registrable === hostname, suffix: 'test' };
+  }
   const parsed = parse(hostname, { allowPrivateDomains: false });
   if (!parsed.isIcann || !parsed.domain || !parsed.publicSuffix || parsed.isIp) {
     return { issue: 'Extension de domaine inconnue.' };

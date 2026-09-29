@@ -12,6 +12,7 @@ export const QUEUES = {
   media: 'media',
   ai: 'ai',
   billing: 'billing',
+  domains: 'domains',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -242,6 +243,37 @@ export interface ProcessStripeEventJob {
 export function stripeEventJobId(eventId: string): string {
   return `stripe-${eventId}`;
 }
+
+/** Jobs de la file `domains` (étape 12). */
+export const DOMAIN_JOBS = {
+  /**
+   * Commande d'un domaine inclus, en étapes enregistrées (panier, paiement, livraison, DNS) :
+   * une relance reprend où elle s'est arrêtée. Rien n'est commandé avant le premier paiement
+   * de l'abonnement.
+   */
+  register: 'register-domain',
+  /** Vérification des DNS d'un domaine (preuve de propriété et routage vers Vitrio). */
+  check: 'check-domain',
+  /**
+   * Toutes les 15 minutes : vérifications en attente (intervalle croissant avec l'âge de la
+   * demande), commandes à reprendre, domaines actifs qui ne pointent plus vers Vitrio,
+   * demandes abandonnées, renouvellement selon l'abonnement.
+   */
+  sweep: 'sweep-domains',
+} as const;
+
+/** Le domaine est relu en base avec les deux identifiants (jamais l'un sans l'autre). */
+export interface DomainJob {
+  siteId: string;
+  domainId: string;
+}
+
+export const domainJobId = {
+  /** Une seule commande en file par domaine. */
+  register: (domainId: string) => `register-${domainId}`,
+  /** Une vérification par domaine et par minute au plus (bouton « Vérifier maintenant »). */
+  check: (domainId: string, at = Date.now()) => `check-${domainId}-${Math.floor(at / 60_000)}`,
+};
 
 /** Jobs de la file `ai`. */
 export const AI_JOBS = {

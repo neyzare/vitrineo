@@ -1,0 +1,25 @@
+import type { ConnectDomainRequest, PurchaseDomainRequest } from '@vitrio/shared-types';
+import { IsString, MaxLength } from 'class-validator';
+
+export class SearchDomainsQueryDto {
+  @IsString()
+  @MaxLength(100)
+  q!: string;
+}
+
+export class HostnameDto implements ConnectDomainRequest, PurchaseDomainRequest {
+  @IsString()
+  @MaxLength(260)
+  hostname!: string;
+}
+
+export class DomainCheckQueryDto {
+  @IsString()
+  @MaxLength(260)
+  domain!: string;
+
+  /** Jeton interne, vérifié par InternalQueryTokenGuard. */
+  @IsString()
+  @MaxLength(200)
+  token!: string;
+}

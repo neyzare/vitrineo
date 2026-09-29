@@ -105,7 +105,10 @@ export function normalizeCustomHostname(input: string | null | undefined): strin
   } catch {
     return null;
   }
-  hostname = hostname.toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+  hostname = hostname
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^www\./, '');
   const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
   const tld = '(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})';
   return hostname.length <= 253 && new RegExp(`^(?:${label}\\.)+${tld}$`).test(hostname)

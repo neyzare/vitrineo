@@ -12,6 +12,8 @@ import { REDIS, RedisModule } from '../common/redis.module';
 import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.storage';
 import { type ApiEnv, validateApiEnv } from '../config/env';
 import { DashboardModule } from '../dashboard/dashboard.module';
+import { DomainsContextModule } from '../domains/domains.context';
+import { DomainsModule } from '../domains/domains.module';
 import { HealthController } from '../health/health.controller';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
@@ -59,6 +61,8 @@ import { SitesModule } from '../sites/sites.module';
     OnboardingModule,
     StripeModule,
     BillingModule,
+    DomainsContextModule,
+    DomainsModule,
   ],
   controllers: [HealthController],
 })

@@ -6,3 +6,4 @@ export * from './lib/ovh-client';
 export * from './lib/ovh-registrar';
 export * from './lib/registrar';
 export * from './lib/suggestions';
+export * from './lib/purchase';

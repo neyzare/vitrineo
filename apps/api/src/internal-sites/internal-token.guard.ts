@@ -32,6 +32,27 @@ export class InternalTokenGuard implements CanActivate {
   }
 }
 
+/**
+ * Variante pour Caddy (`on_demand_tls ask`), qui ne peut pas envoyer d'en-tête : le jeton est
+ * dans l'URL configurée (`?token=`), Caddy y ajoute `&domain=`. Réservée à cette route.
+ */
+@Injectable()
+export class InternalQueryTokenGuard implements CanActivate {
+  private readonly expected: Buffer;
+
+  constructor(config: ConfigService<ApiEnv, true>) {
+    this.expected = digest(config.get('INTERNAL_API_TOKEN', { infer: true }));
+  }
+
+  canActivate(context: ExecutionContext): boolean {
+    const token = context.switchToHttp().getRequest<AppRequest>().query['token'];
+    if (typeof token !== 'string' || !timingSafeEqual(digest(token), this.expected)) {
+      throw new UnauthorizedException();
+    }
+    return true;
+  }
+}
+
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
 }
