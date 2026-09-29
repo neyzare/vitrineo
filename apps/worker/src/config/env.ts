@@ -1,4 +1,5 @@
 import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
+import { checkDomainsEnv, domainsEnvShape } from '@vitrio/server-domains';
 import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
 import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
 import { z } from 'zod';
@@ -54,6 +55,8 @@ export const workerEnvSchema = z
      */
     INTERNAL_API_URL: optionalString.pipe(z.url().optional()),
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
+    /** Noms de domaine : registrar, plafond du domaine inclus, proxy des sites. */
+    ...domainsEnvShape,
     /** Relances de Stripe après un paiement refusé (réglage du compte), en jours. */
     BILLING_GRACE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     /** Rédaction des textes à l'onboarding (API Claude). Vide : textes par défaut, sans IA. */
@@ -77,6 +80,7 @@ export const workerEnvSchema = z
   }))
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
+    checkDomainsEnv(env, ctx);
     // Production : sans Stripe ni API interne, aucune inscription payée ne serait publiée.
     if (env.NODE_ENV === 'production') {
       for (const key of ['STRIPE_SECRET_KEY', 'INTERNAL_API_URL', 'INTERNAL_API_TOKEN'] as const) {

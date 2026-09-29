@@ -47,3 +47,12 @@ export function parseCustomHostname(
     suffix: parsed.publicSuffix,
   };
 }
+
+/**
+ * Domaine nu (enregistrements A/AAAA) ou sous-domaine (CNAME), pour un nom déjà enregistré.
+ * Les noms en `.test` (bac à sable) sont nus avec deux libellés.
+ */
+export function isApexHostname(hostname: string): boolean {
+  if (hostname.endsWith('.test')) return hostname.split('.').length === 2;
+  return parse(hostname, { allowPrivateDomains: false }).domain === hostname;
+}

@@ -29,6 +29,7 @@ import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
+import { DomainSyncService } from '../domains/domain-sync.service';
 import { InternalApiClient } from './internal-api.client';
 
 export const WORKER_STRIPE = Symbol('WORKER_STRIPE');
@@ -84,6 +85,7 @@ export class StripeSyncService {
     @InjectQueue(QUEUES.notifications)
     private readonly notifications: Queue<BillingNotificationJob>,
     @InjectQueue(QUEUES.billing) private readonly billing: Queue<ProcessStripeEventJob>,
+    private readonly domains: DomainSyncService,
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.graceDays = config.get('BILLING_GRACE_DAYS', { infer: true });
@@ -323,6 +325,8 @@ export class StripeSyncService {
     }
     // Statut de l'abonnement (impayé, de nouveau actif) : relu à chaque facture.
     if (subscriptionId) await this.syncSubscription(stripe, subscriptionId);
+    // Premier paiement : le domaine inclus choisi à l'inscription est commandé sans attendre.
+    if (data.status === 'PAID') await this.domains.resumeRegistrations(site.id);
   }
 
   /**

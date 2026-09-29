@@ -7,6 +7,13 @@ import { AiCopyService } from '../ai/ai-copy.service';
 import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
 import { BullModule } from '@nestjs/bullmq';
+import { createDomainServices, ingressFrom } from '@vitrio/server-domains';
+import {
+  DomainSyncService,
+  WORKER_DOMAINS,
+  type WorkerDomains,
+} from '../domains/domain-sync.service';
+import { DomainsProcessor } from '../domains/domains.processor';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -56,6 +63,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.media },
       { name: QUEUES.ai },
       { name: QUEUES.billing },
+      { name: QUEUES.domains },
     ),
   ],
   providers: [
@@ -107,6 +115,33 @@ import { SitesProcessor } from '../sites/sites.processor';
     },
     MediaProcessingService,
     MediaProcessor,
+    {
+      // Registrar (bac à sable ou OVHcloud) et vérification DNS (simulée ou publique).
+      provide: WORKER_DOMAINS,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>): WorkerDomains => {
+        const env = {
+          DOMAINS_REGISTRAR: config.get('DOMAINS_REGISTRAR', { infer: true }),
+          OVH_ENDPOINT: config.get('OVH_ENDPOINT', { infer: true }),
+          OVH_APP_KEY: config.get('OVH_APP_KEY', { infer: true }),
+          OVH_APP_SECRET: config.get('OVH_APP_SECRET', { infer: true }),
+          OVH_CONSUMER_KEY: config.get('OVH_CONSUMER_KEY', { infer: true }),
+          DOMAIN_PRICE_CAP_CENTS: config.get('DOMAIN_PRICE_CAP_CENTS', { infer: true }),
+          DOMAIN_TLDS: config.get('DOMAIN_TLDS', { infer: true }),
+          SITES_INGRESS_IPV4: config.get('SITES_INGRESS_IPV4', { infer: true }),
+          SITES_INGRESS_IPV6: config.get('SITES_INGRESS_IPV6', { infer: true }),
+          SITES_CNAME_TARGET: config.get('SITES_CNAME_TARGET', { infer: true }),
+        };
+        return {
+          ...createDomainServices(env),
+          ingress: ingressFrom(env),
+          priceCapCents: env.DOMAIN_PRICE_CAP_CENTS,
+          billingEnabled: !!config.get('STRIPE_SECRET_KEY', { infer: true }),
+        };
+      },
+    },
+    DomainSyncService,
+    DomainsProcessor,
     {
       // API Claude si la clé est fournie ; sinon aucune rédaction (textes par défaut).
       provide: CopyWriter,
