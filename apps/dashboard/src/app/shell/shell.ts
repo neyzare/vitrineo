@@ -127,7 +127,9 @@ import { SiteContext } from '../core/site/site-context';
       @if (billingAlert(); as alert) {
         <vt-billing-banner [alert]="alert" />
       }
-      <router-outlet />
+      <main id="contenu" class="contents">
+        <router-outlet />
+      </main>
     </div>
 
     @if (!chrome.bottomNavHidden()) {
@@ -218,7 +220,9 @@ export class Shell {
 
   protected readonly siteUrl = computed(() => {
     const domain = this.site.site()?.primaryDomain;
-    return domain ? `https://${domain}` : null;
+    if (!domain) return null;
+    // En local, les sites sont servis en http sur le port 4300 (`<slug>.localhost:4300`).
+    return domain.endsWith('.localhost') ? `http://${domain}:4300` : `https://${domain}`;
   });
 
   constructor() {

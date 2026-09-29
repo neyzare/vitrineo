@@ -131,7 +131,7 @@ export class BillingService {
         customer_update: { address: 'auto', name: 'auto' },
         success_url:
           purpose === 'onboarding'
-            ? `${this.appUrl}/inscription/paiement?session_id={CHECKOUT_SESSION_ID}`
+            ? `${this.appUrl}/inscription/paiement?site=${siteId}&session_id={CHECKOUT_SESSION_ID}`
             : `${this.appUrl}/abonnement?paiement=ok`,
         cancel_url:
           purpose === 'onboarding'

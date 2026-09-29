@@ -57,6 +57,15 @@ describe('stripe', () => {
     });
   });
 
+  it('voit une résiliation programmée à une date (portail) comme en fin de période', () => {
+    const scheduled = {
+      ...subscription,
+      cancel_at_period_end: false,
+      cancel_at: 1_792_592_000,
+    } as unknown as Stripe.Subscription;
+    expect(subscriptionData(scheduled)?.cancelAtPeriodEnd).toBe(true);
+  });
+
   it('reconnaît un ancien prix sans lookup_key grâce à son produit', () => {
     const legacy = {
       ...subscription,

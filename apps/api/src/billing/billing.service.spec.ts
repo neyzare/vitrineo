@@ -79,7 +79,7 @@ describe('BillingService', () => {
       line_items: [{ price: 'price_pro_YEAR', quantity: 1 }],
       subscription_data: { default_tax_rates: ['txr_20'], metadata: { vitrio_site_id: SITE_ID } },
       billing_address_collection: 'required',
-      success_url: 'http://localhost:4200/inscription/paiement?session_id={CHECKOUT_SESSION_ID}',
+      success_url: `http://localhost:4200/inscription/paiement?site=${SITE_ID}&session_id={CHECKOUT_SESSION_ID}`,
     });
     expect(options.idempotencyKey).toMatch(/^checkout-.+-onboarding-pro-YEAR-/);
     // La page de paiement précédente ne peut plus aboutir à un second abonnement.

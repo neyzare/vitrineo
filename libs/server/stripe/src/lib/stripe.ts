@@ -204,7 +204,8 @@ export function subscriptionData(subscription: Stripe.Subscription) {
     stripePriceId: item.price.id,
     currentPeriodStart: date(item.current_period_start),
     currentPeriodEnd: date(item.current_period_end),
-    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    // Résiliation programmée : en fin de période, ou à une date (`cancel_at`, portail récent).
+    cancelAtPeriodEnd: subscription.cancel_at_period_end || !!subscription.cancel_at,
     canceledAt: date(subscription.canceled_at),
     cardBrand: card?.brand ?? null,
     cardLast4: card?.last4 ?? null,

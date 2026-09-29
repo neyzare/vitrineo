@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { Button } from '@vitrio/ui';
+import { AuthStore } from '../core/auth/auth-store';
 import { OnboardingStore } from './onboarding-store';
 
 /** Intervalle et durée d'attente de la mise en ligne après le paiement. */
@@ -57,6 +58,8 @@ const MAX_WAIT_MS = 90_000;
 export class PaymentReturnPage {
   private readonly store = inject(OnboardingStore);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthStore);
+  private readonly siteId: string | null;
   protected readonly late = signal(false);
   private readonly started = Date.now();
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -65,9 +68,11 @@ export class PaymentReturnPage {
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) clearTimeout(this.timer);
     });
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    this.siteId = query.get('site');
     // Arrivée sans retour de Stripe (lien copié, favori) : rien à attendre ici.
-    if (!inject(ActivatedRoute).snapshot.queryParamMap.get('session_id')) {
-      void this.router.navigate(['/inscription']);
+    if (!query.get('session_id') || !this.siteId) {
+      void this.router.navigate([this.auth.sites().length ? '/' : '/inscription']);
       return;
     }
     void this.poll();
@@ -75,7 +80,7 @@ export class PaymentReturnPage {
 
   private async poll(): Promise<void> {
     try {
-      const state = await this.store.refresh();
+      const state = await this.store.refresh(this.siteId ?? undefined);
       if (state?.status === 'ACTIVE') {
         await this.router.navigate(['/inscription', 'succes']);
         return;

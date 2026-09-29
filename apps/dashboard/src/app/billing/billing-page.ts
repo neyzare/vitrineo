@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   type BillingInterval,
@@ -248,7 +248,7 @@ export function frenchDate(
               <span
                 class="flex h-8 w-12 shrink-0 items-center justify-center rounded-[6px] bg-ink text-xs font-bold text-surface"
                 aria-hidden="true"
-                >CB</span
+                >{{ cardLabel(card.brand) }}</span
               >
               <span class="flex flex-1 flex-col gap-0.5">
                 <span class="text-sm font-semibold">Carte finissant par {{ card.last4 }}</span>
@@ -442,6 +442,7 @@ export class BillingPage {
   private readonly api = inject(BillingApi);
   private readonly site = inject(SiteContext);
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
   private readonly query = toSignal(
     inject(ActivatedRoute).queryParamMap.pipe(map((params) => params)),
   );
@@ -469,8 +470,9 @@ export class BillingPage {
     if (!feature || !(PLAN_FEATURES as readonly string[]).includes(feature)) return null;
     return `${FEATURE_LABELS[feature]} est disponible avec la formule ${PLAN_DETAILS[planFor(feature)].label}.`;
   });
-  protected readonly returnNotice = computed(
-    () => !!this.query()?.get('paiement') || !!this.query()?.get('portail'),
+  /** Retour de Stripe, lu à l'arrivée (le paramètre est ensuite retiré de l'adresse). */
+  protected readonly returnNotice = signal(
+    ['paiement', 'portail'].some((key) => !!inject(ActivatedRoute).snapshot.queryParamMap.get(key)),
   );
 
   /** Souscrire ou changer : propriétaire, paiement configuré. */
@@ -478,8 +480,12 @@ export class BillingPage {
 
   constructor() {
     void this.load();
-    // Retour de Stripe : les webhooks peuvent arriver juste après, on relit une fois.
-    if (this.returnNotice()) setTimeout(() => void this.load(), 3_000);
+    if (this.returnNotice()) {
+      // Retour de Stripe : les webhooks peuvent arriver juste après, on relit une fois. Le
+      // paramètre est retiré de l'adresse : un rechargement ne réaffiche pas le message.
+      setTimeout(() => void this.load(), 3_000);
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true });
+    }
   }
 
   async load(): Promise<void> {
@@ -558,7 +564,16 @@ export class BillingPage {
   protected async openPortal(request: PortalRequest): Promise<void> {
     const siteId = this.site.siteId();
     if (!siteId || this.pending()) return;
-    await this.redirect(() => this.api.portal(siteId, request));
+    await this.redirect(
+      () => this.api.portal(siteId, request),
+      'La gestion de votre abonnement est indisponible pour le moment. Réessayez.',
+    );
+  }
+
+  /** Marque de la carte (« VISA »), comme le portail Stripe. */
+  protected cardLabel(brand: string): string {
+    const labels: Record<string, string> = { visa: 'VISA', mastercard: 'MC', amex: 'AMEX' };
+    return labels[brand] ?? 'CB';
   }
 
   protected nextChargeDate(): string {
@@ -593,7 +608,10 @@ export class BillingPage {
     return String(month).padStart(2, '0');
   }
 
-  private async redirect(open: () => Promise<{ url: string }>): Promise<void> {
+  private async redirect(
+    open: () => Promise<{ url: string }>,
+    fallback = 'Le paiement est indisponible pour le moment. Réessayez.',
+  ): Promise<void> {
     this.pending.set(true);
     this.error.set(null);
     try {
@@ -601,9 +619,7 @@ export class BillingPage {
       if (!isStripeUrl(url)) throw new Error('URL inattendue');
       this.document.location.assign(url);
     } catch (error) {
-      this.error.set(
-        apiErrorMessage(error, 'Le paiement est indisponible pour le moment. Réessayez.'),
-      );
+      this.error.set(apiErrorMessage(error, fallback));
       this.pending.set(false);
       // Le message est en haut de page : il est ramené sous les yeux (et lu).
       afterNextRender(
