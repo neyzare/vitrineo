@@ -107,8 +107,13 @@ import { OnboardingStore } from './onboarding-store';
               <dd>{{ monthly() }}</dd>
             </div>
             <div class="flex justify-between gap-3">
-              <dt class="text-ink-2">Adresse du site</dt>
-              <dd>Incluse</dd>
+              @if (purchasedDomain()) {
+                <dt class="text-ink-2">Nom de domaine</dt>
+                <dd>Inclus</dd>
+              } @else {
+                <dt class="text-ink-2">Adresse du site</dt>
+                <dd>Incluse</dd>
+              }
             </div>
             <div class="flex justify-between gap-3">
               <dt class="text-ink-2">Mise en ligne et maintenance</dt>
@@ -206,9 +211,14 @@ export class PlanStep {
   protected readonly businessName = computed(
     () => this.store.answers().activity?.businessName ?? 'Votre site',
   );
-  protected readonly host = computed(
-    () => `${this.store.answers().domain?.slug ?? ''}.${this.baseDomain()}`,
+  protected readonly purchasedDomain = computed(
+    () => this.store.answers().domain?.choice?.kind === 'purchase',
   );
+  /** Adresse choisie : domaine inclus ou relié, sinon l'adresse gratuite. */
+  protected readonly host = computed(() => {
+    const domain = this.store.answers().domain;
+    return domain?.choice?.hostname ?? `${domain?.slug ?? ''}.${this.baseDomain()}`;
+  });
   protected readonly styleLabel = computed(() => {
     const style = this.store.answers().style?.style ?? 'MODERN';
     const label = SITE_STYLE_LABELS[style].replace(/^Artisan, /, '');

@@ -295,6 +295,7 @@ export class BillingService {
             hostname: domain.hostname,
             status: domain.status,
             renewsOn: domain.expiresAt?.toISOString().slice(0, 10) ?? null,
+            type: domain.type,
             managedByVitrio: domain.managedByVitrio,
           }
         : null,

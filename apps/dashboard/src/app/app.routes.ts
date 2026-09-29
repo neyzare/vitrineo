@@ -147,6 +147,12 @@ export const appRoutes: Route[] = [
         title: 'Abonnement - Vitrio',
         loadComponent: () => import('./billing/billing-page').then((m) => m.BillingPage),
       },
+      {
+        path: 'abonnement/domaines',
+        canActivate: [hasSiteGuard],
+        title: 'Nom de domaine - Vitrio',
+        loadComponent: () => import('./domains/domains-page').then((m) => m.DomainsPage),
+      },
       // Ancienne page d'attente (avant l'onboarding) : l'inscription la remplace.
       { path: 'bienvenue', redirectTo: '/inscription' },
     ],

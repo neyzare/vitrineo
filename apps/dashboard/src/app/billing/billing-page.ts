@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   type BillingInterval,
@@ -77,7 +77,7 @@ export function frenchDate(
  */
 @Component({
   selector: 'vt-billing-page',
-  imports: [NgIcon, Badge, Button, Card, PageHeader, SegmentedControl],
+  imports: [NgIcon, RouterLink, Badge, Button, Card, PageHeader, SegmentedControl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-[22px]' },
   template: `
@@ -187,7 +187,13 @@ export function frenchDate(
             <h2 class="text-base font-semibold">Nom de domaine</h2>
             @if (data.domain; as domain) {
               <vt-badge [tone]="domain.status === 'ACTIVE' ? 'green' : 'amber'">
-                {{ domain.status === 'ACTIVE' ? 'Actif' : 'En attente' }}
+                {{
+                  domain.status === 'ACTIVE'
+                    ? 'Actif'
+                    : domain.status === 'REGISTERING'
+                      ? 'Commande en cours'
+                      : 'En attente'
+                }}
               </vt-badge>
             }
           </div>
@@ -203,7 +209,11 @@ export function frenchDate(
                 {{
                   domain.renewsOn
                     ? 'Renouvelé automatiquement le ' + formatDate(domain.renewsOn)
-                    : 'Adresse gratuite incluse dans votre formule'
+                    : domain.managedByVitrio
+                      ? 'Inclus dans votre formule'
+                      : domain.type === 'SUBDOMAIN'
+                        ? 'Adresse gratuite incluse dans votre formule'
+                        : 'Domaine relié à votre site'
                 }}
               </li>
               <li class="flex items-start gap-2.5 text-sm text-ink-2">
@@ -219,25 +229,18 @@ export function frenchDate(
             <p class="text-sm text-muted">Aucune adresse active pour le moment.</p>
           }
           <div class="flex flex-wrap items-center gap-2">
-            <button
-              vtButton
-              variant="secondary"
-              size="sm"
-              aria-disabled="true"
-              aria-describedby="domain-soon"
-            >
+            <a vtButton variant="secondary" size="sm" routerLink="/abonnement/domaines">
               Ajouter un domaine
-            </button>
-            <button
+            </a>
+            <a
               vtButton
               variant="ghost"
               size="sm"
-              aria-disabled="true"
-              aria-describedby="domain-soon"
+              routerLink="/abonnement/domaines"
+              [fragment]="data.domain?.managedByVitrio ? 'transfert' : 'relier'"
             >
               Transférer
-            </button>
-            <span id="domain-soon" class="text-xs text-faint">Bientôt disponible</span>
+            </a>
           </div>
         </vt-card>
 
