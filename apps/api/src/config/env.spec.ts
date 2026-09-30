@@ -7,6 +7,16 @@ const validEnv = {
   APP_URL: 'http://localhost:4200',
 };
 
+/** Noms de domaine de production (registrar OVH, proxy des sites). */
+const PRODUCTION_DOMAINS = {
+  DOMAINS_REGISTRAR: 'ovh',
+  OVH_APP_KEY: 'ak',
+  OVH_APP_SECRET: 'as',
+  OVH_CONSUMER_KEY: 'ck',
+  SITES_INGRESS_IPV4: '203.0.113.10',
+  SITES_CNAME_TARGET: 'sites.vitrio.fr',
+};
+
 describe('validateApiEnv', () => {
   it('applique les valeurs par défaut', () => {
     expect(validateApiEnv(validEnv)).toMatchObject({
@@ -53,6 +63,7 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      ...PRODUCTION_DOMAINS,
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: token,
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -75,6 +86,7 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      ...PRODUCTION_DOMAINS,
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -100,6 +112,7 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      ...PRODUCTION_DOMAINS,
       SITES_BASE_DOMAIN: 'vitrio.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
@@ -116,6 +129,7 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      ...PRODUCTION_DOMAINS,
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
@@ -145,5 +159,33 @@ describe('validateApiEnv', () => {
     );
     expect(validateApiEnv({ ...validEnv, SIRET_LOOKUP_URL: '' }).SIRET_LOOKUP_URL).toBe('');
     expect(() => validateApiEnv({ ...validEnv, SIRET_LOOKUP_URL: 'pas une url' })).toThrow();
+  });
+
+  it('exige le registrar OVH et le proxy des sites en production, clés OVH ensemble', () => {
+    expect(validateApiEnv(validEnv)).toMatchObject({
+      DOMAINS_REGISTRAR: 'sandbox',
+      DOMAIN_TLDS: ['fr', 'com'],
+      DOMAIN_PRICE_CAP_CENTS: 1500,
+    });
+    expect(() => validateApiEnv({ ...validEnv, DOMAINS_REGISTRAR: 'ovh' })).toThrow(
+      /OVH_APP_KEY est obligatoire/,
+    );
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      STRIPE_SECRET_KEY: 'sk_live_test',
+      STRIPE_WEBHOOK_SECRET: 'whsec_test',
+      SITES_BASE_DOMAIN: 'vitrio.fr',
+      INTERNAL_API_TOKEN: 'x'.repeat(32),
+      IP_HASH_SECRET: 'y'.repeat(32),
+      PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
+      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      TURNSTILE_SECRET_KEY: 'secret',
+    };
+    expect(() => validateApiEnv(production)).toThrow(/DOMAINS_REGISTRAR=ovh est obligatoire/);
+    expect(() =>
+      validateApiEnv({ ...production, ...PRODUCTION_DOMAINS, SITES_INGRESS_IPV4: undefined }),
+    ).toThrow(/SITES_INGRESS_IPV4 et SITES_CNAME_TARGET sont obligatoires/);
+    expect(validateApiEnv({ ...production, ...PRODUCTION_DOMAINS }).DOMAINS_REGISTRAR).toBe('ovh');
   });
 });

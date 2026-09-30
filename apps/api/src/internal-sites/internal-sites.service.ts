@@ -92,6 +92,14 @@ export class InternalSitesService {
     return host && !host.suspended ? host.siteId : null;
   }
 
+  /**
+   * Hôte servi par un site en ligne ou en pause (certificat à délivrer). Même cache que les
+   * pages vues, cache négatif compris : un flot de noms inconnus ne touche pas la base.
+   */
+  async isServedHost(rawHost: string): Promise<boolean> {
+    return (await this.hostSite(rawHost)) !== null;
+  }
+
   private async hostSite(rawHost: string): Promise<HostSite | null> {
     // En local, le sous-domaine du site est `<slug>.localhost` (SITES_BASE_DOMAIN) : il est
     // en base comme n'importe quel domaine, aucune règle propre au développement ici.

@@ -1,6 +1,7 @@
 import {
   AVAILABLE_SITE_STYLES,
   effectivePlan,
+  normalizeCustomHostname,
   PLAN_IDS,
   type PlanId,
   SITE_COLOR_PALETTE,
@@ -201,7 +202,33 @@ export const styleStepSchema = z.object({
 });
 export type StyleStep = z.infer<typeof styleStepSchema>;
 
-export const domainStepSchema = z.object({ slug: slugSchema });
+/** Domaine saisi (acheté ou relié), normalisé ; contrôles complets côté serveur. */
+export const customHostnameSchema = z
+  .string()
+  .max(260)
+  .transform((value, ctx) => {
+    const hostname = normalizeCustomHostname(value);
+    if (!hostname) {
+      ctx.addIssue({ code: 'custom', message: 'Nom de domaine invalide (ex. mon-entreprise.fr).' });
+      return z.NEVER;
+    }
+    return hostname;
+  });
+
+/**
+ * Adresse du site : le sous-domaine gratuit est toujours créé (`slug`) ; `choice` ajoute le
+ * domaine inclus dans la formule (acheté après le premier paiement) ou le domaine de
+ * l'artisan (relié par ses DNS). Sans `choice` : sous-domaine seul.
+ */
+export const domainStepSchema = z.object({
+  slug: slugSchema,
+  choice: z
+    .discriminatedUnion('kind', [
+      z.object({ kind: z.literal('purchase'), hostname: customHostnameSchema }),
+      z.object({ kind: z.literal('connect'), hostname: customHostnameSchema }),
+    ])
+    .optional(),
+});
 export type DomainStep = z.infer<typeof domainStepSchema>;
 
 export const planStepSchema = z.object({ plan: z.enum(PLAN_IDS) });

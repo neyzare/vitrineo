@@ -112,6 +112,30 @@ Voir `docs/architecture/abonnement.md`. Pour tester en local :
 Réglage manuel du compte Stripe : Paramètres > Facturation > Relances, 4 tentatives sur
 7 jours puis **résilier l'abonnement** (le site est alors mis en pause).
 
+## Noms de domaine et HTTPS (démonstration locale)
+
+Voir `docs/architecture/domaines.md`. En développement, le registrar est en bac à sable
+(`DOMAINS_REGISTRAR=sandbox`) : aucun achat réel, et les domaines en `.test` sont considérés
+comme bien configurés. Pour voir un domaine relié obtenir son certificat automatiquement :
+
+1. Lancer l'API, le worker, et les sites en écoute sur toutes les interfaces (le conteneur
+   Caddy doit les joindre) : `pnpm nx serve sites --host 0.0.0.0`.
+2. Écran Abonnement > Nom de domaine : relier `plomberie-demo.test`. Le worker le vérifie et
+   l'active en quelques secondes (adresse principale du site).
+3. Démarrer Caddy (autorité de certification locale, `ask` vers l'API) :
+   `docker compose --profile caddy up -d caddy`.
+4. Tester :
+
+   ```sh
+   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+   # Domaine relié : certificat délivré à la demande, page du site servie en HTTPS.
+   curl --resolve plomberie-demo.test:8443:127.0.0.1 --cacert caddy-root.crt https://plomberie-demo.test:8443/
+   # www : redirection 308 vers le domaine nu.
+   curl -I --resolve www.plomberie-demo.test:8443:127.0.0.1 --cacert caddy-root.crt https://www.plomberie-demo.test:8443/
+   # Domaine inconnu : `ask` répond 404, aucun certificat (échec de la négociation TLS).
+   curl --resolve inconnu.test:8443:127.0.0.1 --cacert caddy-root.crt https://inconnu.test:8443/
+   ```
+
 ## Conventions
 
 Voir `CLAUDE.md` (principes non négociables, dont l'isolation multi-tenant par `siteId`) et

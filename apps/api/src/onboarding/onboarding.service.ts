@@ -51,6 +51,7 @@ import type { ApiEnv } from '../config/env';
 import { REDIS } from '../common/redis.module';
 import { lockSite, SitePublisher } from '../content/site-publisher.service';
 import { BillingService } from '../billing/billing.service';
+import { DomainsService } from '../domains/domains.service';
 import { InternalSitesService } from '../internal-sites/internal-sites.service';
 import { MediaService } from '../media/media.service';
 
@@ -114,6 +115,7 @@ export class OnboardingService {
     private readonly media: MediaService,
     private readonly sites: InternalSitesService,
     private readonly billing: BillingService,
+    private readonly domains: DomainsService,
     @InjectQueue(QUEUES.ai) private readonly queue: Queue<GenerateCopyJob>,
     @Inject(REDIS) private readonly redis: Redis,
     config: ConfigService<ApiEnv, true>,
@@ -217,8 +219,9 @@ export class OnboardingService {
       }
     }
     if (key === 'domain') {
-      const { slug } = value as NonNullable<OnboardingAnswers['domain']>;
+      const { slug, choice } = value as NonNullable<OnboardingAnswers['domain']>;
       if (!(await this.slugAvailable(slug, siteId))) throw slugTaken();
+      if (choice) await this.domains.validateChoice(siteId, choice);
       // Paiement déjà ouvert : l'adresse réservée suit la nouvelle réponse (réservée à son tour).
       const reserved = await this.prisma.domain.count({
         where: { siteId, type: 'SUBDOMAIN', status: 'PENDING_VERIFICATION' },
@@ -414,6 +417,7 @@ export class OnboardingService {
     const hostname = reserved?.hostname ?? `${answers.domain.slug}.${this.baseDomain}`;
     const slug = hostname.slice(0, -(this.baseDomain.length + 1));
 
+    let launched = false;
     try {
       await this.prisma.$transaction(async (tx) => {
         await lockSite(tx, siteId);
@@ -422,6 +426,7 @@ export class OnboardingService {
           select: { status: true },
         });
         if (current.status === 'ACTIVE') return;
+        launched = true;
         assertOnboarding(current);
         await tx.siteContent.deleteMany({ where: { siteId, status: 'DRAFT' } });
         await tx.site.update({
@@ -468,6 +473,10 @@ export class OnboardingService {
     }
     // Le cache négatif de l'hôte (« inconnu ») est effacé avec les domaines du site.
     await this.publisher.invalidateCache(siteId, [hostname]);
+    // Domaine choisi à l'étape Domaine : commandé après le paiement, ou relié (DNS vérifiés).
+    if (launched && answers.domain.choice) {
+      await this.domains.applyChoice(siteId, answers.domain.choice);
+    }
     return this.get(siteId);
   }
 
@@ -486,6 +495,8 @@ export class OnboardingService {
       });
     }
     const answers = completeAnswers(site);
+    // Domaine choisi revérifié avant de payer (pris entre-temps, prix changé).
+    if (answers.domain.choice) await this.domains.validateChoice(siteId, answers.domain.choice);
     await this.reserveSubdomain(siteId, answers.domain.slug);
     return this.billing.checkout(
       siteId,

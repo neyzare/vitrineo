@@ -1,3 +1,4 @@
+import type { DomainSyncService } from '../domains/domain-sync.service';
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '@vitrio/server-prisma';
 import { NOTIFICATION_JOBS, SITE_JOBS } from '@vitrio/server-queues';
@@ -100,6 +101,7 @@ function setup(options: {
   const sites = { add: vi.fn().mockResolvedValue({}) };
   const notifications = { add: vi.fn().mockResolvedValue({}) };
   const billing = { add: vi.fn().mockResolvedValue({}) };
+  const domains = { resumeRegistrations: vi.fn().mockResolvedValue(undefined) };
   const config = { get: () => 7 } as unknown as ConfigService<WorkerEnv, true>;
   const service = new StripeSyncService(
     prisma as unknown as PrismaService,
@@ -109,9 +111,10 @@ function setup(options: {
     sites as never,
     notifications as never,
     billing as never,
+    domains as unknown as DomainSyncService,
     config,
   );
-  return { service, prisma, stripe, redis, internalApi, sites, notifications };
+  return { service, prisma, stripe, redis, internalApi, sites, notifications, domains };
 }
 
 describe('StripeSyncService', () => {

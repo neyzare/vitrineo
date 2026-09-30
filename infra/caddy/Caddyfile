@@ -1,0 +1,70 @@
+# Proxy de production devant apps/sites, apps/api et le dashboard (voir docs/architecture/domaines.md).
+#
+# - Sous-domaines gratuits <slug>.{$SITES_BASE_DOMAIN} : un seul certificat générique, obtenu par
+#   défi DNS-01 chez OVH (Let's Encrypt limite les certificats par domaine enregistré).
+# - Domaines des clients : certificat à la demande (on-demand TLS), délivré seulement si l'API
+#   répond 200 à `ask` (domaine vérifié et actif). www.<domaine> est redirigé vers le domaine nu.
+# - /api/internal/* n'est jamais exposé publiquement (jeton interne en seconde barrière).
+{
+	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://api:3000/api/internal/domains/check?token={$INTERNAL_API_TOKEN}
+	}
+}
+
+(sites) {
+	encode zstd gzip
+	reverse_proxy sites:4000
+}
+
+(no_internal) {
+	@internal path /api/internal/*
+	respond @internal 404
+}
+
+# Sous-domaines gratuits des sites (et aperçu des brouillons).
+*.{$SITES_BASE_DOMAIN} {
+	tls {
+		dns ovh {
+			endpoint {$OVH_ENDPOINT}
+			application_key {$OVH_DNS_APP_KEY}
+			application_secret {$OVH_DNS_APP_SECRET}
+			consumer_key {$OVH_DNS_CONSUMER_KEY}
+		}
+	}
+	import no_internal
+	import sites
+}
+
+# Domaine nu de Vitrio : vers le tableau de bord (en attendant le site vitrine). Déclaré ici,
+# sinon il tomberait dans le bloc des domaines clients, où `ask` refuse son certificat.
+{$SITES_BASE_DOMAIN} {
+	redir https://app.{$SITES_BASE_DOMAIN}{uri} 302
+}
+
+# API et tableau de bord : noms fixes, certificats classiques.
+api.{$SITES_BASE_DOMAIN} {
+	import no_internal
+	reverse_proxy api:3000
+}
+
+app.{$SITES_BASE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy dashboard:80
+}
+
+# Domaines des clients : n'importe quel nom, certificat seulement si `ask` répond 200.
+https:// {
+	tls {
+		on_demand
+	}
+	@www header_regexp www Host ^www\.(.+)$
+	redir @www https://{re.www.1}{uri} 308
+	import no_internal
+	import sites
+}
+
+# HTTP : défis ACME (traités par Caddy avant ce bloc), puis redirection vers HTTPS.
+http:// {
+	redir https://{host}{uri} 308
+}

@@ -17,4 +17,12 @@ export const E2E_ENV = {
   SIRET_LOOKUP_URL: '',
   SITES_BASE_DOMAIN: 'localhost',
   ONBOARDING_FREE_LAUNCH: 'true',
+  // Indépendants du .env du développeur : sans Stripe (le test des abonnements fournit ses
+  // clés factices), noms de domaine en bac à sable.
+  STRIPE_SECRET_KEY: '',
+  STRIPE_WEBHOOK_SECRET: '',
+  DOMAINS_REGISTRAR: 'sandbox',
+  OVH_APP_KEY: '',
+  OVH_APP_SECRET: '',
+  OVH_CONSUMER_KEY: '',
 } as const;

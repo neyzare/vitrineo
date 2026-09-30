@@ -2,7 +2,13 @@
  * Contrats de l'abonnement (`/sites/:siteId/billing/*`, écran AppAbonnement) et du paiement à
  * l'inscription. Les montants sont en centimes, HT sauf mention contraire.
  */
-import type { BillingInterval, DomainStatus, InvoiceStatus, SubscriptionStatus } from './enums';
+import type {
+  BillingInterval,
+  DomainStatus,
+  DomainType,
+  InvoiceStatus,
+  SubscriptionStatus,
+} from './enums';
 import type { IsoDate, IsoDateTime } from './models';
 import type { PlanId } from './plans';
 
@@ -79,6 +85,9 @@ export interface BillingResponse {
     status: DomainStatus;
     /** Renouvellement d'un domaine acheté par Vitrio (étape 12). */
     renewsOn: IsoDate | null;
+    type: DomainType;
+    /** Acheté par Vitrio et inclus dans la formule. */
+    managedByVitrio: boolean;
   } | null;
 }
 

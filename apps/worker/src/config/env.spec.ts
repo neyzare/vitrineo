@@ -27,6 +27,12 @@ describe('validateWorkerEnv', () => {
       ...validEnv,
       NODE_ENV: 'production',
       TOKEN_ENCRYPTION_KEY: 'k'.repeat(44),
+      DOMAINS_REGISTRAR: 'ovh',
+      OVH_APP_KEY: 'ak',
+      OVH_APP_SECRET: 'as',
+      OVH_CONSUMER_KEY: 'ck',
+      SITES_INGRESS_IPV4: '203.0.113.10',
+      SITES_CNAME_TARGET: 'sites.vitrio.fr',
     };
     expect(() => validateWorkerEnv(production)).toThrow(/STRIPE_SECRET_KEY est obligatoire/);
     const complete = validateWorkerEnv({
@@ -37,5 +43,16 @@ describe('validateWorkerEnv', () => {
     });
     expect(complete.INTERNAL_API_URL).toBe('http://api:3000/api');
     expect(validateWorkerEnv(validEnv).INTERNAL_API_URL).toBe('http://localhost:3000/api');
+  });
+
+  it('exige le registrar OVH en production, bac à sable par défaut en développement', () => {
+    expect(validateWorkerEnv(validEnv).DOMAINS_REGISTRAR).toBe('sandbox');
+    expect(() =>
+      validateWorkerEnv({
+        ...validEnv,
+        NODE_ENV: 'production',
+        TOKEN_ENCRYPTION_KEY: 'k'.repeat(44),
+      }),
+    ).toThrow(/DOMAINS_REGISTRAR=ovh est obligatoire/);
   });
 });

@@ -226,7 +226,7 @@ export class BillingService {
           ...SITE_PLAN_SELECT,
           name: true,
           publishedContent: { select: { data: true, schemaVersion: true } },
-          domains: { select: { ...SITE_DOMAIN_SELECT, expiresAt: true } },
+          domains: { select: { ...SITE_DOMAIN_SELECT, expiresAt: true, managedByVitrio: true } },
           subscription: {
             select: {
               plan: true,
@@ -295,6 +295,8 @@ export class BillingService {
             hostname: domain.hostname,
             status: domain.status,
             renewsOn: domain.expiresAt?.toISOString().slice(0, 10) ?? null,
+            type: domain.type,
+            managedByVitrio: domain.managedByVitrio,
           }
         : null,
     };

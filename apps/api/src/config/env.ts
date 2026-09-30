@@ -1,3 +1,4 @@
+import { checkDomainsEnv, domainsEnvShape } from '@vitrio/server-domains';
 import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
 import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
 import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
@@ -101,6 +102,8 @@ export const apiEnvSchema = z
      * uniquement. Refusée en production et dès que Stripe est configuré.
      */
     ONBOARDING_FREE_LAUNCH: z.enum(['true', 'false']).optional(),
+    /** Noms de domaine : registrar, plafond du domaine inclus, proxy des sites. */
+    ...domainsEnvShape,
     /** Abonnements Stripe (clé secrète et secret des webhooks, ensemble). */
     STRIPE_SECRET_KEY: optionalString,
     STRIPE_WEBHOOK_SECRET: optionalString,
@@ -132,6 +135,7 @@ export const apiEnvSchema = z
   }))
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
+    checkDomainsEnv(env, ctx);
     if (!!env.STRIPE_SECRET_KEY !== !!env.STRIPE_WEBHOOK_SECRET) {
       ctx.addIssue({
         code: 'custom',
