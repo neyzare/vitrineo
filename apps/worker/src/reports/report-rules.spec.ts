@@ -96,7 +96,7 @@ describe('conseils par règles', () => {
     const report = ruleReport(context());
     expect(report.headline).toBe('Plus de demandes qu’en août');
     expect(report.summary).toBe(
-      '14 demandes, 23 appels depuis le site et 1284 visites en septembre 2026. Position moyenne sur Google : 7,4.',
+      '14 demandes, 23 appels depuis le site et 1\u202f284 visites en septembre 2026. Position moyenne sur Google : 7,4.',
     );
     expect(report.highlights.length).toBeGreaterThan(0);
     expect(report.advices).toHaveLength(3);
@@ -214,6 +214,9 @@ describe('e-mail du rapport', () => {
     expect(mail.subject).toBe(
       'Rapport de septembre 2026 : Votre meilleur mois <b>depuis</b> l’ouverture du site',
     );
+    expect(mail.html).toContain(
+      'Votre meilleur mois &lt;b&gt;depuis&lt;/b&gt; l’ouverture du site, Julien.',
+    );
     expect(mail.html).toContain('&lt;b&gt;depuis&lt;/b&gt;');
     expect(mail.html).toContain('+3 par rapport à août');
     expect(mail.html).toContain('gagne 1,2 place');
@@ -221,6 +224,9 @@ describe('e-mail du rapport', () => {
     expect(mail.html).toContain('Raison courte.');
     expect(mail.html).not.toContain('Détail.');
     expect(mail.html).toContain('http://localhost:4200/conseils');
-    expect(mail.text).toContain('Demandes reçues : 14');
+    expect(mail.text).toContain('Demandes reçues : 14 (+3 par rapport à août)');
+    // Séparateur de milliers français : espace fine insécable.
+    expect(mail.text).toMatch(/Visites : 1\u202f284 \(\+8 %\)/);
+    expect(mail.text).toContain('Gérer mes notifications');
   });
 });

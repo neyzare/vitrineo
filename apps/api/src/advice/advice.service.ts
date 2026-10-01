@@ -120,7 +120,7 @@ export class AdviceService {
       where: { id: adviceId, siteId },
       data: { status, resolvedAt: status === 'TODO' ? null : new Date() },
     });
-    if (!count) throw new NotFoundException();
+    if (!count) throw new NotFoundException('Ce conseil est introuvable.');
     const row = await this.prisma.advice.findFirstOrThrow({
       where: { id: adviceId, siteId },
       select: ADVICE_SELECT,
@@ -161,7 +161,7 @@ export class AdviceService {
         advices: { orderBy: { id: 'asc' }, select: ADVICE_SELECT },
       },
     });
-    if (!row) throw new NotFoundException();
+    if (!row) throw new NotFoundException('Ce rapport est introuvable.');
     return {
       ...this.summary(row),
       highlights: row.highlights,
@@ -205,7 +205,7 @@ export class AdviceService {
       where: { id: reviewId, siteId, reply: null },
       select: { id: true },
     });
-    if (!review) throw new NotFoundException();
+    if (!review) throw new NotFoundException('Cet avis est introuvable ou a déjà une réponse.');
     const jobId = reportJobId.draftReviewReply(reviewId);
     if (await this.queue.getJob(jobId)) {
       throw new HttpException(

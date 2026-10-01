@@ -688,7 +688,7 @@ const REPORTS = [
   {
     month: 7,
     headline: 'Des demandes en hausse',
-    summary: '9 demandes et 4 conseils pour gagner en visibilité sur Orléans.',
+    summary: '9 demandes et une visibilité qui progresse sur Orléans.',
     leads: 9,
     advices: 4,
     highlights: ['Les recherches « plombier Orléans » vous trouvent de plus en plus.'],
@@ -696,7 +696,7 @@ const REPORTS = [
   {
     month: 8,
     headline: 'Votre site se fait une place sur Google',
-    summary: '11 demandes, 5 conseils et une position moyenne qui passe de 9,4 à 8,6.',
+    summary: '11 demandes et une position moyenne qui passe de 9,4 à 8,6.',
     leads: 11,
     advices: 5,
     highlights: [

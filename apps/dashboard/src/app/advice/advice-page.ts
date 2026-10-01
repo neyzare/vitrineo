@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type {
-  AdviceItem,
-  AdviceListResponse,
-  AdviceStatus,
-  ReportSummary,
+import {
+  type AdviceItem,
+  type AdviceListResponse,
+  type AdviceStatus,
+  ofMonth,
+  type ReportSummary,
 } from '@vitrio/shared-types';
 import { Badge, Button, Card, Chip, IconTile, PageHeader, type Tone } from '@vitrio/ui';
 import { frenchDate } from '../billing/billing-page';
@@ -175,7 +176,7 @@ export function reportMonthLabel(month: string): string {
         @if (latest(); as report) {
           <div class="flex flex-col gap-3 rounded-card bg-primary-dark p-5">
             <span class="text-[13px] font-semibold text-mint">
-              Rapport de {{ monthName(report.month) }}
+              Rapport {{ ofMonth(monthName(report.month)) }}
             </span>
             <p class="font-display text-[22px] leading-[1.2] font-bold text-surface">
               {{ report.headline }}
@@ -197,13 +198,18 @@ export function reportMonthLabel(month: string): string {
           <vt-card>
             <h2 class="text-base font-semibold">Rapports précédents</h2>
             <ul class="flex flex-col gap-1">
-              @for (report of previous(); track report.id) {
+              @for (report of previous(); track report.id; let first = $first) {
                 <li>
                   <a
                     class="flex items-center gap-3 rounded-tile p-3 text-ink hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+                    [class.bg-primary-soft]="first"
                     [routerLink]="['/conseils/rapports', report.id]"
                   >
-                    <vt-icon-tile icon="lucideFileText" size="sm" />
+                    <vt-icon-tile
+                      icon="lucideFile"
+                      size="sm"
+                      [tone]="first ? 'neutral' : 'primary-soft'"
+                    />
                     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span class="text-sm font-semibold">{{ monthTitle(report.month) }}</span>
                       <span class="text-xs text-muted">{{ reportDetail(report) }}</span>
@@ -235,6 +241,7 @@ export class AdvicePage {
 
   protected readonly filters = FILTERS;
   protected readonly badges = STATUS_BADGES;
+  protected readonly ofMonth = ofMonth;
   protected readonly status = signal<AdviceStatus>('TODO');
   protected readonly data = signal<AdviceListResponse | null>(null);
   protected readonly reports = signal<ReportSummary[] | null>(null);

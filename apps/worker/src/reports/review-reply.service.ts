@@ -8,9 +8,13 @@ import { containsContact, reviewReplySchema } from './report-schema';
 
 /** Réponse type quand l'IA est indisponible : à personnaliser par l'artisan. */
 export function templateReply(rating: number, businessName: string): string {
-  return rating >= 4
-    ? `Merci beaucoup pour votre avis et pour votre confiance. Nous sommes ravis que notre intervention vous ait satisfait, et restons à votre disposition pour vos prochains besoins. ${businessName}`
-    : `Merci d’avoir pris le temps de nous faire part de votre retour. Nous sommes désolés que tout n’ait pas été à la hauteur de vos attentes et aimerions en reparler avec vous pour trouver une solution. ${businessName}`;
+  const text =
+    rating === 5
+      ? 'Merci beaucoup pour votre avis et pour votre confiance. Nous sommes ravis que notre intervention vous ait plu, et restons à votre disposition pour vos prochains besoins.'
+      : rating === 4
+        ? 'Merci pour votre avis et pour votre confiance. Nous prenons note de vos remarques pour faire encore mieux la prochaine fois.'
+        : 'Merci d’avoir pris le temps de nous faire part de votre retour. Nous sommes désolés que tout n’ait pas été à la hauteur de vos attentes et aimerions en reparler avec vous pour trouver une solution.';
+  return `${text}\n\n${businessName}`;
 }
 
 /**

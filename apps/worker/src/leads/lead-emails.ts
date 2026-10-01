@@ -137,7 +137,16 @@ export function layout(options: {
   title: string;
   body: string;
   appUrl: string;
+  /** En-tête en bandeau vert (rapport mensuel) : surtitre et titre blancs, sans H1 blanc. */
+  banner?: { overline: string };
 }): string {
+  const header = options.banner
+    ? `<tr><td class="vt-block" style="padding:26px 32px 30px;background:#0a5c4c;border-radius:15px 15px 0 0">
+        <div style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#ffffff"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#ffffff;color:#0a5c4c;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</div>
+        <div style="margin:26px 0 6px;font-size:14px;font-weight:600;color:#a7f3d0">${escapeHtml(options.banner.overline)}</div>
+        <h1 class="vt-title" style="margin:0;font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:#ffffff">${escapeHtml(options.title)}</h1>
+      </td></tr>`
+    : null;
   return `<!doctype html>
 <html lang="fr">
   <head>
@@ -154,7 +163,9 @@ export function layout(options: {
   </head>
   <body style="margin:0;padding:32px 12px;background:#f5f6f2;font-family:Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:#0f172a">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4e6e1;border-radius:16px">
-      <tr><td class="vt-block" style="padding:22px 32px;border-bottom:1px solid #eef0ec">
+      ${
+        header ??
+        `<tr><td class="vt-block" style="padding:22px 32px;border-bottom:1px solid #eef0ec">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
           <td style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#0e7c66;color:#ffffff;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</td>
           ${
@@ -163,9 +174,14 @@ export function layout(options: {
               : ''
           }
         </tr></table>
-      </td></tr>
+      </td></tr>`
+      }
       <tr><td class="vt-block" style="padding:32px">
-        <h1 class="vt-title" style="margin:0 0 22px;font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.02em">${escapeHtml(options.title)}</h1>
+        ${
+          header
+            ? ''
+            : `<h1 class="vt-title" style="margin:0 0 22px;font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.02em">${escapeHtml(options.title)}</h1>`
+        }
         ${options.body}
       </td></tr>
     </table>

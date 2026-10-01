@@ -9,7 +9,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { AdviceStatus, ReportDetail, ReportMetrics } from '@vitrio/shared-types';
+import {
+  type AdviceStatus,
+  ofMonth,
+  type ReportDetail,
+  type ReportMetrics,
+} from '@vitrio/shared-types';
 import { Badge, Button, Card, IconTile, PageHeader, type Tone } from '@vitrio/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
@@ -93,7 +98,7 @@ export function reportTiles(metrics: Partial<ReportMetrics>): MetricTile[] {
   host: { class: 'flex flex-col gap-[22px]' },
   template: `
     <vt-page-header
-      [title]="report() ? 'Rapport de ' + monthLabel() : 'Rapport mensuel'"
+      [title]="report() ? 'Rapport ' + ofMonth(monthLabel()) : 'Rapport mensuel'"
       [subtitle]="sentText()"
     >
       <a vtButton variant="secondary" size="sm" routerLink="/conseils">
@@ -186,6 +191,7 @@ export class ReportPage {
   readonly reportId = input.required<string>();
 
   protected readonly badges = STATUS_BADGES;
+  protected readonly ofMonth = ofMonth;
   protected readonly report = signal<ReportDetail | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly monthLabel = computed(() => {

@@ -1,4 +1,4 @@
-import type { ReportMetrics } from '@vitrio/shared-types';
+import { ofMonth, type ReportMetrics } from '@vitrio/shared-types';
 import { escapeHtml, layout } from '../leads/lead-emails';
 import type { OutgoingMail } from '../notifications/mailer.service';
 
@@ -53,8 +53,15 @@ function firstSentence(text: string): string {
   return match?.[1] ?? text;
 }
 
-function metricCell(label: string, value: string, detail: string | null): string {
-  return `<td width="50%" style="padding:6px;vertical-align:top">
+/** Chiffre clé ; `side` : colonne de la grille 2x2 (espacement sans marge négative). */
+function metricCell(
+  label: string,
+  value: string,
+  detail: string | null,
+  side: 'left' | 'right',
+): string {
+  const padding = side === 'left' ? 'padding:0 6px 12px 0' : 'padding:0 0 12px 6px';
+  return `<td width="50%" style="${padding};vertical-align:top">
     <div style="background:#f5f6f2;border-radius:12px;padding:16px">
       <div style="font-size:13px;color:#5b6472">${escapeHtml(label)}</div>
       <div style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;font-weight:800;letter-spacing:-0.02em;margin-top:4px">${escapeHtml(value)}</div>
@@ -63,82 +70,105 @@ function metricCell(label: string, value: string, detail: string | null): string
   </td>`;
 }
 
+interface Metric {
+  label: string;
+  value: string;
+  detail: string | null;
+}
+
+function metricList(context: ReportMailContext): Metric[] {
+  const { metrics } = context.report;
+  return [
+    {
+      label: 'Demandes reçues',
+      value: numberFormat.format(metrics.leads ?? 0),
+      detail: leadsTrend(metrics, context.previousMonthName),
+    },
+    {
+      label: 'Appels depuis le site',
+      value: numberFormat.format(metrics.callClicks ?? 0),
+      detail: trend(metrics.callClicks, metrics.callClicksPrevious),
+    },
+    {
+      label: 'Visites',
+      value: numberFormat.format(metrics.visits ?? 0),
+      detail: trend(metrics.visits, metrics.visitsPrevious),
+    },
+    {
+      label: 'Position moyenne Google',
+      value:
+        metrics.averagePosition != null ? String(metrics.averagePosition).replace('.', ',') : '-',
+      detail: positionTrend(metrics),
+    },
+  ];
+}
+
 /**
- * Rapport mensuel (maquette EmailRapport) : chiffres clés et évolution, ce qui a marché, les
- * trois actions du mois suivant, bouton vers l'écran Conseils. Textes de l'IA échappés.
+ * Rapport mensuel (maquette EmailRapport) : bandeau vert avec le mois et la phrase du mois,
+ * chiffres clés et évolution, ce qui a marché, les trois actions du mois suivant, bouton vers
+ * l'écran Conseils. Textes de l'IA échappés.
  */
 export function monthlyReportMail(context: ReportMailContext): OutgoingMail {
   const { report, appUrl } = context;
-  const { metrics } = report;
   const link = `${appUrl}/conseils`;
-  const title = `Rapport de ${context.monthLabel}`;
-  const greeting = `${report.headline.replace(/[.!]$/, '')}, ${context.firstName}.`;
-  const cells = [
-    metricCell(
-      'Demandes reçues',
-      numberFormat.format(metrics.leads ?? 0),
-      leadsTrend(metrics, context.previousMonthName),
-    ),
-    metricCell(
-      'Appels depuis le site',
-      numberFormat.format(metrics.callClicks ?? 0),
-      trend(metrics.callClicks, metrics.callClicksPrevious),
-    ),
-    metricCell(
-      'Visites',
-      numberFormat.format(metrics.visits ?? 0),
-      trend(metrics.visits, metrics.visitsPrevious),
-    ),
-    metricCell(
-      'Position moyenne Google',
-      metrics.averagePosition != null ? String(metrics.averagePosition).replace('.', ',') : '-',
-      positionTrend(metrics),
-    ),
-  ];
+  const overline = `Rapport ${ofMonth(context.monthLabel)}`;
+  const headline = report.headline.replace(/\s+/g, ' ').trim();
+  const greeting = `${headline.replace(/[.!]$/, '')}, ${context.firstName}.`;
+  const metrics = metricList(context);
+  const cell = (index: number, side: 'left' | 'right') => {
+    const metric = metrics[index] as Metric;
+    return metricCell(metric.label, metric.value, metric.detail, side);
+  };
+  const actionsTitle = `Trois actions pour ${context.nextMonthName}`;
   const advices = report.advices
     .map(
-      (advice, index) => `<tr>
-        <td style="width:32px;padding:0 0 16px;vertical-align:top"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:13px;background:#e2f3ee;color:#0a5c4c;text-align:center;font-size:13px;font-weight:700">${index + 1}</span></td>
-        <td style="padding:0 0 16px 10px;vertical-align:top">
-          <div style="font-size:15px;font-weight:600">${escapeHtml(advice.title)}</div>
-          <div style="font-size:14px;line-height:1.5;color:#5b6472;margin-top:2px">${escapeHtml(firstSentence(advice.body))}</div>
-        </td>
-      </tr>`,
+      (advice, index) => `<tr><td style="padding:0 0 10px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f2;border-radius:12px"><tr>
+          <td style="width:28px;padding:14px 0 14px 14px;vertical-align:top"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:13px;background:#0e7c66;color:#ffffff;text-align:center;font-size:13px;font-weight:700">${index + 1}</span></td>
+          <td style="padding:14px 14px 14px 12px;vertical-align:top">
+            <div style="font-size:15px;font-weight:600">${escapeHtml(advice.title)}</div>
+            <div style="font-size:14px;line-height:1.5;color:#5b6472;margin-top:2px">${escapeHtml(firstSentence(advice.body))}</div>
+          </td>
+        </tr></table>
+      </td></tr>`,
     )
     .join('');
 
   return {
     to: context.to,
     // Texte de l'IA : jamais de retour à la ligne dans un en-tête d'e-mail.
-    subject: `${title} : ${report.headline.replace(/\s+/g, ' ').trim()}`,
+    subject: `${overline} : ${headline}`,
     text: [
-      title,
+      overline,
       greeting,
       '',
-      `Demandes reçues : ${metrics.leads ?? 0}`,
-      `Appels depuis le site : ${metrics.callClicks ?? 0}`,
-      `Visites : ${metrics.visits ?? 0}`,
-      ...(metrics.averagePosition != null
-        ? [`Position moyenne Google : ${String(metrics.averagePosition).replace('.', ',')}`]
-        : []),
+      ...metrics.map(
+        (metric) =>
+          `${metric.label} : ${metric.value}${metric.detail ? ` (${metric.detail})` : ''}`,
+      ),
       '',
       'Ce qui a marché',
       ...report.highlights,
       '',
-      `Trois actions pour ${context.nextMonthName}`,
-      ...report.advices.map((advice, index) => `${index + 1}. ${advice.title}`),
+      actionsTitle,
+      ...report.advices.map(
+        (advice, index) => `${index + 1}. ${advice.title} ${firstSentence(advice.body)}`,
+      ),
       '',
       `Voir mes conseils : ${link}`,
+      '',
+      'Vous recevez cet e-mail car vous êtes client Vitrio.',
+      `Gérer mes notifications : ${appUrl}/parametres`,
     ].join('\n'),
     html: layout({
       badge: null,
-      title,
-      body: `<p style="margin:-12px 0 22px;font-size:16px;line-height:1.5;color:#5b6472">${escapeHtml(greeting)}</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -6px 16px"><tr>${cells[0]}${cells[1]}</tr><tr>${cells[2]}${cells[3]}</tr></table>
+      banner: { overline },
+      title: greeting,
+      body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px"><tr>${cell(0, 'left')}${cell(1, 'right')}</tr><tr>${cell(2, 'left')}${cell(3, 'right')}</tr></table>
         <h2 style="margin:0 0 8px;font-size:16px;font-weight:600">Ce qui a marché</h2>
-        <p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#334155">${report.highlights.map(escapeHtml).join(' ')}</p>
-        <h2 style="margin:0 0 14px;font-size:16px;font-weight:600">Trois actions pour ${escapeHtml(context.nextMonthName)}</h2>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px">${advices}</table>
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.55;color:#334155">${report.highlights.map(escapeHtml).join(' ')}</p>
+        <h2 style="margin:0 0 12px;font-size:16px;font-weight:600">${escapeHtml(actionsTitle)}</h2>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 14px">${advices}</table>
         <a href="${escapeHtml(link)}" style="display:block;text-align:center;padding:14px 12px;border-radius:10px;background:#0e7c66;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">Voir mes conseils</a>`,
       appUrl,
     }),

@@ -11,7 +11,10 @@ describe('actions des conseils', () => {
     });
     expect(adviceLink({ type: 'REPLY_REVIEWS' })?.link).toBe('/conseils/avis');
     expect(adviceLink({ type: 'OPEN_SCREEN', screen: 'visibilite' })?.link).toBe('/visibilite');
-    expect(adviceLink({ type: 'ENABLE_SMS_REMINDER' })?.link).toBe('/prospects');
+    expect(adviceLink({ type: 'ENABLE_SMS_REMINDER' })).toEqual({
+      label: 'Voir mes rappels',
+      link: '/prospects',
+    });
     expect(adviceLink(null)).toBeNull();
   });
 

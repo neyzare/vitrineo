@@ -1,5 +1,5 @@
 import { slugify } from '@vitrio/site-schema';
-import { type AdviceAction, sitePageLabel } from '@vitrio/shared-types';
+import { type AdviceAction, ofMonth, sitePageLabel } from '@vitrio/shared-types';
 import type { ReportData } from './report-data';
 import { formatDelay } from './report-format';
 
@@ -41,8 +41,10 @@ export function duplicatesPending(
   );
 }
 
+const numberFormat = new Intl.NumberFormat('fr-FR');
+
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count > 1 ? pluralForm : singular}`;
+  return `${numberFormat.format(count)} ${count > 1 ? pluralForm : singular}`;
 }
 
 /** Recherche dont aucun mot significatif n'apparaît dans les textes du site. */
@@ -206,7 +208,7 @@ export function ruleReport(context: RuleContext): ReportOutput {
       ? `Plus de demandes qu’en ${previous}`
       : metrics.leadsPrevious !== null && metrics.leads < metrics.leadsPrevious
         ? `Un mois plus calme qu’en ${previous}`
-        : `Votre bilan de ${data.monthLabel}`;
+        : `Votre bilan ${ofMonth(data.monthLabel)}`;
   const position =
     metrics.averagePosition !== null
       ? ` Position moyenne sur Google : ${String(metrics.averagePosition).replace('.', ',')}.`
@@ -216,11 +218,13 @@ export function ruleReport(context: RuleContext): ReportOutput {
   const highlights: string[] = [];
   const [topSource] = Object.entries(data.sources);
   if (topSource)
-    highlights.push(`${topSource[0]} vous a apporté ${plural(topSource[1], 'visite')}.`);
+    highlights.push(
+      `Première source de visites : ${topSource[0]} (${plural(topSource[1], 'visite')}).`,
+    );
   const [topPage] = data.topPages;
   if (topPage) {
     highlights.push(
-      `La page ${sitePageLabel(topPage.path)} est la plus consultée (${topPage.views} vues).`,
+      `La page ${sitePageLabel(topPage.path)} est la plus consultée (${plural(topPage.views, 'vue')}).`,
     );
   }
   if (metrics.averageResponseMinutes !== null) {

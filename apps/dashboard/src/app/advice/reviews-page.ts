@@ -57,10 +57,14 @@ const POLL_LIMIT = 20;
                 [attr.aria-label]="review.rating + ' étoiles sur 5'"
               >
                 @for (star of stars; track star) {
+                  <!-- Étoile pleine : le SVG porte fill="none", remplacé par la couleur. -->
                   <ng-icon
                     name="lucideStar"
                     size="14"
-                    [class]="star <= review.rating ? 'fill-current' : 'text-line'"
+                    [color]="
+                      star <= review.rating ? 'var(--color-accent)' : 'var(--color-field-border)'
+                    "
+                    [class]="star <= review.rating ? '[&_svg]:fill-current' : ''"
                     aria-hidden="true"
                   />
                 }

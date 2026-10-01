@@ -29,7 +29,7 @@ export function adviceLink(action: AdviceAction | null, applied = false): Advice
     case 'REPLY_REVIEWS':
       return { label: 'Rédiger avec l’IA', link: '/conseils/avis', icon: 'lucideSparkles' };
     case 'ENABLE_SMS_REMINDER':
-      return { label: 'Voir les demandes à rappeler', link: '/prospects' };
+      return { label: 'Voir mes rappels', link: '/prospects' };
     case 'OPEN_SCREEN':
       return SCREEN_LINKS[action.screen] ?? null;
     default:
@@ -39,10 +39,17 @@ export function adviceLink(action: AdviceAction | null, applied = false): Advice
 
 /** Pastille d'un conseil, selon ce qu'il propose (couleurs de la maquette). */
 export function adviceTile(advice: AdviceItem): { icon: VitrioIconName; tone: IconTileTone } {
-  if (advice.status === 'APPLIED') return { icon: 'lucideCheck', tone: 'primary-soft' };
+  const tile = actionTile(advice);
+  // Appliqué : même icône, en vert (maquette).
+  return advice.status === 'APPLIED' ? { icon: tile.icon, tone: 'primary-soft' } : tile;
+}
+
+function actionTile(advice: AdviceItem): { icon: VitrioIconName; tone: IconTileTone } {
   switch (advice.action?.type) {
     case 'ADD_SECTION':
-      return { icon: 'lucideZap', tone: 'amber-soft' };
+      return advice.action.section === 'gallery'
+        ? { icon: 'lucideImage', tone: 'amber-soft' }
+        : { icon: 'lucideZap', tone: 'amber-soft' };
     case 'REPLY_REVIEWS':
       return { icon: 'lucideStar', tone: 'violet' };
     case 'ENABLE_SMS_REMINDER':
