@@ -4,6 +4,7 @@ import { Logger } from '@nestjs/common';
 import {
   type BillingNotificationJob,
   type LeadReceivedJob,
+  type MonthlyReportMailJob,
   NOTIFICATION_JOBS,
   type NotificationJob,
   type PasswordResetJob,
@@ -11,6 +12,7 @@ import {
 } from '@vitrio/server-queues';
 import type { Job } from 'bullmq';
 import { LeadNotificationsService } from '../leads/lead-notifications.service';
+import { ReportMailService } from '../reports/report-mail.service';
 import { PasswordResetService } from './password-reset.service';
 
 /** File `notifications` : e-mails et SMS transactionnels (push à une étape suivante). */
@@ -22,6 +24,7 @@ export class NotificationsProcessor extends WorkerHost {
     private readonly passwordReset: PasswordResetService,
     private readonly leads: LeadNotificationsService,
     private readonly billing: BillingMailService,
+    private readonly reports: ReportMailService,
   ) {
     super();
   }
@@ -38,6 +41,8 @@ export class NotificationsProcessor extends WorkerHost {
         return this.billing.paymentFailed(job.data as BillingNotificationJob);
       case NOTIFICATION_JOBS.sitePaused:
         return this.billing.sitePaused(job.data as BillingNotificationJob);
+      case NOTIFICATION_JOBS.monthlyReport:
+        return this.reports.send(job.data as MonthlyReportMailJob);
       default:
         this.logger.warn(`Job inconnu ignoré : ${job.name}`);
     }

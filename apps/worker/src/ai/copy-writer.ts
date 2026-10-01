@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { aiCopySchema } from '@vitrio/site-schema';
+import type { ZodType } from 'zod';
 
 export interface CopyMessage {
   role: 'user' | 'assistant';
@@ -10,10 +11,14 @@ export interface CopyMessage {
 export interface CopyRequest {
   system: string;
   messages: CopyMessage[];
+  /** Schéma de la sortie structurée (textes du site par défaut). */
+  schema?: ZodType;
+  /** Longueur maximale de la réponse, en tokens. */
+  maxTokens?: number;
 }
 
 export interface CopyReply {
-  /** Texte brut de la réponse (JSON attendu), validé ensuite par `aiCopySchema`. */
+  /** Texte brut de la réponse (JSON attendu), validé ensuite par le schéma de l'appelant. */
   text: string;
   /** Refus du modèle : inutile de relancer, la réponse serait la même. */
   refused?: boolean;
@@ -32,13 +37,14 @@ export abstract class CopyWriter {
 }
 
 /**
- * API Claude (SDK officiel). Sortie structurée : le schéma JSON dérivé de `aiCopySchema`
- * contraint la réponse ; la validation stricte (longueurs, cohérence) reste faite par le
+ * API Claude (SDK officiel). Sortie structurée : le schéma JSON dérivé du schéma Zod de la
+ * demande (`aiCopySchema` par défaut) contraint la réponse ; la validation stricte (longueurs, cohérence) reste faite par le
  * service, qui relance le modèle avec les erreurs.
  */
 export class ClaudeCopyWriter extends CopyWriter {
   private readonly client: Anthropic;
-  private readonly format = zodOutputFormat(aiCopySchema);
+  /** Formats de sortie déjà construits, par schéma. */
+  private readonly formats = new Map<ZodType, ReturnType<typeof zodOutputFormat>>();
 
   constructor(
     apiKey: string,
@@ -52,12 +58,18 @@ export class ClaudeCopyWriter extends CopyWriter {
   }
 
   async write(request: CopyRequest): Promise<CopyReply> {
+    const schema = request.schema ?? aiCopySchema;
+    let format = this.formats.get(schema);
+    if (!format) {
+      format = zodOutputFormat(schema);
+      this.formats.set(schema, format);
+    }
     const message = await this.client.messages.create({
       model: this.model,
-      max_tokens: 3_000,
+      max_tokens: request.maxTokens ?? 3_000,
       system: request.system,
       messages: request.messages,
-      output_config: { format: this.format },
+      output_config: { format },
     });
     const text = message.content
       .flatMap((block) => (block.type === 'text' ? [block.text] : []))

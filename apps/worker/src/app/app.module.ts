@@ -14,6 +14,11 @@ import {
   type WorkerDomains,
 } from '../domains/domain-sync.service';
 import { DomainsProcessor } from '../domains/domains.processor';
+import { AdviceDetectionService } from '../reports/advice-detection.service';
+import { MonthlyReportService, WORKER_BILLING_ENABLED } from '../reports/monthly-report.service';
+import { ReportMailService } from '../reports/report-mail.service';
+import { ReportsProcessor } from '../reports/reports.processor';
+import { ReviewReplyService } from '../reports/review-reply.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -64,6 +69,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.ai },
       { name: QUEUES.billing },
       { name: QUEUES.domains },
+      { name: QUEUES.reports },
     ),
   ],
   providers: [
@@ -142,6 +148,18 @@ import { SitesProcessor } from '../sites/sites.processor';
     },
     DomainSyncService,
     DomainsProcessor,
+    {
+      // Droits par formule : seulement l'abonnement quand Stripe est configuré (`sitePlan`).
+      provide: WORKER_BILLING_ENABLED,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) =>
+        !!config.get('STRIPE_SECRET_KEY', { infer: true }),
+    },
+    MonthlyReportService,
+    ReportMailService,
+    AdviceDetectionService,
+    ReviewReplyService,
+    ReportsProcessor,
     {
       // API Claude si la clé est fournie ; sinon aucune rédaction (textes par défaut).
       provide: CopyWriter,
