@@ -142,6 +142,24 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./site-editor/site-editor').then((m) => m.SiteEditor),
       },
       {
+        path: 'conseils',
+        canActivate: [hasSiteGuard, featureGuard('advice')],
+        title: 'Conseils IA - Vitrio',
+        loadComponent: () => import('./advice/advice-page').then((m) => m.AdvicePage),
+      },
+      {
+        path: 'conseils/rapports/:reportId',
+        canActivate: [hasSiteGuard, featureGuard('advice')],
+        title: 'Rapport mensuel - Vitrio',
+        loadComponent: () => import('./advice/report-page').then((m) => m.ReportPage),
+      },
+      {
+        path: 'conseils/avis',
+        canActivate: [hasSiteGuard, featureGuard('advice')],
+        title: 'Avis Google - Vitrio',
+        loadComponent: () => import('./advice/reviews-page').then((m) => m.ReviewsPage),
+      },
+      {
         path: 'abonnement',
         canActivate: [hasSiteGuard],
         title: 'Abonnement - Vitrio',
