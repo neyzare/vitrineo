@@ -13,3 +13,4 @@ export * from './lib/site-rendering';
 export * from './lib/onboarding';
 export * from './lib/billing';
 export * from './lib/domains';
+export * from './lib/advice';

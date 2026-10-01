@@ -159,6 +159,7 @@ model Site {
   invoices             Invoice[]
   advices              Advice[]
   monthlyReports       MonthlyReport[]
+  reviews              Review[]
   notificationSettings NotificationSettings?
   integrations         Integration[]
   aiGenerations        AiGeneration[]
@@ -651,22 +652,55 @@ model Advice {
 }
 
 model MonthlyReport {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  siteId    String    @db.Uuid
+  id         String    @id @default(uuid(7)) @db.Uuid
+  siteId     String    @db.Uuid
   /// Premier jour du mois couvert.
-  month     DateTime  @db.Date
-  headline  String
-  summary   String
-  /// Chiffres clés du mois, figés au moment du rapport.
-  metrics   Json
-  sentAt    DateTime?
-  createdAt DateTime  @default(now())
+  month      DateTime  @db.Date
+  headline   String
+  summary    String
+  /// Points forts du mois (2 ou 3 phrases courtes).
+  highlights String[]
+  /// Chiffres clés du mois, figés au moment du rapport (`ReportMetrics`).
+  metrics    Json
+  /// Modèle d'IA qui a rédigé le rapport ; `null` : rapport par règles (IA indisponible).
+  model      String?
+  sentAt     DateTime?
+  createdAt  DateTime  @default(now())
 
   site    Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
   advices Advice[]
 
   @@unique([id, siteId])
   @@unique([siteId, month])
+}
+
+/// Avis Google d'un site (fiche Google Business Profile). Rempli par la synchro Business
+/// Profile (étape à venir) ; le brouillon de réponse est rédigé par l'IA, publié par l'artisan.
+model Review {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  siteId         String    @db.Uuid
+  /// Identifiant de l'avis chez Google.
+  externalId     String
+  /// Nom public de l'auteur sur Google (jamais transmis à l'IA).
+  authorName     String
+  /// Note de 1 à 5.
+  rating         Int
+  comment        String?
+  publishedAt    DateTime
+  /// Réponse publiée sur Google.
+  reply          String?
+  repliedAt      DateTime?
+  /// Brouillon de réponse rédigé par l'IA, à relire avant publication.
+  replyDraft     String?
+  replyDraftedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([id, siteId])
+  @@unique([siteId, externalId])
+  @@index([siteId, publishedAt])
 }
 
 // ---------------------------------------------------------------------------
