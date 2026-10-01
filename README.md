@@ -136,6 +136,17 @@ comme bien configurés. Pour voir un domaine relié obtenir son certificat autom
    curl --resolve inconnu.test:8443:127.0.0.1 --cacert caddy-root.crt https://inconnu.test:8443/
    ```
 
+## Conseils IA et rapport mensuel
+
+Voir `docs/architecture/conseils.md`. Le 1er du mois, le worker rédige le rapport de chaque
+site Pro ou Premium (Claude si `ANTHROPIC_API_KEY` est renseignée, sinon par règles) et
+l'envoie par e-mail. Pour le lancer à la main sur le site de démo, worker démarré :
+
+```sh
+pnpm report:run          # rapport du mois dernier, e-mail dans Mailpit (http://localhost:8025)
+pnpm report:run --detect # conseils ponctuels de la semaine
+```
+
 ## Conventions
 
 Voir `CLAUDE.md` (principes non négociables, dont l'isolation multi-tenant par `siteId`) et
