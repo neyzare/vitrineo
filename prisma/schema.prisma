@@ -659,7 +659,7 @@ model MonthlyReport {
   headline   String
   summary    String
   /// Points forts du mois (2 ou 3 phrases courtes).
-  highlights String[]
+  highlights String[]  @default([])
   /// Chiffres clés du mois, figés au moment du rapport (`ReportMetrics`).
   metrics    Json
   /// Modèle d'IA qui a rédigé le rapport ; `null` : rapport par règles (IA indisponible).

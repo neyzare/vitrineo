@@ -321,7 +321,9 @@ export interface DraftReviewReplyJob {
 export const reportJobId = {
   generate: (siteId: string, month: string) => `report-${siteId}-${month}`,
   detect: (siteId: string, week: string) => `detect-${siteId}-${week}`,
-  draftReviewReply: (reviewId: string) => `review-draft-${reviewId}`,
+  /** Une proposition par avis et par minute (une autre peut être demandée ensuite). */
+  draftReviewReply: (reviewId: string, at = Date.now()) =>
+    `review-draft-${reviewId}-${Math.floor(at / 60_000)}`,
 };
 
 /** Jobs de la file `ai`. */

@@ -57,7 +57,8 @@ export class ReportsProcessor extends WorkerHost implements OnApplicationBootstr
           siteIds.map((siteId) => ({
             name: REPORT_JOBS.generate,
             data: { siteId, month },
-            opts: { jobId: reportJobId.generate(siteId, month), attempts: 3 },
+            // 2 tentatives de 3 appels au plus : 6 appels payants par rapport au pire.
+            opts: { jobId: reportJobId.generate(siteId, month), attempts: 2 },
           })),
         );
         this.logger.log(`Rapports de ${month} planifiés pour ${siteIds.length} site(s).`);

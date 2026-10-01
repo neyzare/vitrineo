@@ -1,4 +1,6 @@
 import type { PrismaService } from '@vitrio/server-prisma';
+import { average } from './report-format';
+import { safeQuery } from './report-privacy';
 import { parseSiteContent, tradeDefinition } from '@vitrio/site-schema';
 import {
   addDays,
@@ -10,8 +12,13 @@ import {
   type TrafficSource,
 } from '@vitrio/shared-types';
 
-/** Jours de la semaine (Paris), dans l'ordre de `getDay()` décalé : lundi d'abord. */
-const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+/** Jours de la semaine, lundi d'abord. */
+const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+/** Jour de la semaine en heure de Paris (« vendredi »). */
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  timeZone: 'Europe/Paris',
+});
 
 /**
  * Ce que l'IA voit d'un site pour un mois : des agrégats, jamais une donnée qui désigne une
@@ -180,12 +187,15 @@ export async function collectReportData(
   const sourceCounts = sumJson(stats.map((row) => ({ value: row.visitsBySource })));
   const pageCounts = sumJson(stats.map((row) => ({ value: row.pageViewsByPath })));
 
-  const queryRows = queries.map((row) => ({
-    query: row.query,
-    clicks: row._sum.clicks ?? 0,
-    impressions: row._sum.impressions ?? 0,
-    position: round1(row._avg.position ?? 0),
-  }));
+  // Recherches tapées par des inconnus : seules les courtes, sans coordonnée, partent vers l'IA.
+  const queryRows = queries
+    .filter((row) => safeQuery(row.query))
+    .map((row) => ({
+      query: row.query,
+      clicks: row._sum.clicks ?? 0,
+      impressions: row._sum.impressions ?? 0,
+      position: round1(row._avg.position ?? 0),
+    }));
   const previousQueryNames = new Set(previousQueries.map((row) => row.query));
   const previousPosition = averagePosition(
     previousQueries.map((row) => ({
@@ -198,19 +208,15 @@ export async function collectReportData(
   const delays: Record<string, number[]> = {};
   for (const lead of leads) {
     byStatus[lead.status] = (byStatus[lead.status] ?? 0) + 1;
-    if (lead.firstContactAt) {
-      const weekday =
-        WEEKDAYS[
-          new Date(lead.receivedAt.toLocaleString('en-US', { timeZone: 'Europe/Paris' })).getDay()
-        ] ?? 'lundi';
-      (delays[weekday] ??= []).push(
-        (lead.firstContactAt.getTime() - lead.receivedAt.getTime()) / 60_000,
-      );
-    }
+    if (!lead.firstContactAt) continue;
+    const minutes = (lead.firstContactAt.getTime() - lead.receivedAt.getTime()) / 60_000;
+    // Premier contact saisi avant la réception (horloge, saisie manuelle) : ignoré.
+    if (minutes < 0) continue;
+    (delays[WEEKDAY_FORMAT.format(lead.receivedAt)] ??= []).push(minutes);
   }
   const allDelays = Object.values(delays).flat();
   const responseByWeekday = Object.fromEntries(
-    [...WEEKDAYS.slice(1), WEEKDAYS[0] as string].map((day) => {
+    WEEKDAYS.map((day) => {
       const values = delays[day];
       return [day, values?.length ? Math.round(average(values)) : null];
     }),
@@ -274,8 +280,4 @@ export async function collectReportData(
       unanswered: reviews.filter((review) => !review.reply).length,
     },
   };
-}
-
-function average(values: number[]): number {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }

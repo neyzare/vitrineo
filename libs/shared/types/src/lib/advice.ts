@@ -6,16 +6,17 @@
 import type { AdviceImpact, AdviceStatus } from './enums';
 import type { IsoDate, IsoDateTime } from './models';
 
+/** Sections qu'un conseil peut proposer d'ajouter (jamais l'en-tête ni les mentions légales). */
+export const ADDABLE_SECTIONS = ['services', 'emergency', 'gallery', 'reviews', 'area'] as const;
+export type AddableSection = (typeof ADDABLE_SECTIONS)[number];
+
 /** Écrans du dashboard qu'un conseil peut ouvrir. */
 export const ADVICE_SCREENS = ['prospects', 'visibilite', 'mon-site'] as const;
 export type AdviceScreen = (typeof ADVICE_SCREENS)[number];
 
-/**
- * Action du bouton principal d'un conseil. `section` est un type de section du site
- * (`emergency`, `gallery`…), vérifié par le worker contre le schéma du contenu.
- */
+/** Action du bouton principal d'un conseil. */
 export type AdviceAction =
-  | { type: 'ADD_SECTION'; section: string }
+  | { type: 'ADD_SECTION'; section: AddableSection }
   | { type: 'OPEN_PAGE'; path: string }
   | { type: 'REPLY_REVIEWS' }
   | { type: 'ENABLE_SMS_REMINDER' }
@@ -27,8 +28,8 @@ export function parseAdviceAction(value: unknown): AdviceAction | null {
   const action = value as Record<string, unknown>;
   switch (action['type']) {
     case 'ADD_SECTION':
-      return typeof action['section'] === 'string'
-        ? { type: 'ADD_SECTION', section: action['section'] }
+      return ADDABLE_SECTIONS.includes(action['section'] as AddableSection)
+        ? { type: 'ADD_SECTION', section: action['section'] as AddableSection }
         : null;
     case 'OPEN_PAGE':
       return typeof action['path'] === 'string' && action['path'].startsWith('/')

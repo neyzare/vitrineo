@@ -1,5 +1,5 @@
 -- AlterTable
-ALTER TABLE "MonthlyReport" ADD COLUMN     "highlights" TEXT[],
+ALTER TABLE "MonthlyReport" ADD COLUMN     "highlights" TEXT[] DEFAULT ARRAY[]::TEXT[],
 ADD COLUMN     "model" TEXT;
 -- CreateTable
 CREATE TABLE "Review" (
@@ -26,3 +26,6 @@ CREATE UNIQUE INDEX "Review_id_siteId_key" ON "Review"("id", "siteId");
 CREATE UNIQUE INDEX "Review_siteId_externalId_key" ON "Review"("siteId", "externalId");
 -- AddForeignKey
 ALTER TABLE "Review" ADD CONSTRAINT "Review_siteId_fkey" FOREIGN KEY ("siteId") REFERENCES "Site"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Note d'un avis Google : de 1 à 5.
+ALTER TABLE "Review" ADD CONSTRAINT "Review_rating_check" CHECK ("rating" BETWEEN 1 AND 5);

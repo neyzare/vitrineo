@@ -1,7 +1,14 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@vitrio/server-prisma';
-import { type DraftReviewReplyJob, QUEUES, REPORT_JOBS } from '@vitrio/server-queues';
+import { type DraftReviewReplyJob, QUEUES, REPORT_JOBS, reportJobId } from '@vitrio/server-queues';
 import {
   ADVICE_STATUSES,
   type AdviceItem,
@@ -16,6 +23,8 @@ import {
   type ReviewsResponse,
 } from '@vitrio/shared-types';
 import type { Queue } from 'bullmq';
+import type Redis from 'ioredis';
+import { REDIS } from '../common/redis.module';
 
 const ADVICE_SELECT = {
   id: true,
@@ -45,6 +54,8 @@ type AdviceRow = {
 
 /** Ordre d'affichage : à faire d'abord, impact fort d'abord, plus récents d'abord. */
 const IMPACT_ORDER = { HIGH: 0, MEDIUM: 1, LOW: 2 } as const;
+/** Brouillons de réponse par site et par jour (chaque brouillon est un appel payant). */
+const DRAFTS_PER_DAY = 20;
 
 function toItem(row: AdviceRow): AdviceItem {
   return {
@@ -66,16 +77,25 @@ export class AdviceService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue(QUEUES.reports) private readonly queue: Queue<DraftReviewReplyJob>,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   async list(siteId: string): Promise<AdviceListResponse> {
     const [rows, grouped] = await Promise.all([
-      this.prisma.advice.findMany({
-        where: { siteId },
-        orderBy: { createdAt: 'desc' },
-        take: 200,
-        select: ADVICE_SELECT,
-      }),
+      // Tous les conseils à faire, et les 100 derniers traités.
+      Promise.all([
+        this.prisma.advice.findMany({
+          where: { siteId, status: 'TODO' },
+          orderBy: { createdAt: 'desc' },
+          select: ADVICE_SELECT,
+        }),
+        this.prisma.advice.findMany({
+          where: { siteId, status: { not: 'TODO' } },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+          select: ADVICE_SELECT,
+        }),
+      ]).then(([todo, done]) => [...todo, ...done]),
       this.prisma.advice.groupBy({ by: ['status'], where: { siteId }, _count: true }),
     ]);
     const counts = Object.fromEntries(ADVICE_STATUSES.map((status) => [status, 0])) as Record<
@@ -83,12 +103,13 @@ export class AdviceService {
       number
     >;
     for (const group of grouped) counts[group.status] = group._count;
+    // À faire d'abord, puis impact fort, puis plus récents (tri stable sur `createdAt desc`).
     const advices = rows
       .map(toItem)
-      .sort((a, b) =>
-        a.status === 'TODO' && b.status === 'TODO'
-          ? IMPACT_ORDER[a.impact] - IMPACT_ORDER[b.impact]
-          : 0,
+      .sort(
+        (a, b) =>
+          Number(b.status === 'TODO') - Number(a.status === 'TODO') ||
+          IMPACT_ORDER[a.impact] - IMPACT_ORDER[b.impact],
       );
     return { advices, counts };
   }
@@ -177,7 +198,7 @@ export class AdviceService {
 
   /**
    * Brouillon de réponse rédigé par l'IA (worker) : une demande par avis et par minute au
-   * plus (le bouton peut être cliqué de nouveau pour une autre proposition).
+   * plus (429 pendant une rédaction), et un plafond quotidien par site.
    */
   async draftReviewReply(siteId: string, reviewId: string): Promise<void> {
     const review = await this.prisma.review.findFirst({
@@ -185,11 +206,26 @@ export class AdviceService {
       select: { id: true },
     });
     if (!review) throw new NotFoundException();
-    await this.queue.add(
-      REPORT_JOBS.draftReviewReply,
-      { siteId, reviewId },
-      { jobId: `review-draft-${reviewId}-${Math.floor(Date.now() / 60_000)}` },
-    );
+    const jobId = reportJobId.draftReviewReply(reviewId);
+    if (await this.queue.getJob(jobId)) {
+      throw new HttpException(
+        'Une réponse est déjà en cours de rédaction. Patientez une minute.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    // Coût borné : DRAFTS_PER_DAY brouillons par site et par jour.
+    const key = `review-drafts:${siteId}:${new Date().toISOString().slice(0, 10)}`;
+    const [[, count]] = (await this.redis.multi().incr(key).expire(key, 86_400, 'NX').exec()) as [
+      [Error | null, number],
+      [Error | null, number],
+    ];
+    if (count > DRAFTS_PER_DAY) {
+      throw new HttpException(
+        `${DRAFTS_PER_DAY} propositions par jour au plus. Revenez demain, ou rédigez la réponse vous-même.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    await this.queue.add(REPORT_JOBS.draftReviewReply, { siteId, reviewId }, { jobId });
     this.logger.log(`Brouillon demandé pour l'avis ${reviewId} (site ${siteId}).`);
   }
 

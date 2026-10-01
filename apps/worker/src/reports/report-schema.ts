@@ -1,10 +1,8 @@
 import { SECTION_LABELS } from '@vitrio/site-schema';
-import { ADVICE_SCREENS, type AdviceAction } from '@vitrio/shared-types';
+import { ADDABLE_SECTIONS, ADVICE_SCREENS, type AdviceAction } from '@vitrio/shared-types';
 import { z } from 'zod';
+import { containsContact } from './report-privacy';
 import { duplicatesPending } from './report-rules';
-
-/** Sections qu'un conseil peut proposer d'ajouter (jamais l'en-tête ni les mentions légales). */
-export const ADDABLE_SECTIONS = ['services', 'emergency', 'gallery', 'reviews', 'area'] as const;
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 
@@ -42,16 +40,7 @@ export type ReportOutput = z.infer<typeof reportOutputSchema>;
 /** Brouillon de réponse à un avis. */
 export const reviewReplySchema = z.object({ reply: text(20, 700) });
 
-/** Coordonnées qu'un texte rédigé ne doit jamais contenir (aucune ne lui a été donnée). */
-const CONTACT_PATTERNS = [
-  /[\w.+-]+@[\w-]+\.[\w.-]+/,
-  /(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}/,
-  /https?:\/\/|www\./i,
-];
-
-export function containsContact(value: string): boolean {
-  return CONTACT_PATTERNS.some((pattern) => pattern.test(value));
-}
+export { containsContact } from './report-privacy';
 
 /**
  * Validation stricte d'un rapport rédigé : schéma, aucune coordonnée, conseils cohérents avec

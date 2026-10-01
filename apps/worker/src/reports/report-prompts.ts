@@ -1,5 +1,6 @@
 import type { AdviceAction } from '@vitrio/shared-types';
 import type { ReportData } from './report-data';
+import { neutralize, promptJson } from './report-privacy';
 
 /**
  * Consignes du rapport mensuel. Les données sont transmises dans un bloc délimité : ce sont
@@ -27,7 +28,7 @@ export function reportUserPrompt(
 ): string {
   return `Bilan du mois de ${data.monthLabel} (comparé à ${data.previousMonthLabel}).
 <donnees>
-${JSON.stringify({ ...data, dejaProposes: existingKeys, actionsEnAttente: pendingActions }, null, 2)}
+${promptJson({ ...data, dejaProposes: existingKeys, actionsEnAttente: pendingActions })}
 </donnees>`;
 }
 
@@ -49,9 +50,9 @@ export function reviewUserPrompt(review: {
   businessName: string;
   trade: string;
 }): string {
-  return `Entreprise : ${review.businessName} (${review.trade})
+  return `Entreprise : ${neutralize(review.businessName)} (${review.trade})
 Note : ${review.rating}/5
 <avis>
-${review.comment ?? '(avis sans commentaire)'}
+${review.comment ? neutralize(review.comment) : '(avis sans commentaire)'}
 </avis>`;
 }

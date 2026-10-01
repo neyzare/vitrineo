@@ -181,6 +181,14 @@ describe('MonthlyReportService', () => {
     expect(setup.notifications.add).not.toHaveBeenCalled();
   });
 
+  it('lancé deux fois à la main : l’e-mail d’un rapport déjà envoyé ne repart jamais', async () => {
+    const sentAt = new Date('2026-10-01T06:00:00Z');
+    const setup = reportSetup({ existing: { id: 'old', sentAt } });
+    await service(new FakeWriter([JSON.stringify(VALID)]), setup).generate({ ...job, force: true });
+    expect(setup.db.monthlyReport.create.mock.calls[0]?.[0].data.sentAt).toBe(sentAt);
+    expect(setup.notifications.add).not.toHaveBeenCalled();
+  });
+
   it('ne transmet à l’IA aucune donnée nominative', async () => {
     const setup = reportSetup();
     const writer = new FakeWriter([JSON.stringify(VALID)]);
@@ -237,7 +245,7 @@ describe('AdviceDetectionService', () => {
     }[];
     expect(created.map((advice) => advice.key)).toEqual([
       'reply-reviews-r2',
-      'callback-delay-2026-09-14',
+      'callback-delay-2026-09',
     ]);
     expect(created[0]?.title).toBe('Répondez à vos 2 derniers avis Google');
   });

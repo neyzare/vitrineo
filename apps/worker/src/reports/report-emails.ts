@@ -109,7 +109,8 @@ export function monthlyReportMail(context: ReportMailContext): OutgoingMail {
 
   return {
     to: context.to,
-    subject: `${title} : ${report.headline}`,
+    // Texte de l'IA : jamais de retour à la ligne dans un en-tête d'e-mail.
+    subject: `${title} : ${report.headline.replace(/\s+/g, ' ').trim()}`,
     text: [
       title,
       greeting,

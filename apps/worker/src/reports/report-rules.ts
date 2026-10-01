@@ -1,6 +1,12 @@
 import { slugify } from '@vitrio/site-schema';
 import { type AdviceAction, sitePageLabel } from '@vitrio/shared-types';
 import type { ReportData } from './report-data';
+import { formatDelay } from './report-format';
+
+/** Recherche reprise dans un titre (80 caractères au plus pour le titre). */
+export function shortQuery(query: string): string {
+  return query.length > 45 ? `${query.slice(0, 44).trimEnd()}…` : query;
+}
 import type { AdviceDraft, ReportOutput } from './report-schema';
 
 /** Recherches qui montrent un besoin d'urgence. */
@@ -37,13 +43,6 @@ export function duplicatesPending(
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${count} ${count > 1 ? pluralForm : singular}`;
-}
-
-function formatDelay(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
 
 /** Recherche dont aucun mot significatif n'apparaît dans les textes du site. */
@@ -118,11 +117,13 @@ export function ruleAdvices(context: RuleContext): AdviceDraft[] {
     });
   }
 
-  const newSearch = data.newQueries.find((row) => uncoveredQuery(row.query, context.siteText));
+  const newSearch = data.newQueries.find(
+    (row) => slugify(row.query) && uncoveredQuery(row.query, context.siteText),
+  );
   if (newSearch) {
     advices.push({
       key: `search-${slugify(newSearch.query).slice(0, 50)}`,
-      title: `Parlez de « ${newSearch.query} » sur votre site`,
+      title: `Parlez de « ${shortQuery(newSearch.query)} » sur votre site`,
       body: `Votre site est apparu ${plural(newSearch.impressions, 'fois', 'fois')} sur Google pour « ${newSearch.query} », sans page qui en parle. Une section dédiée vous ferait gagner des clics.`,
       expectedEffect: 'Plus de visites depuis Google',
       impact: 'MEDIUM',

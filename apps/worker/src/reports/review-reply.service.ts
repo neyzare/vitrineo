@@ -57,6 +57,9 @@ export class ReviewReplyService {
         schema: reviewReplySchema,
         maxTokens: 600,
       });
+      this.logger.log(
+        `Brouillon de l'avis ${reviewId} : ${reply.inputTokens} tokens en entrée, ${reply.outputTokens} en sortie.`,
+      );
       const parsed = reviewReplySchema.safeParse(JSON.parse(reply.text));
       if (!reply.refused && parsed.success && !containsContact(parsed.data.reply)) {
         draft = parsed.data.reply;

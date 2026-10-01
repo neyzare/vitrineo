@@ -1,3 +1,4 @@
+import type { AdviceAction } from '@vitrio/shared-types';
 import type { ReportData } from './report-data';
 import { monthRange, previousMonth } from './report-data';
 import { monthlyReportMail } from './report-emails';
@@ -80,7 +81,7 @@ describe('conseils par règles', () => {
   });
 
   it('compare les actions en attente : même type, même section', () => {
-    const pending = [{ type: 'ADD_SECTION' as const, section: 'gallery' }];
+    const pending: AdviceAction[] = [{ type: 'ADD_SECTION', section: 'gallery' }];
     expect(duplicatesPending({ type: 'ADD_SECTION', section: 'gallery' }, pending)).toBe(true);
     expect(duplicatesPending({ type: 'ADD_SECTION', section: 'area' }, pending)).toBe(false);
     expect(duplicatesPending({ type: 'OPEN_SCREEN', screen: 'prospects' }, pending)).toBe(false);

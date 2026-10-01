@@ -135,10 +135,19 @@ export class MonthlyReportService {
         select: { id: true },
       });
       if (current?.id !== existing?.id) return null;
+      // Conseils déjà traités (appliqués, ignorés) du rapport remplacé : gardés et rattachés
+      // au nouveau rapport ; ceux encore à faire sont remplacés.
+      let kept: string[] = [];
       if (existing) {
         await tx.advice.deleteMany({ where: { siteId, reportId: existing.id, status: 'TODO' } });
+        kept = (
+          await tx.advice.findMany({
+            where: { siteId, reportId: existing.id },
+            select: { id: true },
+          })
+        ).map((advice) => advice.id);
         await tx.advice.updateMany({
-          where: { siteId, reportId: existing.id },
+          where: { siteId, id: { in: kept } },
           data: { reportId: null },
         });
         await tx.monthlyReport.delete({ where: { id: existing.id } });
@@ -152,9 +161,17 @@ export class MonthlyReportService {
           highlights: report.highlights,
           metrics: data.metrics as unknown as Prisma.InputJsonValue,
           model,
+          // Rapport déjà envoyé puis refait à la main : jamais renvoyé.
+          sentAt: existing?.sentAt ?? null,
         },
         select: { id: true },
       });
+      if (kept.length) {
+        await tx.advice.updateMany({
+          where: { siteId, id: { in: kept } },
+          data: { reportId: created.id },
+        });
+      }
       const stored = await tx.advice.createMany({
         data: report.advices.map((advice) => ({
           siteId,

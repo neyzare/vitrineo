@@ -2,9 +2,18 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type Prisma, PrismaService } from '@vitrio/server-prisma';
 import type { DetectAdviceJob } from '@vitrio/server-queues';
 import { sitePlan, slugify } from '@vitrio/site-schema';
-import { type AdviceAction, hasFeature, parseAdviceAction } from '@vitrio/shared-types';
+import {
+  addDays,
+  type AdviceAction,
+  dateColumn,
+  hasFeature,
+  parisDay,
+  parseAdviceAction,
+} from '@vitrio/shared-types';
+import { safeQuery } from './report-privacy';
 import { WORKER_BILLING_ENABLED } from './monthly-report.service';
-import { uncoveredQuery } from './report-rules';
+import { shortQuery, uncoveredQuery } from './report-rules';
+import { average, formatDelay } from './report-format';
 import type { AdviceDraft } from './report-schema';
 
 const DAY = 86_400_000;
@@ -16,17 +25,6 @@ const REVIEW_GRACE_MS = 2 * DAY;
 const MIN_RECENT_LEADS = 3;
 const DELAY_RATIO = 1.5;
 const MIN_DELAY_MINUTES = 120;
-
-function formatDelay(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = Math.round(minutes % 60);
-  return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
-}
-
-function average(values: number[]): number {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
-}
 
 /**
  * Détection hebdomadaire (conseils hors rapport, `reportId` nul) : recherche fréquente
@@ -76,7 +74,10 @@ export class AdviceDetectionService {
 
     const candidates = (
       await Promise.all([
-        this.frequentSearch(siteId, siteText, now),
+        // Une seule recherche à traiter à la fois.
+        existing.some((advice) => advice.status === 'TODO' && advice.key?.startsWith('search-'))
+          ? null
+          : this.frequentSearch(siteId, siteText, now),
         pendingTypes.has('REPLY_REVIEWS') ? null : this.unansweredReviews(siteId, now),
         pendingTypes.has('ENABLE_SMS_REMINDER') ? null : this.slowerCallbacks(siteId, now),
       ])
@@ -105,8 +106,10 @@ export class AdviceDetectionService {
     siteText: string,
     now: Date,
   ): Promise<AdviceDraft | null> {
-    const since = new Date(now.getTime() - 14 * DAY);
-    const before = new Date(now.getTime() - 56 * DAY);
+    // Colonnes `date` : jours de Paris à minuit UTC.
+    const today = parisDay(now);
+    const since = dateColumn(addDays(today, -14));
+    const before = dateColumn(addDays(today, -56));
     const [recent, older] = await Promise.all([
       this.prisma.searchQueryStat.groupBy({
         by: ['query'],
@@ -126,13 +129,15 @@ export class AdviceDetectionService {
         (row) =>
           row.impressions >= FREQUENT_IMPRESSIONS &&
           !known.has(row.query) &&
+          safeQuery(row.query) &&
+          slugify(row.query) !== '' &&
           uncoveredQuery(row.query, siteText),
       )
       .sort((a, b) => b.impressions - a.impressions)[0];
     if (!found) return null;
     return {
       key: `search-${slugify(found.query).slice(0, 50)}`,
-      title: `Parlez de « ${found.query} » sur votre site`,
+      title: `Parlez de « ${shortQuery(found.query)} » sur votre site`,
       body: `Nouvelle recherche fréquente : votre site est apparu ${found.impressions} fois sur Google pour « ${found.query} » ces deux dernières semaines, sans section qui en parle.`,
       expectedEffect: 'Plus de visites depuis Google',
       impact: 'MEDIUM',
@@ -176,14 +181,21 @@ export class AdviceDetectionService {
     });
     const delay = (lead: { receivedAt: Date; firstContactAt: Date | null }) =>
       ((lead.firstContactAt?.getTime() ?? 0) - lead.receivedAt.getTime()) / 60_000;
-    const recent = leads.filter((lead) => lead.receivedAt >= since).map(delay);
-    const older = leads.filter((lead) => lead.receivedAt < since).map(delay);
+    const recent = leads
+      .filter((lead) => lead.receivedAt >= since)
+      .map(delay)
+      .filter((d) => d >= 0);
+    const older = leads
+      .filter((lead) => lead.receivedAt < since)
+      .map(delay)
+      .filter((d) => d >= 0);
     if (recent.length < MIN_RECENT_LEADS || !older.length) return null;
     const now14 = average(recent);
     const before42 = average(older);
     if (now14 < MIN_DELAY_MINUTES || now14 < before42 * DELAY_RATIO) return null;
     return {
-      key: `callback-delay-${since.toISOString().slice(0, 10)}`,
+      // Une clé par mois : un conseil ignoré ne revient pas la semaine suivante.
+      key: `callback-delay-${parisDay(now).slice(0, 7)}`,
       title: 'Rappelez vos clients plus vite',
       body: `Ces deux dernières semaines, vos demandes ont attendu ${formatDelay(now14)} en moyenne avant rappel, contre ${formatDelay(before42)} avant. Un client rappelé vite signe plus souvent.`,
       expectedEffect: 'Moins de prospects perdus',

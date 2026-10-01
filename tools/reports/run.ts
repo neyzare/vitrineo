@@ -31,8 +31,14 @@ async function main(): Promise<void> {
   const databaseUrl = process.env['DATABASE_URL'];
   const redisUrl = process.env['REDIS_URL'];
   if (!databaseUrl || !redisUrl) throw new Error('DATABASE_URL et REDIS_URL sont nécessaires.');
-  if (values.month && !/^\d{4}-\d{2}$/.test(values.month)) {
+  if (values.month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(values.month)) {
     throw new Error('--month au format AAAA-MM (ex. 2026-09).');
+  }
+  if (
+    values.site &&
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(values.site)
+  ) {
+    throw new Error('--site attend l’identifiant (UUID) du site.');
   }
 
   let siteId = values.site;
