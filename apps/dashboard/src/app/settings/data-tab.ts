@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { type DataExportItem, LEAD_RETENTION_MONTHS } from '@vitrio/shared-types';
@@ -54,7 +64,7 @@ function sameName(a: string, b: string): boolean {
         >
           <select
             vtSelect
-            class="h-[38px] w-[150px]"
+            class="h-11 w-[150px] lg:h-[38px]"
             [attr.aria-labelledby]="retention.labelId"
             [attr.aria-describedby]="retention.hintId"
             (change)="setRetention($event)"
@@ -95,19 +105,28 @@ function sameName(a: string, b: string): boolean {
           label="Supprimer mon compte"
           description="Supprime le site, les prospects et les statistiques. Action définitive."
         >
-          @if (!confirming()) {
-            <button vtButton variant="danger" size="sm" (click)="openConfirm()">Supprimer</button>
-          }
+          <button
+            #deleteButton
+            vtButton
+            variant="danger"
+            size="sm"
+            aria-controls="delete-panel"
+            [attr.aria-expanded]="confirming()"
+            (click)="confirming() ? closeConfirm() : openConfirm()"
+          >
+            Supprimer
+          </button>
         </vt-setting-row>
 
         @if (confirming()) {
           <form
-            class="mt-1 flex flex-col gap-3.5 rounded-tile border border-danger-soft bg-danger-soft/40 p-4"
+            id="delete-panel"
+            class="mt-1 flex flex-col gap-3.5 rounded-card border border-danger-soft bg-danger-soft/40 p-4"
             aria-labelledby="delete-title"
             (submit)="$event.preventDefault(); deleteAccount()"
           >
             <h3 id="delete-title" class="text-sm font-semibold text-danger-ink">
-              Supprimer définitivement {{ settings.siteName }} ?
+              Supprimer définitivement {{ settings.siteName }}&nbsp;?
             </h3>
             <ul class="flex list-disc flex-col gap-1 pl-5 text-[13px] leading-[1.5] text-ink-2">
               <li>Votre site est mis hors ligne immédiatement.</li>
@@ -119,7 +138,7 @@ function sameName(a: string, b: string): boolean {
               Pensez à
               <button
                 type="button"
-                class="cursor-pointer font-semibold text-primary underline hover:text-primary-dark"
+                class="cursor-pointer py-1 font-semibold text-primary underline hover:text-primary-dark"
                 (click)="state.requestExport()"
               >
                 exporter vos données
@@ -128,11 +147,13 @@ function sameName(a: string, b: string): boolean {
             </p>
             <vt-field
               #f="vtField"
+              class="max-w-[420px]"
               [label]="'Recopiez « ' + settings.siteName + ' » pour confirmer'"
               controlId="delete-confirmation"
               [error]="deleteError() ?? undefined"
             >
               <input
+                #confirmationInput
                 vtInput
                 id="delete-confirmation"
                 autocomplete="off"
@@ -146,12 +167,12 @@ function sameName(a: string, b: string): boolean {
               <button
                 vtButton
                 type="submit"
-                class="bg-error text-surface hover:bg-danger-ink"
+                variant="danger-solid"
                 [attr.aria-disabled]="!canDelete() || deleting() || null"
               >
                 Supprimer définitivement
               </button>
-              <button vtButton variant="ghost" (click)="confirming.set(false)">Annuler</button>
+              <button vtButton variant="ghost" (click)="closeConfirm()">Annuler</button>
             </div>
           </form>
         }
@@ -213,10 +234,24 @@ export class DataTab {
     return exportDownloadUrl(this.site.siteId() ?? '', item.id);
   }
 
+  private readonly injector = inject(Injector);
+  private readonly deleteButton = viewChild<ElementRef<HTMLButtonElement>>('deleteButton');
+  private readonly confirmationInput = viewChild<ElementRef<HTMLInputElement>>('confirmationInput');
+
+  /** Ouvre le panneau et y place le focus (lecteurs d'écran, clavier). */
   protected openConfirm(): void {
     this.confirmation.set('');
     this.deleteError.set(null);
     this.confirming.set(true);
+    afterNextRender(() => this.confirmationInput()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** Referme le panneau et rend le focus au bouton qui l'a ouvert. */
+  protected closeConfirm(): void {
+    this.confirming.set(false);
+    this.deleteButton()?.nativeElement.focus();
   }
 
   protected async deleteAccount(): Promise<void> {

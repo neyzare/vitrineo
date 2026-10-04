@@ -30,7 +30,7 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number]['path'];
   template: `
     <vt-page-header title="Paramètres" subtitle="Notifications, données et accès à votre espace." />
 
-    <nav class="-mx-1 flex gap-1 overflow-x-auto px-1" aria-label="Sections des paramètres">
+    <nav class="flex flex-wrap gap-1" aria-label="Sections des paramètres">
       @for (item of tabs(); track item.path) {
         <a
           vtButton

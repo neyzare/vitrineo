@@ -98,7 +98,7 @@ export function followUpLabel(minutes: number): string {
         >
           <select
             vtSelect
-            class="h-[38px] w-[150px]"
+            class="h-11 w-[150px] lg:h-[38px]"
             aria-label="Délai de relance"
             [value]="settings.notifications.followUpDelayMinutes"
             [disabled]="!settings.notifications.followUpReminder"

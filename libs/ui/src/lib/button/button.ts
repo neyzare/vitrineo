@@ -2,7 +2,7 @@ import { computed, Directive, ElementRef, inject, input } from '@angular/core';
 import { cn } from '../core/cn';
 
 export type ButtonVariant =
-  'primary' | 'secondary' | 'dark' | 'accent' | 'ghost' | 'danger' | 'white';
+  'primary' | 'secondary' | 'dark' | 'accent' | 'ghost' | 'danger' | 'danger-solid' | 'white';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm';
 
 const BASE =
@@ -20,6 +20,8 @@ const VARIANTS: Readonly<Record<ButtonVariant, string>> = {
   accent: 'bg-accent text-ink hover:bg-accent-hover',
   ghost: 'bg-transparent text-ink-2 hover:bg-hover hover:text-ink',
   danger: 'bg-danger-soft text-danger-ink hover:text-danger-ink-hover',
+  /** Confirmation d'une action définitive (suppression du compte). */
+  'danger-solid': 'bg-error text-surface hover:bg-danger-ink',
   white: 'bg-surface text-primary-dark hover:bg-primary-soft',
 };
 
