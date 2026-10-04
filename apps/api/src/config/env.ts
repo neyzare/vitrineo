@@ -58,6 +58,18 @@ export const apiEnvSchema = z
      */
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
     /**
+     * Rotation du jeton interne sans coupure : nouveau jeton accepté en plus de l'ancien pendant
+     * la bascule (Caddy, sites et API ne redémarrent pas au même instant). Voir docs/exploitation.md.
+     */
+    INTERNAL_API_TOKEN_NEXT: optionalString.pipe(z.string().min(32).optional()),
+    /** Sentry (erreurs) : désactivé sans DSN. Environnement : `production`, `preproduction`. */
+    SENTRY_DSN: optionalString.pipe(z.url().optional()),
+    SENTRY_ENVIRONMENT: optionalString,
+    /** Version déployée (SHA de l'image), posée par le build Docker. */
+    APP_VERSION: optionalString,
+    /** Niveau des journaux pino (`info` en production, `debug` sinon). */
+    LOG_LEVEL: optionalString,
+    /**
      * Cloudflare Turnstile (anti-spam du formulaire des sites). Obligatoire en production ;
      * vide hors production : vérification ignorée.
      */
@@ -232,7 +244,12 @@ export const apiEnvSchema = z
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 
 export function validateApiEnv(config: Record<string, unknown>): ApiEnv {
-  const result = apiEnvSchema.safeParse(config);
+  // Variable vide = non définie (Coolify et docker compose transmettent `""` pour une variable
+  // optionnelle non renseignée), sauf SIRET_LOOKUP_URL, où le vide désactive l'annuaire.
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([key, value]) => value !== '' || key === 'SIRET_LOOKUP_URL'),
+  );
+  const result = apiEnvSchema.safeParse(defined);
   if (!result.success) {
     throw new Error(`Configuration invalide :\n${z.prettifyError(result.error)}`);
   }

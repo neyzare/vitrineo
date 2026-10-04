@@ -19,6 +19,11 @@ module.exports = {
       optimization: false,
       outputHashing: 'none',
       generatePackageJson: true,
+      // Lockfile élagué : dépendances de production figées dans l'image Docker.
+      generateLockfile: true,
+      // Requises à l'exécution mais invisibles du graphe Nx : client Prisma généré (dossier
+      // ignoré par git) et assistants de compilation (importHelpers).
+      runtimeDependencies: ['@prisma/client', 'tslib'],
       sourceMap: true,
     }),
   ],

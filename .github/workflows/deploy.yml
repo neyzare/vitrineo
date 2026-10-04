@@ -1,0 +1,146 @@
+name: Déploiement
+
+# Une action (docs/exploitation.md, « Déployer ») :
+# - push sur main (après fusion d'une PR) : images taguées par SHA, test de fumée, préproduction ;
+# - lancement manuel avec un SHA : production (approbation de l'environnement GitHub requise).
+# Revenir en arrière : relancer ce workflow avec un SHA plus ancien.
+# Inactif tant que la variable de dépôt DEPLOY_ENABLED ne vaut pas « true » (environnements,
+# secrets et Coolify prêts : docs/exploitation.md).
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: SHA complet à déployer en production (images déjà publiées)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+  # Hetzner CAX (ARM) par défaut ; mettre linux/amd64 dans la variable IMAGE_PLATFORMS sinon.
+  PLATFORMS: ${{ vars.IMAGE_PLATFORMS || 'linux/arm64' }}
+
+jobs:
+  images:
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: api, context: . }
+          - { target: worker, context: . }
+          - { target: sites, context: . }
+          - { target: dashboard, context: . }
+          - { target: migrate, context: . }
+          - { target: caddy, context: infra/caddy }
+          - { target: backup, context: infra/backup }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.context == '.' && matrix.target || '' }}
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ env.REGISTRY }}/vitrio-${{ matrix.target }}:${{ github.sha }}
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=vitrio-build
+          cache-to: type=gha,scope=vitrio-build,mode=max
+
+  # Landing : une image par environnement, pré-rendue pour son adresse (build strict).
+  landing:
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      matrix:
+        flavor: [preproduction, production]
+    environment: ${{ matrix.flavor }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: landing
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ env.REGISTRY }}/vitrio-landing:${{ github.sha }}-${{ matrix.flavor }}
+          build-args: |
+            LANDING_SITE_URL=${{ vars.LANDING_SITE_URL }}
+            LANDING_APP_URL=${{ vars.LANDING_APP_URL }}
+          cache-from: type=gha,scope=vitrio-build
+
+  smoke:
+    needs: [images, landing]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # La stack de production démarre avec des ressources locales, puis chaque service est
+      # vérifié à travers Caddy (infra/ci/smoke.sh).
+      - run: infra/ci/smoke.sh
+        env:
+          IMAGE_REGISTRY: ${{ env.REGISTRY }}
+          IMAGE_TAG: ${{ github.sha }}
+          LANDING_FLAVOR: preproduction
+
+  preproduction:
+    needs: smoke
+    runs-on: ubuntu-latest
+    environment: preproduction
+    steps:
+      - uses: actions/checkout@v7
+      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${{ github.sha }}" preproduction
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+
+  production:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # Approbation manuelle : règle de protection de l'environnement « production » sur GitHub.
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Vérifier que les images du SHA existent
+        run: |
+          for target in api worker sites dashboard migrate caddy backup; do
+            docker manifest inspect "${REGISTRY}/vitrio-${target}:${{ inputs.sha }}" > /dev/null
+          done
+          docker manifest inspect "${REGISTRY}/vitrio-landing:${{ inputs.sha }}-production" > /dev/null
+      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${{ inputs.sha }}" production
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}

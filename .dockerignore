@@ -1,0 +1,22 @@
+# Contexte de build Docker : le dépôt sans dépendances, builds, secrets ni fichiers locaux.
+**/node_modules
+dist
+tmp
+coverage
+.nx
+.angular
+.git
+.github
+.claude
+.playwright-mcp
+.vscode
+.idea
+**/.env
+**/.env.*
+!.env.example
+**/*.log
+**/* 2
+**/* 2.*
+design
+docs
+libs/server/prisma/src/generated

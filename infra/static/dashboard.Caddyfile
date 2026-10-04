@@ -1,0 +1,42 @@
+# Tableau de bord (SPA Angular) derrière le Caddy d'entrée (infra/caddy/Caddyfile), en HTTP.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	# Routes propres, isolées dans `handle` : sinon try_files les réécrirait en /index.html.
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Configuration lue au démarrage par le navigateur (src/app/core/monitoring.ts) : la même
+	# image sert la préproduction et la production. Valeurs posées au lancement du conteneur.
+	handle /config.json {
+		header Content-Type application/json
+		header Cache-Control "no-store"
+		respond `{"sentryDsn":"{$DASHBOARD_SENTRY_DSN}","environment":"{$SENTRY_ENVIRONMENT:production}","release":"{$APP_VERSION:dev}"}` 200
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+	# Fichiers hachés (main-ABC123.js) : cache d'un an ; index.html : toujours revalidé.
+	@hashed path_regexp \-[A-Z0-9]{8}\.(js|css|woff2)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
