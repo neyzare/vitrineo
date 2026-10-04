@@ -63,7 +63,7 @@ export class SettingsApi {
 
   previewInvitation(token: string): Promise<InvitationPreviewResponse> {
     return firstValueFrom(
-      this.http.get<InvitationPreviewResponse>('/api/invitations/preview', { params: { token } }),
+      this.http.post<InvitationPreviewResponse>('/api/invitations/preview', { token }),
     );
   }
 

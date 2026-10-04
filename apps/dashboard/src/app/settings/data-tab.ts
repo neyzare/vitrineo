@@ -102,7 +102,7 @@ function sameName(a: string, b: string): boolean {
         </vt-setting-row>
 
         <vt-setting-row
-          label="Supprimer mon compte"
+          [label]="otherSites() ? 'Supprimer ce site' : 'Supprimer mon compte'"
           description="Supprime le site, les prospects et les statistiques. Action définitive."
         >
           <button
@@ -135,15 +135,29 @@ function sameName(a: string, b: string): boolean {
               <li>Vos factures restent disponibles auprès de notre prestataire de paiement.</li>
             </ul>
             <p class="text-[13px] text-ink-2">
-              Pensez à
-              <button
-                type="button"
-                class="cursor-pointer py-1 font-semibold text-primary underline hover:text-primary-dark"
-                (click)="state.requestExport()"
-              >
-                exporter vos données
-              </button>
-              avant de continuer.
+              @if (readyExport(); as ready) {
+                Votre export est prêt :
+                <a
+                  class="py-1 font-semibold text-primary underline hover:text-primary-dark"
+                  [href]="downloadUrl(ready)"
+                  download
+                  >téléchargez-le</a
+                >
+                avant de continuer, il ne sera plus accessible ensuite.
+              } @else if (pendingExport()) {
+                Un export est en préparation : attendez l’e-mail et téléchargez-le avant de
+                supprimer votre compte.
+              } @else {
+                Pensez à
+                <button
+                  type="button"
+                  class="cursor-pointer py-1 font-semibold text-primary underline hover:text-primary-dark"
+                  (click)="state.requestExport()"
+                >
+                  exporter vos données
+                </button>
+                et à télécharger l’archive avant de continuer.
+              }
             </p>
             <vt-field
               #f="vtField"
@@ -221,6 +235,8 @@ export class DataTab {
       ? `Export prêt${ready.size ? ` (${fileSize(ready.size)})` : ''}, disponible jusqu’au ${frenchDate(new Date(ready.expiresAt), 'long', 'if-other')}.`
       : '';
   });
+  /** Propriétaire d'autres sites : son compte reste, seul ce site est supprimé. */
+  protected readonly otherSites = computed(() => this.store.sites().length > 1);
   protected readonly canDelete = computed(() => {
     const name = this.state.settings()?.siteName;
     return !!name && sameName(this.confirmation(), name);

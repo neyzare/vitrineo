@@ -1,18 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgIcon } from '@ng-icons/core';
 import {
   MAX_SITE_MEMBERS,
-  SITE_MEMBER_ROLES,
-  SITE_ROLE_DESCRIPTIONS,
   SITE_ROLE_LABELS,
   type SiteInvitationItem,
   type SiteMemberItem,
-  type SiteMemberRole,
   type SiteMembersResponse,
 } from '@vitrio/shared-types';
-import { Avatar, Badge, Button, Card, Field, Select, TextInput } from '@vitrio/ui';
+import { Avatar, Badge, Button, Card, Field, TextInput } from '@vitrio/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
@@ -20,11 +16,13 @@ import { SettingsApi } from './settings-api';
 
 /**
  * Onglet Accès : qui peut ouvrir l'espace du site, invitations en attente, invitation d'un
- * collaborateur par e-mail (le lien d'acceptation est envoyé par le serveur).
+ * collaborateur par e-mail (le lien d'acceptation est envoyé par le serveur). On n'invite que
+ * des collaborateurs, et seuls eux peuvent être retirés : le propriétaire reste celui qui a
+ * créé le site.
  */
 @Component({
   selector: 'vt-access-tab',
-  imports: [ReactiveFormsModule, NgIcon, Avatar, Badge, Button, Card, Field, Select, TextInput],
+  imports: [ReactiveFormsModule, NgIcon, Avatar, Badge, Button, Card, Field, TextInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-[22px]' },
   template: `
@@ -45,10 +43,7 @@ import { SettingsApi } from './settings-api';
       }
     </div>
 
-    <vt-card
-      title="Inviter un collaborateur"
-      subtitle="Il reçoit un e-mail avec un lien pour rejoindre votre espace."
-    >
+    <vt-card title="Inviter un collaborateur" [subtitle]="inviteSubtitle">
       <form
         class="flex flex-col gap-3.5 lg:flex-row lg:items-start"
         [formGroup]="form"
@@ -60,6 +55,7 @@ import { SettingsApi } from './settings-api';
           class="flex-1"
           label="Adresse e-mail"
           controlId="invite-email"
+          hint="Il reçoit un e-mail avec un lien pour rejoindre votre espace."
           [error]="emailError() ?? undefined"
         >
           <input
@@ -71,24 +67,6 @@ import { SettingsApi } from './settings-api';
             [attr.aria-describedby]="email.describedBy()"
             [attr.aria-invalid]="emailError() ? true : null"
           />
-        </vt-field>
-        <vt-field
-          #role="vtField"
-          class="lg:w-[220px]"
-          label="Rôle"
-          controlId="invite-role"
-          [hint]="roleHint()"
-        >
-          <select
-            vtSelect
-            id="invite-role"
-            formControlName="role"
-            [attr.aria-describedby]="role.describedBy()"
-          >
-            @for (option of roles; track option) {
-              <option [value]="option">{{ roleLabels[option] }}</option>
-            }
-          </select>
         </vt-field>
         <button
           vtButton
@@ -124,7 +102,7 @@ import { SettingsApi } from './settings-api';
               <vt-badge [tone]="member.role === 'OWNER' ? 'green' : 'blue'">
                 {{ roleLabels[member.role] }}
               </vt-badge>
-              @if (!member.isMe) {
+              @if (member.role === 'EDITOR') {
                 <button
                   vtButton
                   variant="ghost"
@@ -178,7 +156,8 @@ export class AccessTab {
   private readonly api = inject(SettingsApi);
   private readonly site = inject(SiteContext);
 
-  protected readonly roles = SITE_MEMBER_ROLES;
+  protected readonly inviteSubtitle =
+    'Il pourra modifier le site et suivre les prospects, sans accès à l’abonnement ni aux données.';
   protected readonly roleLabels = SITE_ROLE_LABELS;
   protected readonly data = signal<SiteMembersResponse | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -190,18 +169,10 @@ export class AccessTab {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
-    role: ['EDITOR' as SiteMemberRole],
-  });
-  private readonly role = toSignal(this.form.controls.role.valueChanges, {
-    initialValue: 'EDITOR' as SiteMemberRole,
   });
 
   constructor() {
     void this.load();
-  }
-
-  protected roleHint(): string {
-    return SITE_ROLE_DESCRIPTIONS[this.role()];
   }
 
   protected countLabel(): string {
@@ -241,9 +212,12 @@ export class AccessTab {
     this.error.set(null);
     this.notice.set(null);
     try {
-      const invitation = await this.api.invite(siteId, this.form.getRawValue());
+      const invitation = await this.api.invite(siteId, {
+        email: this.form.getRawValue().email,
+        role: 'EDITOR',
+      });
       this.notice.set(`Invitation envoyée à ${invitation.email}.`);
-      this.form.reset({ email: '', role: 'EDITOR' });
+      this.form.reset({ email: '' });
       await this.load();
     } catch (error) {
       this.emailError.set(apiErrorMessage(error, 'Invitation impossible. Réessayez.'));

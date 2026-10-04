@@ -49,10 +49,10 @@ const SECTIONS: readonly Section[] = [
     title: 'Combien de temps',
     paragraphs: [],
     items: [
-      'Compte et site : pendant le contrat, puis effacés dès la suppression du compte.',
+      'Compte et site : pendant le contrat ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
       'Demandes reçues : supprimées automatiquement après la durée choisie par le professionnel (6 mois à 3 ans sans activité, 3 ans par défaut).',
       'Statistiques brutes : 13 mois au plus, ensuite seuls des totaux quotidiens anonymes restent.',
-      'Factures : 10 ans chez notre prestataire de paiement, comme la loi l’impose.',
+      'Factures : conservées pendant la durée imposée par la loi comptable [à préciser].',
     ],
   },
   {
