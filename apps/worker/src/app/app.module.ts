@@ -35,7 +35,13 @@ import { GoogleSyncProcessor } from '../google/google-sync.processor';
 import { SearchConsoleSyncService } from '../google/search-console-sync.service';
 import { LeadNotificationsService } from '../leads/lead-notifications.service';
 import { BrevoSmsSender, LoggingSmsSender, SmsSender } from '../leads/sms-sender';
+import { WeeklyDigestService } from '../digest/weekly-digest.service';
 import { AuthCleanupTask } from '../maintenance/auth-cleanup.task';
+import { DataExportService } from '../privacy/data-export.service';
+import { PrivacyMaintenanceService } from '../privacy/privacy-maintenance.service';
+import { PrivacyProcessor } from '../privacy/privacy.processor';
+import { SiteDeletionService } from '../privacy/site-deletion.service';
+import { SiteInvitationService } from '../privacy/site-invitation.service';
 import { MailerService } from '../notifications/mailer.service';
 import { NotificationsProcessor } from '../notifications/notifications.processor';
 import { PasswordResetService } from '../notifications/password-reset.service';
@@ -70,6 +76,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       { name: QUEUES.billing },
       { name: QUEUES.domains },
       { name: QUEUES.reports },
+      { name: QUEUES.privacy },
     ),
   ],
   providers: [
@@ -186,6 +193,12 @@ import { SitesProcessor } from '../sites/sites.processor';
     StripeSyncService,
     BillingMailService,
     BillingProcessor,
+    SiteInvitationService,
+    WeeklyDigestService,
+    DataExportService,
+    SiteDeletionService,
+    PrivacyMaintenanceService,
+    PrivacyProcessor,
   ],
 })
 export class AppModule {}

@@ -105,6 +105,7 @@ export const NOTIFICATION_SENT_KEYS = {
   leadEmail: (leadId: string) => `notif:lead-email:${leadId}`,
   leadSms: (leadId: string) => `notif:lead-sms:${leadId}`,
   leadFollowUp: (leadId: string) => `notif:lead-follow-up:${leadId}`,
+  weeklyDigest: (reference: string) => `notif:weekly-digest:${reference}`,
   ttlSeconds: 7 * 24 * 60 * 60,
 } as const;
 

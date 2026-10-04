@@ -1,4 +1,4 @@
-import { csvCell, type CsvLead, leadsToCsv } from './leads-csv';
+import { csvCell, type CsvLead, leadsToCsv } from './csv';
 
 const lead: CsvLead = {
   receivedAt: new Date('2026-09-22T16:42:00Z'),

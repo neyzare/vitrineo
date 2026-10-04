@@ -1,13 +1,14 @@
+/**
+ * CSV lisibles par Excel en français, partagés par l'API (export des prospects) et le worker
+ * (export RGPD complet).
+ */
+import type { CustomerType, LeadChannel, LeadStatus, TrafficSource } from './enums';
 import {
   CUSTOMER_TYPE_LABELS,
-  type CustomerType,
   LEAD_CHANNEL_LABELS,
   LEAD_STATUS_LABELS,
-  type LeadChannel,
-  type LeadStatus,
   TRAFFIC_SOURCE_LABELS,
-  type TrafficSource,
-} from '@vitrio/shared-types';
+} from './labels';
 
 /** Prospect tel qu'exporté (colonnes lues en base). */
 export interface CsvLead {
@@ -32,7 +33,7 @@ export interface CsvLead {
 }
 
 const COLUMNS: readonly [string, (lead: CsvLead) => string][] = [
-  ['Reçu le', (lead) => formatDateTime(lead.receivedAt)],
+  ['Reçu le', (lead) => formatCsvDateTime(lead.receivedAt)],
   ['Nom', (lead) => lead.name],
   ['Type de client', (lead) => CUSTOMER_TYPE_LABELS[lead.customerType]],
   ['Téléphone', (lead) => lead.phone ?? ''],
@@ -46,8 +47,14 @@ const COLUMNS: readonly [string, (lead: CsvLead) => string][] = [
   ['Source', (lead) => (lead.trafficSource ? TRAFFIC_SOURCE_LABELS[lead.trafficSource] : '')],
   ['Recherche Google', (lead) => lead.searchQuery ?? ''],
   ['Statut', (lead) => LEAD_STATUS_LABELS[lead.status]],
-  ['Montant (€ TTC)', (lead) => (lead.amountCents === null ? '' : formatEuros(lead.amountCents))],
-  ['Prochaine relance', (lead) => (lead.nextFollowUpAt ? formatDateTime(lead.nextFollowUpAt) : '')],
+  [
+    'Montant (€ TTC)',
+    (lead) => (lead.amountCents === null ? '' : formatCsvEuros(lead.amountCents)),
+  ],
+  [
+    'Prochaine relance',
+    (lead) => (lead.nextFollowUpAt ? formatCsvDateTime(lead.nextFollowUpAt) : ''),
+  ],
   ['Motif de perte', (lead) => lead.lostReason ?? ''],
   ['Note', (lead) => lead.note ?? ''],
 ];
@@ -57,10 +64,15 @@ const COLUMNS: readonly [string, (lead: CsvLead) => string][] = [
  * CRLF, dates et montants à la française.
  */
 export function leadsToCsv(leads: readonly CsvLead[]): string {
-  const lines = [
-    COLUMNS.map(([header]) => csvCell(header)).join(';'),
-    ...leads.map((lead) => COLUMNS.map(([, value]) => csvCell(value(lead))).join(';')),
-  ];
+  return toCsv(
+    COLUMNS.map(([header]) => header),
+    leads.map((lead) => COLUMNS.map(([, value]) => value(lead))),
+  );
+}
+
+/** CSV générique, mêmes règles : BOM UTF-8, « ; », CRLF, cellules échappées. */
+export function toCsv(headers: readonly string[], rows: readonly (readonly string[])[]): string {
+  const lines = [headers, ...rows].map((cells) => cells.map(csvCell).join(';'));
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
@@ -74,7 +86,8 @@ export function csvCell(value: string): string {
   return /[;"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
-function formatDateTime(date: Date): string {
+/** « 04/10/2026 13:05 », heure de Paris. */
+export function formatCsvDateTime(date: Date): string {
   return date
     .toLocaleString('fr-FR', {
       timeZone: 'Europe/Paris',
@@ -88,7 +101,7 @@ function formatDateTime(date: Date): string {
 }
 
 /** « 1450 », « 1450,50 » : sans séparateur de milliers, pour que le tableur lise un nombre. */
-function formatEuros(cents: number): string {
+export function formatCsvEuros(cents: number): string {
   const euros = Math.trunc(cents / 100);
   const rest = cents % 100;
   return rest === 0 ? String(euros) : `${euros},${String(rest).padStart(2, '0')}`;

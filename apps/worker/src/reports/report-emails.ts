@@ -21,7 +21,10 @@ export interface ReportMailContext {
 
 const numberFormat = new Intl.NumberFormat('fr-FR');
 
-function trend(value: number | undefined, previous: number | null | undefined): string | null {
+export function trend(
+  value: number | undefined,
+  previous: number | null | undefined,
+): string | null {
   if (value === undefined || previous === null || previous === undefined) return null;
   if (!previous) return value ? 'nouveau ce mois-ci' : null;
   const percent = Math.round(((value - previous) / previous) * 100);
@@ -54,7 +57,7 @@ function firstSentence(text: string): string {
 }
 
 /** Chiffre clé ; `side` : colonne de la grille 2x2 (espacement sans marge négative). */
-function metricCell(
+export function metricCell(
   label: string,
   value: string,
   detail: string | null,

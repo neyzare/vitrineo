@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
   type CreateLeadRequest,
+  type CsvLead,
   LEAD_STATUSES,
   type LeadBoardResponse,
   type LeadContactChannel,
@@ -12,6 +13,7 @@ import {
   type LeadListItem,
   type LeadListResponse,
   LEADS_BOARD_COLUMN_LIMIT,
+  leadsToCsv,
   type LeadStats,
   type LeadStatus,
   type LeadStatusCounts,
@@ -20,7 +22,6 @@ import {
   startOfParisDay,
   type UpdateLeadRequest,
 } from '@vitrio/shared-types';
-import { type CsvLead, leadsToCsv } from './leads-csv';
 
 /** Période du délai moyen de rappel. */
 const CALLBACK_WINDOW_DAYS = 90;
