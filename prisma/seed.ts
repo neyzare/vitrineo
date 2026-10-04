@@ -788,7 +788,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Des demandes plus qualifiées',
     status: 'APPLIED',
     impact: 'MEDIUM',
-    reportMonth: 8,
+    reportMonth: 7,
     action: { type: 'OPEN_PAGE', path: '/realisations' },
   },
   {
@@ -837,7 +837,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Plus de visibilité sur Google Maps',
     status: 'APPLIED',
     impact: 'MEDIUM',
-    reportMonth: 8,
+    reportMonth: 7,
   },
   {
     title: 'Proposez un contrat d’entretien',
@@ -845,7 +845,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Revenus récurrents',
     status: 'IGNORED',
     impact: 'LOW',
-    reportMonth: 8,
+    reportMonth: 7,
   },
   {
     title: 'Publiez vos tarifs indicatifs',
@@ -853,7 +853,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Des demandes mieux ciblées',
     status: 'IGNORED',
     impact: 'LOW',
-    reportMonth: 8,
+    reportMonth: 7,
   },
 ];
 
@@ -1068,7 +1068,7 @@ async function main(): Promise<void> {
               advice.status === 'TODO'
                 ? null
                 : new Date(
-                    Math.min(monthStart(2026, (advice.reportMonth ?? 8) + 1, 10).getTime(), NOW),
+                    Math.min(monthStart(2026, (advice.reportMonth ?? 7) + 1, 10).getTime(), NOW),
                   ),
           })),
         });

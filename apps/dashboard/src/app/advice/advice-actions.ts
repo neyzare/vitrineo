@@ -50,6 +50,8 @@ function actionTile(advice: AdviceItem): { icon: VitrioIconName; tone: IconTileT
       return advice.action.section === 'gallery'
         ? { icon: 'lucideImage', tone: 'amber-soft' }
         : { icon: 'lucideZap', tone: 'amber-soft' };
+    case 'OPEN_PAGE':
+      return { icon: 'lucideImage', tone: 'amber-soft' };
     case 'REPLY_REVIEWS':
       return { icon: 'lucideStar', tone: 'violet' };
     case 'ENABLE_SMS_REMINDER':

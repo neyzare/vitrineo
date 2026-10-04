@@ -152,7 +152,7 @@ export function monthlyReportMail(context: ReportMailContext): OutgoingMail {
       '',
       actionsTitle,
       ...report.advices.map(
-        (advice, index) => `${index + 1}. ${advice.title} ${firstSentence(advice.body)}`,
+        (advice, index) => `${index + 1}. ${advice.title} : ${firstSentence(advice.body)}`,
       ),
       '',
       `Voir mes conseils : ${link}`,

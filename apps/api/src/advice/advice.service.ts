@@ -158,7 +158,7 @@ export class AdviceService {
         metrics: true,
         sentAt: true,
         _count: { select: { advices: true } },
-        advices: { orderBy: { id: 'asc' }, select: ADVICE_SELECT },
+        advices: { orderBy: [{ impact: 'desc' }, { id: 'asc' }], select: ADVICE_SELECT },
       },
     });
     if (!row) throw new NotFoundException('Ce rapport est introuvable.');
@@ -166,7 +166,10 @@ export class AdviceService {
       ...this.summary(row),
       highlights: row.highlights,
       metrics: this.metrics(row.metrics),
-      advices: row.advices.map(toItem),
+      // À faire d'abord (tri stable : impact fort d'abord dans chaque groupe).
+      advices: row.advices
+        .map(toItem)
+        .sort((a, b) => Number(b.status === 'TODO') - Number(a.status === 'TODO')),
     };
   }
 

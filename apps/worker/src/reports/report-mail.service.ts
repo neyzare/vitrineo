@@ -38,8 +38,9 @@ export class ReportMailService {
         metrics: true,
         sentAt: true,
         advices: {
-          // Identifiants UUID v7 : ordre de création, celui des conseils du rapport.
-          orderBy: { id: 'asc' },
+          // Les conseils encore à faire, impact fort d'abord (UUID v7 : puis ordre de création).
+          where: { status: 'TODO' },
+          orderBy: [{ impact: 'desc' }, { id: 'asc' }],
           take: 3,
           select: { title: true, body: true },
         },
