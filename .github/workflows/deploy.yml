@@ -4,6 +4,8 @@ name: Déploiement
 # - push sur main (après fusion d'une PR) : images taguées par SHA, test de fumée, préproduction ;
 # - lancement manuel avec un SHA : production (approbation de l'environnement GitHub requise).
 # Revenir en arrière : relancer ce workflow avec un SHA plus ancien.
+# Inactif tant que la variable de dépôt DEPLOY_ENABLED ne vaut pas « true » (environnements,
+# secrets et Coolify prêts : docs/exploitation.md).
 
 on:
   push:
@@ -31,7 +33,7 @@ env:
 
 jobs:
   images:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04-arm
     strategy:
       fail-fast: true
@@ -65,7 +67,7 @@ jobs:
 
   # Landing : une image par environnement, pré-rendue pour son adresse (build strict).
   landing:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04-arm
     strategy:
       matrix:
