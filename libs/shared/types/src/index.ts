@@ -16,3 +16,4 @@ export * from './lib/domains';
 export * from './lib/advice';
 export * from './lib/settings';
 export * from './lib/csv';
+export * from './lib/legal';

@@ -1,76 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LEGAL_DOCUMENTS_REVIEWED, PRIVACY_POLICY } from '@vitrio/shared-types';
 
 /**
- * Passe à `true` une fois le texte validé par un juriste : l'avertissement disparaît.
- * Registre des traitements correspondant : docs/legal/registre-des-traitements.md.
+ * Politique de confidentialité de Vitrio (page publique, modèle à valider). Texte partagé
+ * avec la landing : `PRIVACY_POLICY` dans libs/shared/types.
  */
-export const PRIVACY_POLICY_REVIEWED = false;
-
-interface Section {
-  title: string;
-  paragraphs: string[];
-  items?: string[];
-}
-
-const SECTIONS: readonly Section[] = [
-  {
-    title: 'Qui sommes-nous ?',
-    paragraphs: [
-      'Vitrio crée, héberge et suit les sites des professionnels indépendants. Le responsable de traitement est [raison sociale], [adresse], [SIREN]. Pour toute question sur vos données : [adresse e-mail dédiée].',
-    ],
-  },
-  {
-    title: 'Deux rôles selon les données',
-    paragraphs: [
-      'Pour les données de nos clients (votre compte, votre abonnement, votre site), Vitrio est responsable de traitement.',
-      'Pour les demandes que les visiteurs envoient sur le site d’un client, le client est responsable de traitement et Vitrio agit pour son compte, comme sous-traitant. Pour exercer vos droits sur une demande envoyée à un professionnel, adressez-vous d’abord à lui ; nous l’aidons à y répondre.',
-    ],
-  },
-  {
-    title: 'Les données que nous traitons',
-    paragraphs: ['Selon votre utilisation de Vitrio :'],
-    items: [
-      'Compte : nom, prénom, adresse e-mail, téléphone, mot de passe (jamais stocké en clair).',
-      'Abonnement : formule, factures, résumé de la carte bancaire (le paiement est traité par Stripe).',
-      'Site : textes, coordonnées professionnelles, photos (les métadonnées de position sont retirées).',
-      'Demandes reçues par les sites : nom, coordonnées et message du visiteur, historique des échanges.',
-      'Statistiques de visite : anonymes, sans cookie, sans adresse IP conservée, sans identifiant de visiteur.',
-    ],
-  },
-  {
-    title: 'Pourquoi et sur quelle base',
-    paragraphs: [
-      'Nous traitons ces données pour fournir le service souscrit (exécution du contrat), tenir notre comptabilité (obligation légale) et mesurer l’audience des sites de façon anonyme (intérêt légitime). Les notifications et récapitulatifs se règlent dans les paramètres.',
-      'L’intelligence artificielle rédige les textes, rapports et conseils à partir de statistiques agrégées : les coordonnées des visiteurs et le nom des auteurs d’avis ne lui sont jamais transmis.',
-    ],
-  },
-  {
-    title: 'Combien de temps',
-    paragraphs: [],
-    items: [
-      'Compte et site : pendant le contrat ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
-      'Demandes reçues : supprimées automatiquement après la durée choisie par le professionnel (6 mois à 3 ans sans activité, 3 ans par défaut).',
-      'Statistiques brutes : 13 mois au plus, ensuite seuls des totaux quotidiens anonymes restent.',
-      'Factures : conservées pendant la durée imposée par la loi comptable [à préciser].',
-    ],
-  },
-  {
-    title: 'Qui y a accès',
-    paragraphs: [
-      'L’équipe Vitrio habilitée et nos prestataires, chacun pour sa mission : hébergement [nom, pays], envoi d’e-mails [nom, pays], SMS (Brevo), paiement (Stripe), noms de domaine (OVHcloud), rédaction par l’IA (Anthropic). Les transferts hors de l’Union européenne sont encadrés par [garanties à préciser]. Nous ne vendons aucune donnée.',
-    ],
-  },
-  {
-    title: 'Vos droits',
-    paragraphs: [
-      'Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter le traitement, vous y opposer et les récupérer. Depuis votre espace, l’export complet et la suppression du compte se font en quelques clics (Paramètres, Données et RGPD). Vous pouvez aussi nous écrire à [adresse e-mail dédiée].',
-      'Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).',
-    ],
-  },
-];
-
-/** Politique de confidentialité de Vitrio (page publique, modèle à valider). */
 @Component({
   selector: 'vt-privacy-page',
   imports: [RouterLink],
@@ -126,6 +61,6 @@ const SECTIONS: readonly Section[] = [
   `,
 })
 export class PrivacyPage {
-  protected readonly reviewed = PRIVACY_POLICY_REVIEWED;
-  protected readonly sections = SECTIONS;
+  protected readonly reviewed = LEGAL_DOCUMENTS_REVIEWED;
+  protected readonly sections = PRIVACY_POLICY.sections;
 }
