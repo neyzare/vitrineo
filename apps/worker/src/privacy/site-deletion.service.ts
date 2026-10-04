@@ -6,6 +6,7 @@ import type { DeleteSiteJob } from '@vitrio/server-queues';
 import type { Stripe } from '@vitrio/server-stripe';
 import { STORAGE_KEYS } from '@vitrio/server-storage';
 import { WORKER_STRIPE } from '../billing/stripe-sync.service';
+import { WORKER_DOMAINS, type WorkerDomains } from '../domains/domain-sync.service';
 import type { WorkerEnv } from '../config/env';
 import { WORKER_STORAGE, type WorkerStorage } from '../media/media-processing.service';
 import { MailerService } from '../notifications/mailer.service';
@@ -25,14 +26,18 @@ const STRIPE_OPEN = new Set<Stripe.Subscription.Status>([
 /**
  * Suppression d'un site fermé par son propriétaire (`deletionRequestedAt`), en étapes
  * rejouables, dans cet ordre :
- * 1. résiliation immédiate des abonnements Stripe du client (plus aucun prélèvement) ;
- * 2. purge du cache (Redis, CDN) tant que les domaines sont encore connus ;
- * 3. effacement des fichiers du site (photos, originaux, exports) ;
- * 4. suppression de la ligne du site : tout le reste part en cascade ;
- * 5. suppression des comptes des propriétaires qui n'ont plus aucun site, puis e-mail de
+ * 1. résiliation immédiate des abonnements Stripe, puis suppression du client Stripe (les
+ *    factures restent chez Stripe) ;
+ * 2. renouvellement automatique coupé chez le registrar pour les domaines achetés par Vitrio
+ *    (ils expirent à leur échéance) ;
+ * 3. purge du cache (Redis, CDN) tant que les domaines sont encore connus ;
+ * 4. effacement des fichiers du site (photos, originaux, exports) ;
+ * 5. suppression de la ligne du site : tout le reste part en cascade ;
+ * 6. suppression des comptes des propriétaires qui n'ont plus aucun site, puis e-mail de
  *    confirmation.
- * Les factures restent chez Stripe (obligation comptable) ; un domaine acheté par Vitrio
- * n'est plus renouvelé (sa ligne a disparu) et expire chez le registrar.
+ * Une étape impossible (Stripe ou stockage non configuré alors qu'il y a quelque chose à
+ * effacer, registrar en panne) fait échouer le job avant toute suppression en base : il est
+ * rejoué, puis repris par la tâche de nuit.
  */
 @Injectable()
 export class SiteDeletionService {
@@ -45,6 +50,7 @@ export class SiteDeletionService {
     private readonly mailer: MailerService,
     @Inject(WORKER_STORAGE) private readonly storage: WorkerStorage | null,
     @Inject(WORKER_STRIPE) private readonly stripe: Stripe | null,
+    @Inject(WORKER_DOMAINS) private readonly domains: Pick<WorkerDomains, 'registrar'>,
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.appUrl = config.get('APP_URL', { infer: true });
@@ -57,14 +63,19 @@ export class SiteDeletionService {
         name: true,
         stripeCustomerId: true,
         members: { select: { userId: true, role: true, user: { select: { email: true } } } },
+        domains: { where: { managedByVitrio: true }, select: { hostname: true } },
+        _count: { select: { media: true, dataExports: true } },
       },
     });
     // Déjà supprimé (job rejoué) ou jamais demandé : rien à faire.
     if (!site) return;
 
-    if (site.stripeCustomerId) await this.cancelSubscriptions(site.stripeCustomerId);
+    if (site.stripeCustomerId) await this.closeCustomer(site.stripeCustomerId);
+    for (const domain of site.domains) {
+      await this.domains.registrar.setAutoRenew(domain.hostname, false);
+    }
     await this.cache.purge({ siteId });
-    await this.deleteFiles(siteId);
+    await this.deleteFiles(siteId, site._count.media + site._count.dataExports > 0);
 
     const owners = site.members.filter((member) => member.role === 'OWNER');
     await this.prisma.$transaction(async (tx) => {
@@ -89,10 +100,10 @@ export class SiteDeletionService {
     }
   }
 
-  private async cancelSubscriptions(customer: string): Promise<void> {
+  /** Résilie les abonnements ouverts puis supprime le client (moyen de paiement compris). */
+  private async closeCustomer(customer: string): Promise<void> {
     if (!this.stripe) {
-      this.logger.warn(`Résiliation Stripe ignorée (client ${customer}) : Stripe non configuré.`);
-      return;
+      throw new Error(`Client Stripe ${customer} à résilier, mais Stripe n'est pas configuré.`);
     }
     const subscriptions = await this.stripe.subscriptions.list({
       customer,
@@ -107,11 +118,22 @@ export class SiteDeletionService {
         invoice_now: false,
       });
     }
+    try {
+      await this.stripe.customers.del(customer);
+    } catch (error) {
+      // Déjà supprimé (job rejoué) : l'étape est faite.
+      if ((error as { code?: string }).code !== 'resource_missing') throw error;
+    }
   }
 
   /** Efface les trois dossiers du site, page par page (1 000 objets au plus par appel). */
-  private async deleteFiles(siteId: string): Promise<void> {
-    if (!this.storage) return;
+  private async deleteFiles(siteId: string, hasFiles: boolean): Promise<void> {
+    if (!this.storage) {
+      if (hasFiles) {
+        throw new Error(`Fichiers du site ${siteId} à effacer, mais S3 n'est pas configuré.`);
+      }
+      return;
+    }
     const { s3, config } = this.storage;
     const prefixes = [
       STORAGE_KEYS.sitePrefix(siteId),

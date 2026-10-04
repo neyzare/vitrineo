@@ -74,7 +74,7 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
         await this.queue.addBulk(
           siteIds.map((siteId) => ({
             name: NOTIFICATION_JOBS.weeklyDigest,
-            data: { siteId },
+            data: { siteId, week },
             opts: { jobId: weeklyDigestJobId(siteId, week) },
           })),
         );

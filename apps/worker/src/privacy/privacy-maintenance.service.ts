@@ -1,6 +1,7 @@
 import { DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@vitrio/server-prisma';
+import { DATA_EXPORT_STALE_MS } from '@vitrio/server-queues';
 import { STORAGE_KEYS } from '@vitrio/server-storage';
 import { WORKER_STORAGE, type WorkerStorage } from '../media/media-processing.service';
 
@@ -8,8 +9,6 @@ import { WORKER_STORAGE, type WorkerStorage } from '../media/media-processing.se
 const SITE_BATCH = 500;
 /** Suppressions de site restées en plan depuis plus longtemps que ce délai : reprises. */
 const DELETION_GRACE_MS = 60 * 60_000;
-/** Exports en attente depuis plus longtemps : abandonnés (le job a disparu). */
-const EXPORT_STALE_MS = 6 * 60 * 60_000;
 
 export interface MaintenanceReport {
   leadsDeleted: number;
@@ -59,14 +58,14 @@ export class PrivacyMaintenanceService {
 
   /**
    * Prospects sans activité depuis la durée de conservation de leur site (historique en
-   * cascade). Un site à la fois : la date limite dépend de son réglage.
+   * cascade). Un site à la fois : la date limite dépend de son réglage. Sites fermés compris :
+   * une suppression bloquée ne prolonge pas la conservation.
    */
   async purgeLeads(now = new Date()): Promise<number> {
     let deleted = 0;
     let cursor: string | undefined;
     for (;;) {
       const sites = await this.prisma.site.findMany({
-        where: { status: { not: 'CLOSED' } },
         orderBy: { id: 'asc' },
         take: SITE_BATCH,
         ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
@@ -89,7 +88,10 @@ export class PrivacyMaintenanceService {
   /** Archives arrivées à expiration : fichier effacé, export marqué expiré. */
   async expireExports(now = new Date()): Promise<number> {
     await this.prisma.dataExport.updateMany({
-      where: { status: 'PENDING', createdAt: { lt: new Date(now.getTime() - EXPORT_STALE_MS) } },
+      where: {
+        status: 'PENDING',
+        createdAt: { lt: new Date(now.getTime() - DATA_EXPORT_STALE_MS) },
+      },
       data: { status: 'FAILED', finishedAt: now, error: 'Abandonné : job introuvable.' },
     });
     const expired = await this.prisma.dataExport.findMany({

@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import { NOTIFICATION_SENT_KEYS, type WeeklyDigestJob } from '@vitrio/server-queues';
-import { addDays, dateColumn, parisDay } from '@vitrio/shared-types';
+import { addDays, dateColumn } from '@vitrio/shared-types';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';
@@ -45,7 +45,7 @@ export class WeeklyDigestService {
     return sites.map((site) => site.id);
   }
 
-  async send({ siteId }: WeeklyDigestJob, now = new Date()): Promise<void> {
+  async send({ siteId, week: plannedOn }: WeeklyDigestJob): Promise<void> {
     const site = await this.prisma.site.findFirst({
       where: { id: siteId, status: 'ACTIVE' },
       select: {
@@ -53,14 +53,15 @@ export class WeeklyDigestService {
         notificationSettings: { select: { weeklyDigest: true } },
         members: {
           where: { role: 'OWNER' },
-          select: { user: { select: { email: true, firstName: true } } },
+          select: { user: { select: { id: true, email: true, firstName: true } } },
         },
       },
     });
     // Préférence coupée ou site mis en pause entre la planification et l'envoi.
     if (!site || site.notificationSettings?.weeklyDigest === false) return;
 
-    const today = parisDay(now);
+    // Jour de planification (lundi), pas celui de l'envoi : un job rejoué couvre la même semaine.
+    const today = plannedOn;
     const [week, previous, pendingLeads] = await Promise.all([
       this.totals(siteId, addDays(today, -7), addDays(today, -1)),
       this.totals(siteId, addDays(today, -14), addDays(today, -8)),
@@ -71,7 +72,8 @@ export class WeeklyDigestService {
     // Un envoi par propriétaire, marqué une fois fait : un job rejoué ne renvoie que l'échec.
     const failures: unknown[] = [];
     for (const { user } of site.members) {
-      const key = NOTIFICATION_SENT_KEYS.weeklyDigest(`${siteId}:${today}:${user.email}`);
+      // Identifiant du compte, jamais l'e-mail : pas de donnée personnelle dans Redis.
+      const key = NOTIFICATION_SENT_KEYS.weeklyDigest(`${siteId}:${today}:${user.id}`);
       if (await this.redis.exists(key)) continue;
       try {
         await this.mailer.send(

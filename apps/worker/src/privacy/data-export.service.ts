@@ -1,4 +1,4 @@
-import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
@@ -71,18 +71,33 @@ export class DataExportService {
       return;
     }
     if (row.status !== 'PENDING') return;
+    // Suppression du compte demandée entre-temps : plus rien à exporter.
+    if (!(await this.siteOpen(job.siteId))) {
+      await this.prisma.dataExport.updateMany({
+        where: { id: job.exportId, siteId: job.siteId, status: 'PENDING' },
+        data: { status: 'FAILED', finishedAt: now, error: 'Site fermé avant la fin de l’export.' },
+      });
+      return;
+    }
 
     try {
       if (!this.storage) throw new Error('Stockage S3 non configuré.');
       const { archive } = await this.build(job.siteId, now);
+      const bucket = this.storage.config.bucket;
+      const key = STORAGE_KEYS.dataExport(job.siteId, job.exportId);
       await this.storage.s3.send(
         new PutObjectCommand({
-          Bucket: this.storage.config.bucket,
-          Key: STORAGE_KEYS.dataExport(job.siteId, job.exportId),
+          Bucket: bucket,
+          Key: key,
           Body: archive,
           ContentType: 'application/zip',
         }),
       );
+      // Course avec une suppression : son effacement des fichiers a pu passer avant ce dépôt.
+      if (!(await this.siteOpen(job.siteId))) {
+        await this.storage.s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+        return;
+      }
       const expiresAt = new Date(now.getTime() + DATA_EXPORT_TTL_DAYS * DAY_MS);
       await this.prisma.dataExport.updateMany({
         where: { id: job.exportId, siteId: job.siteId, status: 'PENDING' },
@@ -322,6 +337,14 @@ export class DataExportService {
     };
     const archive = zipSync(files, { level: 6, mtime: now });
     return { files, archive };
+  }
+
+  private async siteOpen(siteId: string): Promise<boolean> {
+    const site = await this.prisma.site.findFirst({
+      where: { id: siteId, status: { not: 'CLOSED' } },
+      select: { id: true },
+    });
+    return site !== null;
   }
 
   /** E-mail au demandeur, s'il est toujours propriétaire du site. */

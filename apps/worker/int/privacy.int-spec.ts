@@ -124,6 +124,79 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
     await s3!.send(new PutObjectCommand({ Bucket: STORAGE.bucket, Key: key, Body: body }));
   }
 
+  /** Une ligne dans chaque table reliée au site. */
+  async function seedEverything(siteId: string, hostname: string, ownerId: string): Promise<void> {
+    const content = await prisma.siteContent.create({
+      data: {
+        siteId,
+        version: 1,
+        status: 'PUBLISHED',
+        schemaVersion: 1,
+        data: {},
+        primaryColor: '#0e7c66',
+        style: 'MODERN',
+        publishedAt: new Date(),
+      },
+    });
+    await prisma.site.update({ where: { id: siteId }, data: { publishedContentId: content.id } });
+    const subscription = await prisma.subscription.create({
+      data: { siteId, plan: 'pro', status: 'ACTIVE', stripeSubscriptionId: `sub_${siteId}` },
+    });
+    await prisma.invoice.create({
+      data: {
+        siteId,
+        subscriptionId: subscription.id,
+        stripeInvoiceId: `in_${siteId}`,
+        status: 'PAID',
+        amountExclTaxCents: 5900,
+        taxCents: 1180,
+        amountInclTaxCents: 7080,
+        issuedAt: new Date(),
+      },
+    });
+    const report = await prisma.monthlyReport.create({
+      data: {
+        siteId,
+        month: new Date('2026-09-01T00:00:00Z'),
+        headline: 'Mois',
+        summary: 'Résumé',
+        metrics: {},
+      },
+    });
+    await prisma.advice.create({
+      data: {
+        siteId,
+        reportId: report.id,
+        title: 'Conseil',
+        body: 'Texte.',
+        expectedEffect: 'Effet',
+      },
+    });
+    await prisma.domain.create({
+      data: {
+        siteId,
+        hostname,
+        type: 'CUSTOM',
+        status: 'ACTIVE',
+        isPrimary: true,
+        managedByVitrio: true,
+      },
+    });
+    await prisma.siteInvitation.create({
+      data: {
+        siteId,
+        email: `invite-${siteId}@example.test`,
+        tokenHash: `hash-${siteId}`,
+        invitedById: ownerId,
+        expiresAt: new Date(Date.now() + DAY_MS),
+      },
+    });
+    await prisma.dataExport.create({ data: { siteId, requestedById: ownerId, status: 'READY' } });
+    await prisma.media.create({
+      data: { siteId, status: 'READY', contentType: 'image/webp', size: 10 },
+    });
+  }
+
   beforeAll(async () => {
     s3 = await storageOrNull();
     storage = s3 ? { config: STORAGE, s3 } : null;
@@ -279,8 +352,23 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
         }),
         cancel: async (id: string) => void canceled.push(id),
       },
+      customers: { del: async (id: string) => void deletedCustomers.push(id) },
     } as unknown as Stripe;
-    const deletion = new SiteDeletionService(prisma, cache, mailer, storage, stripe, config);
+    const deletedCustomers: string[] = [];
+    const renewals: [string, boolean][] = [];
+    const registrar = {
+      setAutoRenew: async (hostname: string, enabled: boolean) =>
+        void renewals.push([hostname, enabled]),
+    };
+    const deletion = new SiteDeletionService(
+      prisma,
+      cache,
+      mailer,
+      storage,
+      stripe,
+      { registrar } as never,
+      config,
+    );
     const maintenance = new PrivacyMaintenanceService(prisma, null);
 
     const martin = await createSite('Site à supprimer');
@@ -296,11 +384,15 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
     await prisma.siteMember.create({
       data: { siteId: martin.siteId, userId: other.ownerId, role: 'OWNER' },
     });
+    const customer = `cus_${Date.now()}`;
     await prisma.site.update({
       where: { id: martin.siteId },
-      data: { stripeCustomerId: `cus_${Date.now()}` },
+      data: { stripeCustomerId: customer },
     });
     await createLead(martin.siteId, 'Prospect Supprimé');
+    // Toutes les tables reliées, contraintes composites et trigger de la version en ligne compris.
+    const hostname = `supprime-${Date.now()}.fr`;
+    await seedEverything(martin.siteId, hostname, martin.ownerId);
     await prisma.session.create({
       data: {
         userId: martin.ownerId,
@@ -328,7 +420,22 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
     await deletion.delete({ siteId: martin.siteId });
 
     expect(canceled).toEqual(['sub_active']);
+    expect(deletedCustomers).toEqual([customer]);
+    expect(renewals).toEqual([[hostname, false]]);
     expect(purged).toEqual([martin.siteId]);
+    for (const count of [
+      prisma.siteContent.count({ where: { siteId: martin.siteId } }),
+      prisma.subscription.count({ where: { siteId: martin.siteId } }),
+      prisma.invoice.count({ where: { siteId: martin.siteId } }),
+      prisma.monthlyReport.count({ where: { siteId: martin.siteId } }),
+      prisma.advice.count({ where: { siteId: martin.siteId } }),
+      prisma.domain.count({ where: { siteId: martin.siteId } }),
+      prisma.siteInvitation.count({ where: { siteId: martin.siteId } }),
+      prisma.dataExport.count({ where: { siteId: martin.siteId } }),
+      prisma.media.count({ where: { siteId: martin.siteId } }),
+    ]) {
+      expect(await count).toBe(0);
+    }
     expect(await prisma.site.findUnique({ where: { id: martin.siteId } })).toBeNull();
     expect(await prisma.lead.count({ where: { siteId: martin.siteId } })).toBe(0);
     expect(await prisma.user.findUnique({ where: { id: martin.ownerId } })).toBeNull();
@@ -351,5 +458,68 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
     await deletion.delete({ siteId: martin.siteId });
     expect(sent).toHaveLength(2);
     expect((await maintenance.run()).pendingDeletions).not.toContain(martin.siteId);
+  });
+
+  it('ne supprime rien tant que Stripe ou le stockage manquent alors qu’ils sont nécessaires', async () => {
+    const cache = { purge: async () => undefined } as unknown as SiteCachePurgeService;
+    const registrar = { setAutoRenew: async () => undefined };
+    const martin = await createSite('Sans Stripe');
+    await prisma.site.update({
+      where: { id: martin.siteId },
+      data: {
+        status: 'CLOSED',
+        deletionRequestedAt: new Date(),
+        stripeCustomerId: `cus_absent_${Date.now()}`,
+      },
+    });
+    const withoutStripe = new SiteDeletionService(
+      prisma,
+      cache,
+      mailer,
+      storage,
+      null,
+      { registrar } as never,
+      config,
+    );
+    await expect(withoutStripe.delete({ siteId: martin.siteId })).rejects.toThrow(/Stripe/);
+    expect(await prisma.site.findUnique({ where: { id: martin.siteId } })).not.toBeNull();
+
+    await prisma.site.update({ where: { id: martin.siteId }, data: { stripeCustomerId: null } });
+    await prisma.media.create({
+      data: { siteId: martin.siteId, status: 'READY', contentType: 'image/webp', size: 10 },
+    });
+    const withoutStorage = new SiteDeletionService(
+      prisma,
+      cache,
+      mailer,
+      null,
+      null,
+      { registrar } as never,
+      config,
+    );
+    await expect(withoutStorage.delete({ siteId: martin.siteId })).rejects.toThrow(/S3/);
+    expect(await prisma.site.findUnique({ where: { id: martin.siteId } })).not.toBeNull();
+    expect(sent).toEqual([]);
+  });
+
+  it('abandonne l’export d’un site fermé entre-temps, sans laisser d’archive', async (context) => {
+    if (!storage || !s3) return context.skip();
+    const exports = new DataExportService(prisma, mailer, storage, config);
+    const martin = await createSite('Export puis suppression');
+    const request = await prisma.dataExport.create({
+      data: { siteId: martin.siteId, requestedById: martin.ownerId },
+    });
+    await prisma.site.update({
+      where: { id: martin.siteId },
+      data: { status: 'CLOSED', deletionRequestedAt: new Date() },
+    });
+
+    await exports.run({ siteId: martin.siteId, exportId: request.id }, false);
+
+    expect((await prisma.dataExport.findUniqueOrThrow({ where: { id: request.id } })).status).toBe(
+      'FAILED',
+    );
+    expect(await keys(STORAGE_KEYS.exportPrefix(martin.siteId))).toEqual([]);
+    expect(sent).toEqual([]);
   });
 });
