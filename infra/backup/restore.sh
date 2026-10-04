@@ -12,7 +12,8 @@ target="${2:?Usage : restore.sh <clé S3 | latest> <URL de la base cible>}"
 export AWS_ACCESS_KEY_ID="${BACKUP_S3_ACCESS_KEY_ID:?}"
 export AWS_SECRET_ACCESS_KEY="${BACKUP_S3_SECRET_ACCESS_KEY:?}"
 export AWS_DEFAULT_REGION="${BACKUP_S3_REGION:-us-east-1}"
-prefix="${BACKUP_ENVIRONMENT:-production}/postgres/"
+# Seules les sauvegardes validées (postgres/), jamais incomplete/.
+prefix="${BACKUP_ENVIRONMENT:?BACKUP_ENVIRONMENT manquante}/postgres/"
 
 if [ "${source_key}" = "latest" ]; then
   source_key="$(aws s3api list-objects-v2 --endpoint-url "${BACKUP_S3_ENDPOINT}" \

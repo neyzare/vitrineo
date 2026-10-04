@@ -71,6 +71,8 @@ x-app-env: &app-env
   CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
   CDN_ZONE_DOMAIN: ${SITES_BASE_DOMAIN}
 
+# Réseau `coolify` (PostgreSQL, Redis) réservé aux services qui en ont besoin : api, worker,
+# migrate, pgbouncer, backup. Les autres restent sur le réseau privé de la stack.
 x-defaults: &defaults
   restart: unless-stopped
   init: true
@@ -82,6 +84,7 @@ x-defaults: &defaults
 services:
   caddy:
     <<: *defaults
+    networks: [default]
     image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-caddy:${IMAGE_TAG}
     ports:
       - '80:80'
@@ -124,7 +127,8 @@ services:
       DATABASE_URL: ${DIRECT_DATABASE_URL}
       POOL_MODE: transaction
       AUTH_TYPE: scram-sha-256
-      # (instances api + worker) x pool de chaque instance (10 par défaut) <= DEFAULT_POOL_SIZE.
+      # Clients : (instances api + worker) x 10 (pool de chaque instance) <= MAX_CLIENT_CONN.
+      # Serveur : DEFAULT_POOL_SIZE + migrate + backup + marge <= max_connections de PostgreSQL.
       DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-40}
       MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-200}
       MAX_PREPARED_STATEMENTS: '100'
@@ -164,14 +168,31 @@ services:
   sites:
     <<: *defaults
     image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-sites:${IMAGE_TAG}
+    # Service le plus exposé (rendu des contenus clients) : seulement ce qu'il lit, aucun secret
+    # de paiement, de stockage, de chiffrement ni de base de données.
+    networks: [default]
     environment:
-      <<: *app-env
+      NODE_ENV: production
       PORT: '4000'
+      APP_VERSION: ${IMAGE_TAG}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      APP_URL: ${APP_URL}
+      INTERNAL_API_URL: http://api:3000/api
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      SITES_PREVIEW_URL: ${SITES_PREVIEW_URL}
+      HOSTING_PROVIDER_NAME: ${HOSTING_PROVIDER_NAME}
+      HOSTING_PROVIDER_ADDRESS: ${HOSTING_PROVIDER_ADDRESS}
+      HOSTING_PROVIDER_PHONE: ${HOSTING_PROVIDER_PHONE}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
+      TRUST_PROXY_HOPS: '1'
       GEO_CITY_HEADER: ${GEO_CITY_HEADER:-}
     stop_grace_period: 30s
 
   dashboard:
     <<: *defaults
+    networks: [default]
     image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-dashboard:${IMAGE_TAG}
     environment:
       APP_VERSION: ${IMAGE_TAG}
@@ -180,6 +201,7 @@ services:
 
   landing:
     <<: *defaults
+    networks: [default]
     # Une image par environnement : pré-rendue pour son adresse (LANDING_SITE_URL au build).
     image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-landing:${IMAGE_TAG}-${LANDING_FLAVOR:-production}
 
@@ -196,8 +218,9 @@ services:
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET}
       BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID}
       BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY}
-      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
-      BACKUP_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL}
+      # Obligatoire, sans défaut : la préproduction ne doit jamais écrire sous production/.
+      BACKUP_ENVIRONMENT: ${BACKUP_ENVIRONMENT:?BACKUP_ENVIRONMENT est obligatoire}
 
 networks:
   # Réseau de Coolify, où vivent les ressources PostgreSQL et Redis.
