@@ -244,7 +244,12 @@ export const apiEnvSchema = z
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 
 export function validateApiEnv(config: Record<string, unknown>): ApiEnv {
-  const result = apiEnvSchema.safeParse(config);
+  // Variable vide = non définie (Coolify et docker compose transmettent `""` pour une variable
+  // optionnelle non renseignée), sauf SIRET_LOOKUP_URL, où le vide désactive l'annuaire.
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([key, value]) => value !== '' || key === 'SIRET_LOOKUP_URL'),
+  );
+  const result = apiEnvSchema.safeParse(defined);
   if (!result.success) {
     throw new Error(`Configuration invalide :\n${z.prettifyError(result.error)}`);
   }

@@ -59,7 +59,10 @@ www.{$SITES_BASE_DOMAIN} {
 # Tableau de bord ; /api/* vers l'API (le dashboard l'appelle en relatif, cookie same-origin).
 app.{$SITES_BASE_DOMAIN} {
 	import wildcard_tls
-	import no_internal
+	# `handle` passe avant `respond` : le blocage des routes internes est un `handle` à part.
+	handle /api/internal/* {
+		respond 404
+	}
 	handle /api/* {
 		reverse_proxy api:3000 {
 			header_up X-Forwarded-For {client_ip}

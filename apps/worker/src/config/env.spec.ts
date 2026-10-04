@@ -14,6 +14,23 @@ describe('validateWorkerEnv', () => {
     expect(validateWorkerEnv(validEnv)).toMatchObject({ SMTP_PORT: 1025 });
   });
 
+  it('traite une variable vide comme non définie (docker compose, Coolify)', () => {
+    expect(
+      validateWorkerEnv({
+        ...validEnv,
+        ANTHROPIC_MODEL: '',
+        BREVO_SMS_SENDER: '',
+        CDN_PROVIDER: '',
+      }),
+    ).toMatchObject({ ANTHROPIC_MODEL: 'claude-sonnet-5', CDN_PROVIDER: 'log' });
+  });
+
+  it('exige les identifiants Cloudflare avec CDN_PROVIDER=cloudflare', () => {
+    expect(() => validateWorkerEnv({ ...validEnv, CDN_PROVIDER: 'cloudflare' })).toThrow(
+      /CLOUDFLARE_API_TOKEN/,
+    );
+  });
+
   it('échoue sans REDIS_URL', () => {
     expect(() => validateWorkerEnv({ ...validEnv, REDIS_URL: undefined })).toThrow(/REDIS_URL/);
   });

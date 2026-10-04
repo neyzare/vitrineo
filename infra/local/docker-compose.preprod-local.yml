@@ -1,0 +1,74 @@
+# Répétition locale de la préproduction (docs/exploitation.md, « Tester la stack en local ») :
+#   docker compose -p vitrio-preprod -f docker-compose.prod.yml \
+#     -f infra/local/docker-compose.preprod-local.yml --env-file infra/local/preprod-local.env up -d
+# Ajoute ce que Coolify fournit en production (PostgreSQL, Redis, réseau `coolify`), un stockage
+# S3 et un serveur SMTP locaux, et un Caddy avec autorité de certification interne.
+services:
+  postgres:
+    restart: unless-stopped
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vitrio
+      POSTGRES_PASSWORD: vitrio-preprod
+      POSTGRES_DB: vitrio
+    networks: [coolify]
+    volumes: [preprod-postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U vitrio -d vitrio']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    restart: unless-stopped
+    # Comme la ressource Redis de Coolify : persistance AOF et aucune éviction (BullMQ).
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
+    networks: [coolify]
+    volumes: [preprod-redis:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rustfs:
+    restart: unless-stopped
+    image: rustfs/rustfs:1.0.0
+    environment:
+      RUSTFS_ACCESS_KEY: vitrio
+      RUSTFS_SECRET_KEY: vitrio-preprod-secret
+    networks: [coolify]
+    volumes: [preprod-rustfs:/data]
+
+  mailpit:
+    restart: unless-stopped
+    image: axllent/mailpit:v1.31.2
+    networks: [coolify]
+    ports: ['18025:8025']
+
+  migrate:
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  pgbouncer:
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  caddy:
+    ports: !override
+      - '18080:80'
+      - '18443:443'
+    volumes:
+      - ./infra/local/Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+networks:
+  coolify:
+    external: false
+    name: vitrio-preprod-coolify
+
+volumes:
+  preprod-postgres:
+  preprod-redis:
+  preprod-rustfs:

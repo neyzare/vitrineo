@@ -137,7 +137,10 @@ export const workerEnvSchema = z
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;
 
 export function validateWorkerEnv(config: Record<string, unknown>): WorkerEnv {
-  const result = workerEnvSchema.safeParse(config);
+  // Variable vide = non définie (Coolify et docker compose transmettent `""` pour une variable
+  // optionnelle non renseignée).
+  const defined = Object.fromEntries(Object.entries(config).filter(([, value]) => value !== ''));
+  const result = workerEnvSchema.safeParse(defined);
   if (!result.success) {
     throw new Error(`Configuration invalide :\n${z.prettifyError(result.error)}`);
   }

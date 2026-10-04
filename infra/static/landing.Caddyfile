@@ -8,8 +8,9 @@
 :80 {
 	encode zstd gzip
 
-	@health path /healthz
-	respond @health "ok" 200
+	handle /healthz {
+		respond "ok" 200
+	}
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -26,11 +27,14 @@
 	@pages not path_regexp \.(css|woff2?|png|ico|xml|txt)$
 	header @pages Cache-Control "public, max-age=0, s-maxage=3600"
 
-	root * /srv
-	# /cgv/ sert cgv/index.html ; une adresse inconnue reçoit 404.html avec le statut 404.
-	try_files {path} {path}/index.html
-	file_server
+	handle {
+		root * /srv
+		# /cgv/ sert cgv/index.html ; une adresse inconnue reçoit 404.html avec le statut 404.
+		try_files {path} {path}/index.html
+		file_server
+	}
 	handle_errors 404 {
+		root * /srv
 		rewrite * /404.html
 		file_server
 	}

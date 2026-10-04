@@ -1,0 +1,57 @@
+# Caddy de la répétition locale : mêmes routes que infra/caddy/Caddyfile, certificats de
+# l'autorité interne de Caddy (aucun appel à Let's Encrypt ni à Cloudflare).
+{
+	local_certs
+	skip_install_trust
+	on_demand_tls {
+		ask http://api:3000/api/internal/domains/check?token={$INTERNAL_API_TOKEN}
+	}
+}
+
+(no_internal) {
+	@internal path /api/internal/*
+	respond @internal 404
+}
+
+(sites) {
+	reverse_proxy sites:4000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+{$SITES_BASE_DOMAIN} {
+	reverse_proxy landing:80
+}
+
+app.{$SITES_BASE_DOMAIN} {
+	# `handle` passe avant `respond` : le blocage des routes internes est un `handle` à part.
+	handle /api/internal/* {
+		respond 404
+	}
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle {
+		reverse_proxy dashboard:80
+	}
+}
+
+api.{$SITES_BASE_DOMAIN} {
+	import no_internal
+	reverse_proxy api:3000
+}
+
+*.{$SITES_BASE_DOMAIN} {
+	import no_internal
+	import sites
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	import no_internal
+	import sites
+}
