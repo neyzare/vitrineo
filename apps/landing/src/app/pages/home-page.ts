@@ -44,7 +44,7 @@ export class HomePage {
     inject(Seo).apply({
       title: 'Vitrio : votre site pro en ligne en 10 minutes',
       description:
-        'Choisissez votre métier, l’IA rédige vos textes, vous choisissez votre nom de domaine. Hébergement, maintenance et suivi de vos demandes de clients inclus, dès 29 € HT par mois.',
+        'Choisissez votre métier, l’IA rédige vos textes, vous choisissez votre nom de domaine. Hébergement et maintenance inclus dès 29 € HT par mois, suivi de vos demandes de clients avec la formule Pro.',
       path: '/',
       jsonLd: homeJsonLd(inject(LANDING_ENV)),
     });

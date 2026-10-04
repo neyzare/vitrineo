@@ -20,6 +20,3 @@ export const appRoutes: Route[] = [
     ],
   },
 ];
-
-/** Pages indexables, dans l'ordre du sitemap. */
-export const INDEXED_PATHS = ['/', '/mentions-legales', '/confidentialite', '/cgv'] as const;

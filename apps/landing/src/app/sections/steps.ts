@@ -50,7 +50,7 @@ import { SectionHeading } from './section-heading';
             >Étape 2</span
           >
           <h3 class="font-display text-2xl font-bold tracking-[-0.02em]">
-            Répondez à cinq questions
+            Répondez à quelques questions
           </h3>
           <p class="text-[15px] leading-[1.55] text-muted">
             L’IA rédige vos textes, vos services et votre page contact. Vous relisez et ajustez.

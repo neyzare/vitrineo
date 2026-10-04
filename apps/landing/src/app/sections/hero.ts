@@ -31,7 +31,8 @@ const REQUEST_BARS = [13, 22, 18, 26, 22, 31, 35, 29, 40, 44];
         </h1>
         <p class="max-w-[560px] text-lg leading-[1.55] text-muted lg:text-xl">
           Choisissez votre métier, l’IA rédige vos textes, vous choisissez votre nom de domaine.
-          Hébergement, maintenance et suivi de vos demandes de clients inclus.
+          Hébergement et maintenance inclus, et le suivi de vos demandes de clients avec la formule
+          Pro.
         </p>
         <div class="flex flex-col gap-3 sm:flex-row">
           <a vtButton size="lg" [href]="links.signup">{{ links.ctaLabel }}</a>
@@ -155,6 +156,10 @@ const REQUEST_BARS = [13, 22, 18, 26, 22, 31, 35, 29, 40, 44];
 })
 export class Hero {
   protected readonly links = inject(LandingLinks);
-  protected readonly guarantees = ['Sans engagement', 'Nom de domaine inclus', 'Conforme RGPD'];
+  protected readonly guarantees = [
+    'Sans engagement',
+    'Nom de domaine inclus',
+    'Statistiques sans cookies',
+  ];
   protected readonly bars = REQUEST_BARS;
 }

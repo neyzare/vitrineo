@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { IconTile, type IconTileTone, type VitrioIconName } from '@vitrio/ui';
+import { Badge, IconTile, type IconTileTone, type VitrioIconName } from '@vitrio/ui';
 import { SectionHeading } from './section-heading';
 
 const CHART = [56, 77, 49, 84, 98, 63, 42, 91, 105, 81, 112, 126, 87, 119];
@@ -9,16 +9,19 @@ const FEATURES: readonly {
   text: string;
   icon: VitrioIconName;
   tone: IconTileTone;
+  /** Réservé à la formule Pro et plus (`hasFeature`). */
+  pro?: boolean;
 }[] = [
   {
     title: 'Suivi des demandes',
     text: 'Chaque devis, appel ou message arrive dans votre espace, avec son statut et vos relances.',
     icon: 'lucideUsers',
     tone: 'blue',
+    pro: true,
   },
   {
     title: 'Statistiques sans cookies',
-    text: 'Visites, recherches Google et sources, sans bandeau de consentement à gérer.',
+    text: 'Visites et sources sans bandeau de consentement à gérer ; vos recherches Google avec la formule Pro.',
     icon: 'lucideChartLine',
     tone: 'violet',
   },
@@ -27,6 +30,7 @@ const FEATURES: readonly {
     text: 'Chaque mois, un bilan clair et des actions concrètes pour avoir plus de clients.',
     icon: 'lucideSparkles',
     tone: 'amber-soft',
+    pro: true,
   },
   {
     title: 'Maintenance incluse',
@@ -39,7 +43,7 @@ const FEATURES: readonly {
 /** Le tableau de bord (maquette Main) : aperçu des chiffres et quatre fonctionnalités. */
 @Component({
   selector: 'vl-dashboard-features',
-  imports: [IconTile, SectionHeading],
+  imports: [Badge, IconTile, SectionHeading],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block bg-surface' },
   template: `
@@ -91,7 +95,14 @@ const FEATURES: readonly {
           @for (feature of features; track feature.title) {
             <li class="flex flex-col gap-3">
               <vt-icon-tile [icon]="feature.icon" [tone]="feature.tone" size="lg" />
-              <h3 class="font-display text-xl font-bold tracking-[-0.02em]">{{ feature.title }}</h3>
+              <h3
+                class="flex flex-wrap items-center gap-2 font-display text-xl font-bold tracking-[-0.02em]"
+              >
+                {{ feature.title }}
+                @if (feature.pro) {
+                  <vt-badge tone="green" class="font-sans tracking-normal">Formule Pro</vt-badge>
+                }
+              </h3>
               <p class="text-[15px] leading-[1.55] text-muted">{{ feature.text }}</p>
             </li>
           }

@@ -68,7 +68,7 @@ export const OTHER_TRADES_COUNT =
       <a
         class="py-2 text-base font-semibold text-primary hover:text-primary-dark"
         [href]="links.signup"
-        >Voir les {{ others }} autres métiers</a
+        >Et {{ others }} autres métiers, à choisir en créant votre site</a
       >
     </section>
   `,

@@ -15,22 +15,30 @@ const DEFAULTS: LandingEnv = {
   appUrl: 'http://localhost:4200',
 };
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
 /**
- * `LANDING_SITE_URL` et `LANDING_APP_URL` (voir .env.example). En production, toutes deux
- * obligatoires et en https : une landing pré-rendue avec des liens vers localhost serait
- * publiée telle quelle.
+ * `LANDING_SITE_URL` et `LANDING_APP_URL` (voir .env.example). Build de production
+ * (`nx run landing:build:production`, qui pose `LANDING_STRICT=1`) : toutes deux obligatoires,
+ * en https et hors localhost, sinon le build échoue. Une landing pré-rendue avec des liens vers
+ * localhost ne doit jamais pouvoir être publiée.
  */
 export function readLandingEnv(env: Record<string, string | undefined>): LandingEnv {
-  const production = env['NODE_ENV'] === 'production';
+  const strict = env['LANDING_STRICT'] === '1';
   const read = (key: string, fallback: string): string => {
     const raw = env[key]?.trim();
     if (!raw) {
-      if (production) throw new Error(`${key} est obligatoire en production.`);
+      if (strict) throw new Error(`${key} est obligatoire pour un build de production.`);
       return fallback;
     }
-    const url = new URL(raw);
-    if (production && url.protocol !== 'https:') {
-      throw new Error(`${key} doit être en https en production.`);
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      throw new Error(`${key} n'est pas une adresse valide : ${raw}`);
+    }
+    if (strict && (url.protocol !== 'https:' || LOCAL_HOSTS.has(url.hostname))) {
+      throw new Error(`${key} doit être une adresse https publique pour un build de production.`);
     }
     return url.origin + url.pathname.replace(/\/+$/, '');
   };

@@ -8,7 +8,7 @@ export const FAQ_ITEMS: readonly { question: string; answer: string }[] = [
   {
     question: 'Le nom de domaine m’appartient-il ?',
     answer:
-      'Oui. Le nom de domaine inclus est enregistré au nom de votre entreprise. Vous pouvez le transférer quand vous voulez grâce au code de transfert disponible dans votre espace. Si vous avez déjà un nom de domaine, vous pouvez aussi le relier à votre site.',
+      'Oui. Le nom de domaine inclus (une adresse en .fr ou .com disponible) est enregistré au nom de votre entreprise. Vous pouvez le transférer quand vous voulez grâce au code de transfert disponible dans votre espace. Si vous avez déjà un nom de domaine, vous pouvez aussi le relier à votre site.',
   },
   {
     question: 'Puis-je résilier quand je veux ?',

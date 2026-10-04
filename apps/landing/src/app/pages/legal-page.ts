@@ -95,7 +95,7 @@ export class LegalPage {
     inject(Seo).apply({
       title: `${this.page.document.title} - Vitrio`,
       description: this.page.description,
-      path: `/${path}`,
+      path: `/${path}/`,
     });
   }
 }

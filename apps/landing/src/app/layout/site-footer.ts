@@ -16,8 +16,8 @@ import { NAV_LINKS, type NavLink } from './nav-links';
       <div class="flex flex-1 flex-col gap-3.5">
         <a href="/" class="w-fit"><vl-logo [dark]="true" /></a>
         <p class="max-w-[340px] text-sm leading-[1.6] text-neutral">
-          Des sites vitrines clés en main pour les indépendants, avec le suivi de vos clients
-          inclus.
+          Des sites vitrines clés en main pour les indépendants, entretenus pour vous, et le suivi
+          de vos clients avec la formule Pro.
         </p>
       </div>
       @for (column of columns; track column.title) {
@@ -53,9 +53,9 @@ function footerColumns(): { title: string; links: NavLink[] }[] {
     {
       title: 'Légal',
       links: [
-        { label: 'Mentions légales', href: '/mentions-legales' },
-        { label: 'Confidentialité', href: '/confidentialite' },
-        { label: 'Conditions de vente', href: '/cgv' },
+        { label: 'Mentions légales', href: '/mentions-legales/' },
+        { label: 'Confidentialité', href: '/confidentialite/' },
+        { label: 'Conditions de vente', href: '/cgv/' },
       ],
     },
   ];

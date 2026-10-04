@@ -8,11 +8,22 @@
   "targets": {
     "build": {
       "executor": "nx:run-commands",
-      "dependsOn": ["build-site"],
-      "inputs": ["{projectRoot}/scripts/postbuild.mjs"],
       "outputs": ["{workspaceRoot}/dist/apps/landing"],
+      "defaultConfiguration": "development",
       "options": {
-        "command": "node apps/landing/scripts/postbuild.mjs dist/apps/landing/browser"
+        "parallel": false,
+        "commands": [
+          "nx run landing:build-site:production",
+          "node apps/landing/scripts/postbuild.mjs dist/apps/landing/browser"
+        ]
+      },
+      "configurations": {
+        "development": {},
+        "production": {
+          "env": {
+            "LANDING_STRICT": "1"
+          }
+        }
       }
     },
     "build-site": {
@@ -52,7 +63,7 @@
             "scripts": true,
             "styles": {
               "minify": true,
-              "inlineCritical": true
+              "inlineCritical": false
             },
             "fonts": true
           }
@@ -62,7 +73,20 @@
           "extractLicenses": false,
           "sourceMap": true
         }
-      }
+      },
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "env": "LANDING_SITE_URL"
+        },
+        {
+          "env": "LANDING_APP_URL"
+        },
+        {
+          "env": "LANDING_STRICT"
+        }
+      ]
     },
     "serve": {
       "continuous": true,

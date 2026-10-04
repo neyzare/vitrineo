@@ -10,25 +10,34 @@ import { Badge, Button } from '@vitrio/ui';
 import { LandingLinks } from '../core/links';
 import { SectionHeading } from './section-heading';
 
-/** Les quatre points de chaque formule sur la landing (maquette Main). */
-const HIGHLIGHTS: Readonly<Record<PlanId, readonly string[]>> = {
+interface Highlight {
+  text: string;
+  /** Pas encore disponible dans le produit : annoncé « Bientôt », jamais promis. */
+  soon?: boolean;
+}
+
+/**
+ * Les quatre points de chaque formule sur la landing (maquette Main). Une fonctionnalité qui
+ * n'existe pas encore dans le produit est marquée `soon`.
+ */
+export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
   essentiel: [
-    'Site adapté à votre métier',
-    'Hébergement, SSL, sauvegardes',
-    'Maintenance et mises à jour',
-    'Statistiques de base',
+    { text: 'Site adapté à votre métier' },
+    { text: 'Hébergement, SSL, sauvegardes' },
+    { text: 'Maintenance et mises à jour' },
+    { text: 'Statistiques de base' },
   ],
   pro: [
-    'Tout Essentiel',
-    'Suivi des prospects et mini-CRM',
-    'Rapport mensuel et conseils IA',
-    'Alertes SMS et e-mail pro',
+    { text: 'Tout Essentiel' },
+    { text: 'Suivi des prospects et mini-CRM' },
+    { text: 'Rapport mensuel et conseils IA' },
+    { text: 'Alertes SMS pour les urgences' },
   ],
   premium: [
-    'Tout Pro',
-    'Pages par ville (référencement local)',
-    'Prise de rendez-vous en ligne',
-    '2 modifications par mois faites pour vous',
+    { text: 'Tout Pro' },
+    { text: '2 modifications par mois faites pour vous' },
+    { text: 'Pages par ville (référencement local)', soon: true },
+    { text: 'Prise de rendez-vous en ligne', soon: true },
   ],
 };
 
@@ -60,7 +69,7 @@ const HIGHLIGHTS: Readonly<Record<PlanId, readonly string[]>> = {
                 {{ details[plan].label }}
               </h3>
               @if (plan === 'pro') {
-                <vt-badge tone="green">Le plus choisi</vt-badge>
+                <vt-badge tone="green">Recommandé</vt-badge>
               }
             </div>
             <p class="text-[15px] leading-normal text-muted">{{ details[plan].tagline }}</p>
@@ -75,7 +84,7 @@ const HIGHLIGHTS: Readonly<Record<PlanId, readonly string[]>> = {
               >Commencer avec {{ details[plan].label }}</a
             >
             <ul class="flex flex-col gap-3">
-              @for (item of highlights[plan]; track item) {
+              @for (item of highlights[plan]; track item.text) {
                 <li class="flex items-start gap-2.5 text-sm leading-[1.4] text-ink-2">
                   <span
                     class="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"
@@ -83,7 +92,12 @@ const HIGHLIGHTS: Readonly<Record<PlanId, readonly string[]>> = {
                   >
                     <ng-icon name="lucideCheck" size="11" strokeWidth="3" />
                   </span>
-                  {{ item }}
+                  <span>
+                    {{ item.text }}
+                    @if (item.soon) {
+                      <vt-badge class="ml-1 align-middle">Bientôt</vt-badge>
+                    }
+                  </span>
                 </li>
               }
             </ul>
