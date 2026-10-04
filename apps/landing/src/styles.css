@@ -1,0 +1,50 @@
+@import 'tailwindcss' source(none);
+/* Polices auto-hébergées (aucun appel à Google Fonts), sous-ensembles chargés à la demande. */
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '../../../libs/ui/src/styles/theme.css';
+
+/* Couleurs propres aux illustrations de la landing (maquette Main), hors design system. */
+@theme {
+  --color-browser-bar: #eceee9;
+  --color-browser-red: #f87171;
+  --color-browser-yellow: #fbbf24;
+  --color-browser-green: #34d399;
+  --color-hero-outline: #5e8c82;
+  --color-cta-soft: #cfe9e2;
+}
+
+@source '../src';
+@source '../../../libs/ui/src/lib/button';
+@source '../../../libs/ui/src/lib/badge';
+@source '../../../libs/ui/src/lib/icon-tile';
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Ancres : un peu d’air au-dessus des titres de section. */
+[id] {
+  scroll-margin-top: 24px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.on-dark :focus-visible {
+  outline-color: var(--color-mint);
+}
+
+/* Questions fréquentes : marqueur natif remplacé par un chevron qui pivote. */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-chevron {
+  transform: rotate(180deg);
+}

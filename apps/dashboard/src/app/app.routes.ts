@@ -105,7 +105,14 @@ export const appRoutes: Route[] = [
   {
     path: 'confidentialite',
     title: 'Politique de confidentialité - Vitrio',
-    loadComponent: () => import('./legal/privacy-page').then((m) => m.PrivacyPage),
+    data: { document: 'privacy' },
+    loadComponent: () => import('./legal/legal-document-page').then((m) => m.LegalDocumentPage),
+  },
+  {
+    path: 'cgv',
+    title: 'Conditions générales de vente - Vitrio',
+    data: { document: 'terms' },
+    loadComponent: () => import('./legal/legal-document-page').then((m) => m.LegalDocumentPage),
   },
   {
     path: 'compte-supprime',

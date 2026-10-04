@@ -97,5 +97,6 @@ Les webhooks Stripe reçus ensuite sont ignorés : le client ne correspond plus 
 ## Documents juridiques
 
 `docs/legal/` : registre des traitements et renvoi vers la politique de confidentialité
-(page publique `/confidentialite`). **Modèles à faire relire par un juriste** ; la page affiche
-un avertissement tant que `PRIVACY_POLICY_REVIEWED` vaut `false`.
+(page publique `/confidentialite`, texte partagé dans `libs/shared/types/src/lib/legal.ts`).
+**Modèles à faire relire par un juriste** ; les pages affichent un avertissement tant que
+`LEGAL_DOCUMENTS_REVIEWED` vaut `false`.
