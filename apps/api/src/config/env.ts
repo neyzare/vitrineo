@@ -15,6 +15,16 @@ const optionalString = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
+/**
+ * Jeton interne : 32 caractères au moins, sûrs dans une URL. Caddy l'envoie dans la query de
+ * `ask` : un `+` (base64) y serait décodé en espace et tous les certificats seraient refusés.
+ * Générer avec `openssl rand -hex 32`.
+ */
+const internalToken = z
+  .string()
+  .min(32)
+  .regex(/^[A-Za-z0-9_-]+$/, 'Lettres, chiffres, « - » et « _ » seulement (openssl rand -hex 32).');
+
 /** Variables d'environnement de l'API, validées au démarrage (fail fast). */
 export const apiEnvSchema = z
   .object({
@@ -56,12 +66,12 @@ export const apiEnvSchema = z
      * Défense en profondeur : ces routes ne sont de toute façon pas exposées par le proxy.
      * Obligatoire en production ; valeur de développement sinon.
      */
-    INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
+    INTERNAL_API_TOKEN: optionalString.pipe(internalToken.optional()),
     /**
      * Rotation du jeton interne sans coupure : nouveau jeton accepté en plus de l'ancien pendant
      * la bascule (Caddy, sites et API ne redémarrent pas au même instant). Voir docs/exploitation.md.
      */
-    INTERNAL_API_TOKEN_NEXT: optionalString.pipe(z.string().min(32).optional()),
+    INTERNAL_API_TOKEN_NEXT: optionalString.pipe(internalToken.optional()),
     /** Sentry (erreurs) : désactivé sans DSN. Environnement : `production`, `preproduction`. */
     SENTRY_DSN: optionalString.pipe(z.url().optional()),
     SENTRY_ENVIRONMENT: optionalString,

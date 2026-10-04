@@ -9,6 +9,11 @@ interface RuntimeConfig {
 
 let capture: ((error: unknown) => void) | null = null;
 
+/** Adresse sans query ni fragment. */
+export function withoutQuery(url: string): string {
+  return url.split(/[?#]/)[0] ?? url;
+}
+
 /**
  * Sentry du dashboard, configuré à l'exécution : la même image sert la préproduction et la
  * production (`/config.json` absent en développement : rien n'est chargé). Le SDK n'est
@@ -36,8 +41,18 @@ export async function startMonitoring(): Promise<void> {
       },
       beforeSend: (event) => {
         delete event.user;
-        if (event.request?.url) event.request.url = event.request.url.split('?')[0];
+        if (event.request?.url) event.request.url = withoutQuery(event.request.url);
         return event;
+      },
+      // Navigations et requêtes : jamais de paramètres (jetons d'invitation, de réinitialisation).
+      beforeBreadcrumb: (breadcrumb) => {
+        const data = breadcrumb.data;
+        if (data) {
+          for (const key of ['url', 'from', 'to']) {
+            if (typeof data[key] === 'string') data[key] = withoutQuery(data[key]);
+          }
+        }
+        return breadcrumb;
       },
     });
     capture = (error) => Sentry.captureException(error);

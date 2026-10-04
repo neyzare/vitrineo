@@ -9,6 +9,9 @@ describe('journaux', () => {
     );
     expect(sanitizeUrl('/invitation?jeton=abc')).toBe('/invitation?jeton=[masqué]');
     expect(sanitizeUrl('/api/health')).toBe('/api/health');
+    expect(sanitizeUrl('https://apercu.vitrio.fr/apercu/eyJzaXRl.abc/services')).toBe(
+      'https://apercu.vitrio.fr/apercu/[masqué]/services',
+    );
   });
 
   it('ne sérialise ni en-têtes ni adresse IP', () => {

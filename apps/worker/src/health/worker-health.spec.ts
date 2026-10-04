@@ -1,5 +1,5 @@
 import type { WorkerHost } from '@nestjs/bullmq';
-import { checkWorkerHealth } from './worker-health';
+import { checkWorkerHealth, reportFinalFailure } from './worker-health';
 
 const host = (running: boolean | 'absent') =>
   ({
@@ -37,5 +37,37 @@ describe('santé du worker', () => {
   it('considère Redis en panne au-delà du délai', async () => {
     const health = await checkWorkerHealth(() => new Promise(() => undefined), [], 10);
     expect(health.redis).toBe('down');
+  });
+});
+
+describe('signalement des échecs de jobs', () => {
+  it('ne signale que le dernier échec, sans les données du job', () => {
+    const captured: { error: unknown; context: unknown }[] = [];
+    const report = reportFinalFailure(
+      (error, context) => captured.push({ error, context }),
+      'privacy',
+    );
+    const job = (attemptsMade: number) =>
+      ({
+        id: 'j1',
+        name: 'export-data',
+        attemptsMade,
+        opts: { attempts: 3 },
+        data: { email: 'x' },
+      }) as never;
+
+    report(job(1), new Error('tentative 1'));
+    expect(captured).toHaveLength(0);
+    report(job(3), new Error('définitif'));
+    expect(captured).toEqual([
+      {
+        error: new Error('définitif'),
+        context: {
+          tags: { queue: 'privacy', job: 'export-data' },
+          extra: { jobId: 'j1', attemptsMade: 3 },
+        },
+      },
+    ]);
+    expect(JSON.stringify(captured)).not.toContain('email');
   });
 });
