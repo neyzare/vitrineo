@@ -128,6 +128,7 @@ export class AuthService {
         email: true,
         firstName: true,
         lastName: true,
+        phone: true,
         passwordHash: true,
         memberships: {
           where: { site: { status: { not: 'CLOSED' } } },
@@ -157,6 +158,7 @@ export class AuthService {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      phone: user.phone,
       hasPassword: user.passwordHash !== null,
     };
     const sites: SiteSummary[] = user.memberships.map(({ role, site }) => ({

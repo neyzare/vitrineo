@@ -113,6 +113,9 @@ export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export const ADVICE_STATUSES = ['TODO', 'APPLIED', 'IGNORED'] as const;
 export type AdviceStatus = (typeof ADVICE_STATUSES)[number];
 
+export const DATA_EXPORT_STATUSES = ['PENDING', 'READY', 'FAILED', 'EXPIRED'] as const;
+export type DataExportStatus = (typeof DATA_EXPORT_STATUSES)[number];
+
 export const ADVICE_IMPACTS = ['LOW', 'MEDIUM', 'HIGH'] as const;
 export type AdviceImpact = (typeof ADVICE_IMPACTS)[number];
 

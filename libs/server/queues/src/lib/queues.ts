@@ -14,6 +14,7 @@ export const QUEUES = {
   billing: 'billing',
   domains: 'domains',
   reports: 'reports',
+  privacy: 'privacy',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -29,7 +30,29 @@ export const NOTIFICATION_JOBS = {
   sitePaused: 'site-paused',
   /** Rapport mensuel (maquette EmailRapport), une fois par rapport. */
   monthlyReport: 'monthly-report',
+  /** Invitation d'un collaborateur : le worker crée le jeton et envoie l'e-mail. */
+  siteInvitation: 'site-invitation',
+  /** Le lundi à 8 h (Paris) : un job `weekly-digest` par site qui a gardé le récap. */
+  scheduleWeeklyDigest: 'schedule-weekly-digest',
+  /** Récap hebdomadaire d'un site : demandes, appels et visites des 7 derniers jours. */
+  weeklyDigest: 'weekly-digest',
 } as const;
+
+/**
+ * Invitation à envoyer. Comme pour la réinitialisation, le jeton en clair n'existe que dans
+ * la mémoire du worker et dans l'e-mail : le worker le tire, enregistre son SHA-256 sur
+ * l'invitation (ce qui invalide un lien précédent), puis envoie l'e-mail.
+ */
+export interface SiteInvitationJob {
+  siteId: string;
+  invitationId: string;
+}
+
+export interface WeeklyDigestJob {
+  siteId: string;
+}
+
+export const weeklyDigestJobId = (siteId: string, week: string) => `digest-${siteId}-${week}`;
 
 /** E-mail du rapport mensuel : relu en base (le rapport porte `sentAt`). */
 export interface MonthlyReportMailJob {
@@ -95,7 +118,12 @@ export interface PasswordResetJob {
 }
 
 export type NotificationJob =
-  PasswordResetJob | LeadReceivedJob | BillingNotificationJob | MonthlyReportMailJob;
+  | PasswordResetJob
+  | LeadReceivedJob
+  | BillingNotificationJob
+  | MonthlyReportMailJob
+  | SiteInvitationJob
+  | WeeklyDigestJob;
 
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
@@ -325,6 +353,39 @@ export const reportJobId = {
   draftReviewReply: (reviewId: string, at = Date.now()) =>
     `review-draft-${reviewId}-${Math.floor(at / 60_000)}`,
 };
+
+/** Jobs de la file `privacy` (étape 14, RGPD). */
+export const PRIVACY_JOBS = {
+  /** Export complet des données d'un site (`DataExport`), archive ZIP dans le stockage privé. */
+  exportData: 'export-data',
+  /**
+   * Suppression d'un site fermé à la demande de son propriétaire : résiliation Stripe,
+   * fichiers du stockage, puis ligne du site (cascade). Chaque étape est rejouable.
+   */
+  deleteSite: 'delete-site',
+  /**
+   * Chaque nuit (3 h 30, Paris) : prospects au-delà de la durée de conservation, archives
+   * d'export et invitations expirées, suppressions de sites restées en plan.
+   */
+  maintenance: 'privacy-maintenance',
+} as const;
+
+export interface ExportDataJob {
+  siteId: string;
+  exportId: string;
+}
+
+export interface DeleteSiteJob {
+  siteId: string;
+}
+
+export const privacyJobId = {
+  exportData: (exportId: string) => `export-${exportId}`,
+  deleteSite: (siteId: string) => `delete-site-${siteId}`,
+};
+
+/** Durée de vie d'une archive d'export avant effacement. */
+export const DATA_EXPORT_TTL_DAYS = 7;
 
 /** Jobs de la file `ai`. */
 export const AI_JOBS = {
