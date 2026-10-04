@@ -22,7 +22,24 @@
 		client_ip_headers CF-Connecting-IP
 		trusted_proxies_strict
 	}
-	# Journaux d'accès désactivés : ils contiendraient l'IP des visiteurs (principe 5).
+	# Journaux d'accès désactivés (ils contiendraient l'IP des visiteurs, principe 5) ; les
+	# erreurs du proxy, elles, sont journalisées sans IP, cookies ni en-têtes d'origine.
+	log default {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers>Cf-Connecting-Ip delete
+				request>headers>X-Forwarded-For delete
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+				request>uri query token replace [masqué]
+			}
+		}
+	}
 }
 
 (no_internal) {
@@ -89,7 +106,8 @@ api.{$SITES_BASE_DOMAIN} {
 	import sites
 }
 
-# Domaines des clients : n'importe quel nom, certificat seulement si `ask` répond 200.
+# Domaines des clients : n'importe quel nom, certificat seulement si `ask` répond 200. Sans
+# CDN devant eux : les en-têtes de géolocalisation de Cloudflare viendraient du visiteur.
 https:// {
 	tls {
 		on_demand
@@ -97,7 +115,12 @@ https:// {
 	@www header_regexp www Host ^www\.(.+)$
 	redir @www https://{re.www.1}{uri} 308
 	import no_internal
-	import sites
+	encode zstd gzip
+	reverse_proxy sites:4000 {
+		header_up X-Forwarded-For {client_ip}
+		header_up -Cf-Ipcity
+		header_up -Cf-Ipcountry
+	}
 }
 
 # HTTP : défis ACME (traités par Caddy avant ce bloc), puis redirection vers HTTPS.

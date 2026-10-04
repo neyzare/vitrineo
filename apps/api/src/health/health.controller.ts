@@ -23,9 +23,10 @@ export class HealthController {
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
+  /** `version` : SHA de l'image en service (vérifié après chaque déploiement). */
   @Get()
-  check(): { status: 'ok' } {
-    return { status: 'ok' };
+  check(): { status: 'ok'; version: string } {
+    return { status: 'ok', version: process.env['APP_VERSION'] || 'dev' };
   }
 
   @Get('ready')

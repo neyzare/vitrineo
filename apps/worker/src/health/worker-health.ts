@@ -1,4 +1,5 @@
 import type { WorkerHost } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
 import { createServer, type Server } from 'node:http';
 
 /** État d'une vérification : `ok` ou la raison de l'échec. */
@@ -51,6 +52,32 @@ export function startHealthServer(port: number, check: () => Promise<WorkerHealt
       () => res.writeHead(503).end(),
     );
   });
-  server.listen(port);
+  // Local seulement : le healthcheck Docker tourne dans le conteneur.
+  server.on('error', (error) => {
+    console.error(`Sonde de santé du worker indisponible (port ${port}) : ${String(error)}`);
+  });
+  server.listen(port, '127.0.0.1');
   return server;
+}
+
+/** Capture d'une erreur (Sentry.captureException, sans effet si Sentry est désactivé). */
+export type CaptureError = (
+  error: unknown,
+  context: { tags: Record<string, string>; extra: Record<string, unknown> },
+) => void;
+
+/**
+ * Écouteur `failed` d'un Worker BullMQ : signale à Sentry un job en échec définitif (dernière
+ * tentative épuisée), avec la file, le nom et l'identifiant du job, jamais ses données (elles
+ * peuvent contenir des informations de prospects).
+ */
+export function reportFinalFailure(capture: CaptureError, queue: string) {
+  return (job: Job | undefined, error: Error): void => {
+    const attempts = job?.opts.attempts ?? 1;
+    if (job && job.attemptsMade < attempts) return;
+    capture(error, {
+      tags: { queue, job: job?.name ?? 'inconnu' },
+      extra: { jobId: job?.id, attemptsMade: job?.attemptsMade },
+    });
+  };
 }

@@ -13,7 +13,7 @@ function controller(database: () => Promise<unknown>, redis: () => Promise<unkno
 describe('HealthController', () => {
   it('répond ok sans toucher à la base (sonde de vie)', () => {
     const fail = () => Promise.reject(new Error('panne'));
-    expect(controller(fail, fail).check()).toEqual({ status: 'ok' });
+    expect(controller(fail, fail).check()).toMatchObject({ status: 'ok' });
   });
 
   it('est prêt quand la base et Redis répondent', async () => {

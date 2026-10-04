@@ -5,6 +5,7 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import * as Sentry from '@sentry/nestjs';
 import { QUEUES } from '@vitrio/server-queues';
 import type Redis from 'ioredis';
 import type { Server } from 'node:http';
@@ -20,9 +21,12 @@ import { PrivacyProcessor } from '../privacy/privacy.processor';
 import { ReportsProcessor } from '../reports/reports.processor';
 import { SitesProcessor } from '../sites/sites.processor';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
-import { checkWorkerHealth, startHealthServer } from './worker-health';
+import { checkWorkerHealth, reportFinalFailure, startHealthServer } from './worker-health';
 
-/** Sonde de santé interne du worker (port `WORKER_HEALTH_PORT`). */
+/**
+ * Supervision du worker : sonde de santé interne (port `WORKER_HEALTH_PORT`) et signalement à
+ * Sentry des jobs en échec définitif.
+ */
 @Injectable()
 export class HealthService implements OnApplicationBootstrap, OnApplicationShutdown {
   private server: Server | null = null;
@@ -55,6 +59,15 @@ export class HealthService implements OnApplicationBootstrap, OnApplicationShutd
       { queue: QUEUES.reports, host: this.reports },
       { queue: QUEUES.privacy, host: this.privacy },
     ];
+    const capture = (error: unknown, context: Parameters<typeof Sentry.captureException>[1]) =>
+      Sentry.captureException(error, context);
+    for (const { queue, host } of hosts) {
+      try {
+        host.worker.on('failed', reportFinalFailure(capture, queue));
+      } catch {
+        // Worker absent (file désactivée) : rien à surveiller.
+      }
+    }
     this.server = startHealthServer(this.config.get('WORKER_HEALTH_PORT', { infer: true }), () =>
       checkWorkerHealth(() => this.redis.ping(), hosts),
     );

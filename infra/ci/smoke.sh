@@ -35,4 +35,17 @@ check "${app}/api/internal/domains/check?domain=a.fr" 404
 check "https://api.vitrio.localhost:18443/api/health" 200
 check "https://inconnu.vitrio.localhost:18443/" 404
 curl -sk "${app}/config.json" | grep -q '"sentryDsn"' || { echo "config.json invalide" >&2; exit 1; }
+
+# `ask` de Caddy avec le vrai jeton (dans la query) : 404 attendu pour un domaine inconnu, jamais
+# 401 (jeton rejeté : aucun domaine client n'obtiendrait de certificat).
+token="$(grep '^INTERNAL_API_TOKEN=' infra/local/preprod-local.env | cut -d= -f2-)"
+# wget sort en erreur sur une réponse 404 : on ne garde que le code relevé.
+ask="$("${compose[@]}" exec -T caddy wget -S -q -O /dev/null \
+  "http://api:3000/api/internal/domains/check?token=${token}&domain=inconnu-client.fr" 2>&1 \
+  | grep -oE 'HTTP/1\.[01] [0-9]{3}' | tail -1 | cut -d' ' -f2 || true)"
+if [ "${ask}" != "404" ]; then
+  echo "Échec : ask a répondu ${ask:-rien} (attendu 404)." >&2
+  exit 1
+fi
+echo "ok 404 ask (jeton accepté)"
 echo "Test de fumée réussi."

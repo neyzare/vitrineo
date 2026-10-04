@@ -6,9 +6,13 @@ import type { LoggerOptions } from 'pino';
  */
 const SECRET_PARAMS = ['token', 'jeton', 'key', 'code', 'state', 'signature'];
 
-/** URL sans les valeurs des paramètres secrets (`?token=[masqué]`). */
+/** Jeton d'aperçu dans le chemin (`/apercu/<jeton>/…`, PREVIEW_PATH_PREFIX). */
+const PREVIEW_PATH = /\/apercu\/[^/?#]+/;
+
+/** URL sans les valeurs des paramètres secrets (`?token=[masqué]`, `/apercu/[masqué]`). */
 export function sanitizeUrl(url: string | undefined): string | undefined {
   if (!url) return url;
+  url = url.replace(PREVIEW_PATH, '/apercu/[masqué]');
   const query = url.indexOf('?');
   if (query === -1) return url;
   const params = new URLSearchParams(url.slice(query + 1));

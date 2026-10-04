@@ -2,7 +2,8 @@ name: Déploiement
 
 # Une action (docs/exploitation.md, « Déployer ») :
 # - push sur main (après fusion d'une PR) : images taguées par SHA, test de fumée, préproduction ;
-# - lancement manuel avec un SHA : production (approbation de l'environnement GitHub requise).
+# - lancement manuel avec un SHA : production (approbation de l'environnement GitHub requise),
+#   seulement pour un SHA dont le déploiement de préproduction a réussi.
 # Revenir en arrière : relancer ce workflow avec un SHA plus ancien.
 # Inactif tant que la variable de dépôt DEPLOY_ENABLED ne vaut pas « true » (environnements,
 # secrets et Coolify prêts : docs/exploitation.md).
@@ -14,13 +15,12 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: SHA complet à déployer en production (images déjà publiées)
+        description: SHA complet (40 caractères) à déployer en production
         required: true
         type: string
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: deploy-${{ github.event_name }}
@@ -35,6 +35,9 @@ jobs:
   images:
     if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: true
       matrix:
@@ -62,17 +65,22 @@ jobs:
           push: true
           tags: ${{ env.REGISTRY }}/vitrio-${{ matrix.target }}:${{ github.sha }}
           build-args: APP_VERSION=${{ github.sha }}
-          cache-from: type=gha,scope=vitrio-build
-          cache-to: type=gha,scope=vitrio-build,mode=max
+          # Une portée par cible : les jobs de la matrice ne s'écrasent pas le cache.
+          cache-from: type=gha,scope=vitrio-${{ matrix.target }}
+          cache-to: type=gha,scope=vitrio-${{ matrix.target }},mode=max
 
-  # Landing : une image par environnement, pré-rendue pour son adresse (build strict).
+  # Landing : une image par environnement, pré-rendue pour son adresse (build strict). Adresses
+  # lues dans des variables de dépôt : aucun environnement GitHub (pas d'approbation de
+  # production pour un simple build).
   landing:
     if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
     strategy:
       matrix:
         flavor: [preproduction, production]
-    environment: ${{ matrix.flavor }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
@@ -89,13 +97,17 @@ jobs:
           push: true
           tags: ${{ env.REGISTRY }}/vitrio-landing:${{ github.sha }}-${{ matrix.flavor }}
           build-args: |
-            LANDING_SITE_URL=${{ vars.LANDING_SITE_URL }}
-            LANDING_APP_URL=${{ vars.LANDING_APP_URL }}
-          cache-from: type=gha,scope=vitrio-build
+            LANDING_SITE_URL=${{ matrix.flavor == 'production' && vars.LANDING_SITE_URL_PRODUCTION || vars.LANDING_SITE_URL_PREPRODUCTION }}
+            LANDING_APP_URL=${{ matrix.flavor == 'production' && vars.LANDING_APP_URL_PRODUCTION || vars.LANDING_APP_URL_PREPRODUCTION }}
+          cache-from: type=gha,scope=vitrio-landing
+          cache-to: type=gha,scope=vitrio-landing,mode=max
 
   smoke:
     needs: [images, landing]
     runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v7
       - uses: docker/login-action@v3
@@ -117,17 +129,40 @@ jobs:
     environment: preproduction
     steps:
       - uses: actions/checkout@v7
-      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${{ github.sha }}" preproduction
+      # Déploie puis attend que /api/health annonce le nouveau SHA.
+      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${GITHUB_SHA}" preproduction
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
 
   production:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    # Approbation manuelle : règle de protection de l'environnement « production » sur GitHub.
+    # Approbation manuelle et branche main seulement : règles de protection de l'environnement
+    # « production » sur GitHub.
     environment: production
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    env:
+      # Jamais interpolé directement dans un script : validé d'abord.
+      SHA: ${{ inputs.sha }}
     steps:
+      - name: Vérifier le SHA
+        run: '[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA invalide : 40 caractères hexadécimaux attendus." >&2; exit 1; }'
+      - name: Exiger un déploiement de préproduction réussi pour ce SHA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          count="$(curl -fsS -H "Authorization: Bearer ${GH_TOKEN}" -H 'Accept: application/vnd.github+json' \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/deploy.yml/runs?head_sha=${SHA}&event=push&status=success" \
+            | jq '.total_count')"
+          if [ "${count}" -lt 1 ]; then
+            echo "Aucun déploiement réussi (images, test de fumée, préproduction) pour ${SHA}." >&2
+            exit 1
+          fi
       - uses: actions/checkout@v7
       - uses: docker/login-action@v3
         with:
@@ -137,10 +172,11 @@ jobs:
       - name: Vérifier que les images du SHA existent
         run: |
           for target in api worker sites dashboard migrate caddy backup; do
-            docker manifest inspect "${REGISTRY}/vitrio-${target}:${{ inputs.sha }}" > /dev/null
+            docker manifest inspect "${REGISTRY}/vitrio-${target}:${SHA}" > /dev/null
           done
-          docker manifest inspect "${REGISTRY}/vitrio-landing:${{ inputs.sha }}-production" > /dev/null
-      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${{ inputs.sha }}" production
+          docker manifest inspect "${REGISTRY}/vitrio-landing:${SHA}-production" > /dev/null
+      - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${SHA}" production
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
           COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          HEALTH_URL: ${{ vars.HEALTH_URL }}
