@@ -9,7 +9,6 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -122,10 +121,12 @@ export class AccountController {
 export class InvitationsController {
   constructor(private readonly members: MembersService) {}
 
+  /** POST : le jeton reste hors des URL (journaux d'accès, en-tête Referer). */
   @Public()
-  @Get('preview')
-  preview(@Query() query: AcceptInvitationDto): Promise<InvitationPreviewResponse> {
-    return this.members.preview(query.token);
+  @Post('preview')
+  @HttpCode(HttpStatus.OK)
+  preview(@Body() body: AcceptInvitationDto): Promise<InvitationPreviewResponse> {
+    return this.members.preview(body.token);
   }
 
   @Post('accept')

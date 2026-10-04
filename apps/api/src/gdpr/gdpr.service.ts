@@ -1,4 +1,4 @@
-import { GetObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, NoSuchKey } from '@aws-sdk/client-s3';
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
+  DATA_EXPORT_STALE_MS,
   type DeleteSiteJob,
   type ExportDataJob,
   PRIVACY_JOBS,
@@ -27,8 +28,6 @@ import { STORAGE, type Storage } from '../storage/storage.module';
 
 /** Au plus un export par site et par tranche de 10 minutes. */
 const EXPORT_COOLDOWN_MS = 10 * 60_000;
-/** Un export en attente depuis plus longtemps est considéré perdu : on peut en relancer un. */
-const EXPORT_STALE_MS = 60 * 60_000;
 
 export interface ExportDownload {
   stream: Readable;
@@ -64,7 +63,7 @@ export class GdprService {
       select: { status: true, createdAt: true },
     });
     const age = last ? now.getTime() - last.createdAt.getTime() : Infinity;
-    if (last?.status === 'PENDING' && age < EXPORT_STALE_MS) {
+    if (last?.status === 'PENDING' && age < DATA_EXPORT_STALE_MS) {
       throw new ConflictException({
         message: 'Un export est déjà en préparation. Vous recevrez un e-mail dès qu’il sera prêt.',
         code: SETTINGS_ERRORS.exportPending,
@@ -92,14 +91,20 @@ export class GdprService {
       where: { id: exportId, siteId, status: 'READY', expiresAt: { gt: now } },
       select: { id: true, size: true, createdAt: true },
     });
-    if (!row || !this.storage) throw new NotFoundException('Cet export n’est plus disponible.');
-    const object = await this.storage.s3.send(
-      new GetObjectCommand({
-        Bucket: this.storage.config.bucket,
-        Key: STORAGE_KEYS.dataExport(siteId, row.id),
-      }),
-    );
-    if (!object.Body) throw new NotFoundException('Cet export n’est plus disponible.');
+    const gone = new NotFoundException('Cet export n’est plus disponible.');
+    if (!row || !this.storage) throw gone;
+    const object = await this.storage.s3
+      .send(
+        new GetObjectCommand({
+          Bucket: this.storage.config.bucket,
+          Key: STORAGE_KEYS.dataExport(siteId, row.id),
+        }),
+      )
+      .catch((error: unknown) => {
+        if (error instanceof NoSuchKey) throw gone;
+        throw error;
+      });
+    if (!object.Body) throw gone;
     return {
       stream: object.Body as Readable,
       size: object.ContentLength ?? row.size,
@@ -121,13 +126,34 @@ export class GdprService {
     if (normalizeName(confirmation) !== normalizeName(site.name)) {
       throw new BadRequestException('Recopiez exactement le nom de votre site pour confirmer.');
     }
+    // L'archive ne serait plus téléchargeable une fois le site fermé : on attend qu'elle soit prête.
+    const pendingExport = await this.prisma.dataExport.count({
+      where: {
+        siteId,
+        status: 'PENDING',
+        createdAt: { gt: new Date(now.getTime() - DATA_EXPORT_STALE_MS) },
+      },
+    });
+    if (pendingExport) {
+      throw new ConflictException({
+        message:
+          'Un export de vos données est en préparation. Téléchargez-le avant de supprimer votre compte.',
+        code: SETTINGS_ERRORS.deletionExportPending,
+      });
+    }
     const { count } = await this.prisma.site.updateMany({
       where: { id: siteId, status: { not: 'CLOSED' } },
       data: { status: 'CLOSED', deletionRequestedAt: now, cachePurgePendingSince: now },
     });
     if (!count) throw new NotFoundException();
 
-    await this.cache.invalidate(siteId);
+    // Le site est déjà fermé : aucune erreur ne doit plus remonter à l'utilisateur. Le cache
+    // est rattrapé par l'outbox (`cachePurgePendingSince`), la suppression par la tâche de nuit.
+    try {
+      await this.cache.invalidate(siteId);
+    } catch (error) {
+      this.logger.error(`Cache du site ${siteId} non invalidé : ${String(error)}`);
+    }
     try {
       await this.queue.add(
         PRIVACY_JOBS.deleteSite,

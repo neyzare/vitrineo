@@ -50,6 +50,8 @@ export interface SiteInvitationJob {
 
 export interface WeeklyDigestJob {
   siteId: string;
+  /** Jour de planification (`2026-10-05`) : la semaine couverte et la clé d'envoi en dépendent. */
+  week: string;
 }
 
 export const weeklyDigestJobId = (siteId: string, week: string) => `digest-${siteId}-${week}`;
@@ -387,6 +389,12 @@ export const privacyJobId = {
 
 /** Durée de vie d'une archive d'export avant effacement. */
 export const DATA_EXPORT_TTL_DAYS = 7;
+
+/**
+ * Export en attente depuis plus longtemps : considéré perdu (marqué en échec par la tâche de
+ * nuit), un nouvel export peut être demandé.
+ */
+export const DATA_EXPORT_STALE_MS = 60 * 60_000;
 
 /** Jobs de la file `ai`. */
 export const AI_JOBS = {

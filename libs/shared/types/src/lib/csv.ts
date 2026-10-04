@@ -82,7 +82,7 @@ export function toCsv(headers: readonly string[], rows: readonly (readonly strin
  * Les données viennent des visiteurs du site : on ne leur fait pas confiance.
  */
 export function csvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  const safe = /^\s*[=+\-@]|^[\t\r]/.test(value) ? `'${value}` : value;
   return /[;"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 

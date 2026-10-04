@@ -108,9 +108,16 @@ export interface SiteMembersResponse {
   invitations: SiteInvitationItem[];
 }
 
+/**
+ * Rôles qu'une invitation peut donner. Le propriétaire reste celui qui a créé le site (et
+ * paie l'abonnement) : un invité ne peut ni le retirer ni supprimer son compte.
+ */
+export const INVITABLE_ROLES = ['EDITOR'] as const satisfies readonly SiteMemberRole[];
+export type InvitableRole = (typeof INVITABLE_ROLES)[number];
+
 export interface InviteMemberRequest {
   email: string;
-  role: SiteMemberRole;
+  role: InvitableRole;
 }
 
 /** Ce que montre le lien d'invitation avant de l'accepter. */
@@ -147,4 +154,6 @@ export const SETTINGS_ERRORS = {
   invitationInvalid: 'INVITATION_INVALID',
   /** Un export est déjà en préparation. */
   exportPending: 'EXPORT_PENDING',
+  /** Suppression refusée tant qu'un export est en préparation. */
+  deletionExportPending: 'DELETION_EXPORT_PENDING',
 } as const;

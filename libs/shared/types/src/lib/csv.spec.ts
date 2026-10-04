@@ -43,12 +43,16 @@ describe('leadsToCsv', () => {
 });
 
 describe('csvCell', () => {
-  it.each(['=HYPERLINK("http://x")', '+33 6 12', '-1+1', '@SUM(A1)', '\tcmd'])(
-    'neutralise la formule %s',
-    (value) => {
-      expect(csvCell(value).replace(/^"/, '').startsWith("'")).toBe(true);
-    },
-  );
+  it.each([
+    '=HYPERLINK("http://x")',
+    '  =HYPERLINK("http://x")',
+    '+33 6 12',
+    '-1+1',
+    '@SUM(A1)',
+    '\tcmd',
+  ])('neutralise la formule %s', (value) => {
+    expect(csvCell(value).replace(/^"/, '').startsWith("'")).toBe(true);
+  });
 
   it('laisse les valeurs ordinaires intactes', () => {
     expect(csvCell('Olivet')).toBe('Olivet');

@@ -105,14 +105,15 @@ export class MembersService {
     const data = {
       role: dto.role,
       invitedById: inviterId,
-      tokenHash: sha256(generateOpaqueToken()),
       expiresAt: new Date(now.getTime() + INVITATION_TTL_DAYS * DAY_MS),
       acceptedAt: null,
       createdAt: now,
     };
+    // Un renvoi garde le lien déjà envoyé valable : seul le worker change le jeton, au moment
+    // d'envoyer le nouvel e-mail.
     const invitation = await this.prisma.siteInvitation.upsert({
       where: { siteId_email: { siteId, email: dto.email } },
-      create: { siteId, email: dto.email, ...data },
+      create: { siteId, email: dto.email, tokenHash: sha256(generateOpaqueToken()), ...data },
       update: data,
       select: INVITATION_SELECT,
     });
@@ -133,15 +134,17 @@ export class MembersService {
   }
 
   /**
-   * Retire l'accès d'un membre. Un propriétaire ne se retire pas lui-même : il reste donc
-   * toujours au moins un propriétaire.
+   * Retire l'accès d'un collaborateur. Un propriétaire n'est jamais retiré par cette voie :
+   * ni par lui-même, ni par un autre propriétaire.
    */
   async remove(siteId: string, actorId: string, userId: string): Promise<void> {
     if (userId === actorId) {
       throw new BadRequestException('Vous ne pouvez pas retirer votre propre accès.');
     }
-    const { count } = await this.prisma.siteMember.deleteMany({ where: { siteId, userId } });
-    if (!count) throw new NotFoundException('Ce membre est introuvable.');
+    const { count } = await this.prisma.siteMember.deleteMany({
+      where: { siteId, userId, role: 'EDITOR' },
+    });
+    if (!count) throw new NotFoundException('Ce collaborateur est introuvable.');
   }
 
   /** Lien d'invitation : ce que la page montre avant l'acceptation. */
@@ -178,6 +181,13 @@ export class MembersService {
         data: { acceptedAt: now },
       });
       if (consumed.count !== 1) throw invalidInvitation();
+      // Plafond revérifié : des invitations envoyées avant d'autres arrivées ne le dépassent pas.
+      const members = await tx.siteMember.count({ where: { siteId: invitation.siteId } });
+      if (members >= MAX_SITE_MEMBERS) {
+        throw new BadRequestException(
+          'Cet espace compte déjà le nombre maximal d’accès. Demandez au propriétaire d’en libérer un.',
+        );
+      }
       await tx.siteMember.upsert({
         where: { siteId_userId: { siteId: invitation.siteId, userId: user.id } },
         create: { siteId: invitation.siteId, userId: user.id, role: invitation.role },

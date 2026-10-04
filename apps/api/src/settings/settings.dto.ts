@@ -1,12 +1,12 @@
 import {
   type AcceptInvitationRequest,
   FOLLOW_UP_DELAYS_MINUTES,
+  INVITABLE_ROLES,
+  type InvitableRole,
   type InviteMemberRequest,
   LEAD_PHONE,
   LEAD_RETENTION_MONTHS,
   type NotificationPreferences,
-  SITE_MEMBER_ROLES,
-  type SiteMemberRole,
   type UpdateProfileRequest,
   type UpdateSiteSettingsRequest,
 } from '@vitrio/shared-types';
@@ -102,8 +102,8 @@ export class InviteMemberDto implements InviteMemberRequest {
   @MaxLength(254)
   email!: string;
 
-  @IsIn(SITE_MEMBER_ROLES)
-  role!: SiteMemberRole;
+  @IsIn(INVITABLE_ROLES, { message: 'Seuls des collaborateurs peuvent être invités.' })
+  role!: InvitableRole;
 }
 
 export class AcceptInvitationDto implements AcceptInvitationRequest {

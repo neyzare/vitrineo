@@ -138,7 +138,12 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
       data: { tokenHash: sha256(token) },
     });
 
-    const preview = await e2e.http().get('/api/invitations/preview').query({ token }).expect(200);
+    const preview = await e2e
+      .http()
+      .post('/api/invitations/preview')
+      .set('Origin', ORIGIN)
+      .send({ token })
+      .expect(200);
     expect(preview.body).toEqual({
       siteName: 'Site acces',
       email: inviteeEmail,
@@ -161,7 +166,12 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
     expect(accepted.body).toEqual({ siteId: martin.siteId });
     // Usage unique.
     await send('post', '/api/invitations/accept', inviteeCookie).send({ token }).expect(404);
-    await e2e.http().get('/api/invitations/preview').query({ token }).expect(404);
+    await e2e
+      .http()
+      .post('/api/invitations/preview')
+      .set('Origin', ORIGIN)
+      .send({ token })
+      .expect(404);
 
     // Le collaborateur voit le site, mais pas les paramètres ni les accès.
     const me = (await e2e.http().get('/api/auth/me').set('Cookie', inviteeCookie))
@@ -209,8 +219,12 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
       .send({ email: martin.email, role: 'EDITOR' })
       .expect(409);
 
-    const invited = await send('post', `/api/sites/${martin.siteId}/invitations`, martin.cookie)
+    // Le propriétaire reste celui qui a créé le site : on n'invite que des collaborateurs.
+    await send('post', `/api/sites/${martin.siteId}/invitations`, martin.cookie)
       .send({ email: uniqueEmail('invite'), role: 'OWNER' })
+      .expect(400);
+    const invited = await send('post', `/api/sites/${martin.siteId}/invitations`, martin.cookie)
+      .send({ email: uniqueEmail('invite'), role: 'EDITOR' })
       .expect(201);
     await send(
       'delete',
@@ -228,7 +242,12 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
       where: { id: invited.body.id },
       data: { tokenHash: sha256(token), expiresAt: new Date(Date.now() - 1000) },
     });
-    await e2e.http().get('/api/invitations/preview').query({ token }).expect(404);
+    await e2e
+      .http()
+      .post('/api/invitations/preview')
+      .set('Origin', ORIGIN)
+      .send({ token })
+      .expect(404);
 
     await send(
       'delete',
@@ -272,18 +291,82 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
     expect(me.sites).toEqual([]);
   });
 
-  it('réserve la suppression du compte au propriétaire', async () => {
-    const martin = await owner(e2e, 'suppression-roles');
+  it('ne laisse rien de sensible à un collaborateur ni à un second propriétaire', async () => {
+    const martin = await owner(e2e, 'roles');
     const editorEmail = uniqueEmail('editeur');
     const editor = await createUser(e2e.prisma, editorEmail, PASSWORD);
     await e2e.prisma.siteMember.create({
       data: { siteId: martin.siteId, userId: editor.id, role: 'EDITOR' },
     });
     const editorCookie = await login(e2e, editorEmail, PASSWORD);
-    await send('post', `/api/sites/${martin.siteId}/deletion`, editorCookie)
-      .send({ confirmation: 'Site suppression-roles' })
+    const site = `/api/sites/${martin.siteId}`;
+    const exportRow = await e2e.prisma.dataExport.create({
+      data: {
+        siteId: martin.siteId,
+        status: 'READY',
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+
+    await send('post', `${site}/deletion`, editorCookie)
+      .send({ confirmation: 'Site roles' })
       .expect(403);
-    await send('post', `/api/sites/${martin.siteId}/exports`, editorCookie).expect(403);
+    await send('post', `${site}/exports`, editorCookie).expect(403);
+    await send('patch', `${site}/settings`, editorCookie)
+      .send({ leadRetentionMonths: 6 })
+      .expect(403);
+    await send('post', `${site}/invitations`, editorCookie)
+      .send({ email: uniqueEmail('x'), role: 'EDITOR' })
+      .expect(403);
+    await send('delete', `${site}/members/${martin.userId}`, editorCookie).expect(403);
+    await e2e
+      .http()
+      .get(`${site}/exports/${exportRow.id}/download`)
+      .set('Cookie', editorCookie)
+      .expect(403);
+
+    // Un second propriétaire ne peut pas retirer le premier.
+    const secondEmail = uniqueEmail('second');
+    const second = await createUser(e2e.prisma, secondEmail, PASSWORD);
+    await e2e.prisma.siteMember.create({
+      data: { siteId: martin.siteId, userId: second.id, role: 'OWNER' },
+    });
+    const secondCookie = await login(e2e, secondEmail, PASSWORD);
+    await send('delete', `${site}/members/${martin.userId}`, secondCookie).expect(404);
+    expect(
+      await e2e.prisma.siteMember.count({
+        where: { siteId: martin.siteId, userId: martin.userId },
+      }),
+    ).toBe(1);
+  });
+
+  it('refuse l’invitation d’un site fermé et la suppression pendant un export', async () => {
+    const martin = await owner(e2e, 'ferme');
+    await e2e.prisma.siteInvitation.create({
+      data: {
+        siteId: martin.siteId,
+        email: uniqueEmail('tardif'),
+        tokenHash: sha256(`jeton-ferme-${martin.siteId}`),
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    const pending = await e2e.prisma.dataExport.create({ data: { siteId: martin.siteId } });
+
+    const refused = await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
+      .send({ confirmation: 'Site ferme' })
+      .expect(409);
+    expect(refused.body.code).toBe('DELETION_EXPORT_PENDING');
+
+    await e2e.prisma.dataExport.update({ where: { id: pending.id }, data: { status: 'READY' } });
+    await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
+      .send({ confirmation: 'Site ferme' })
+      .expect(202);
+    await e2e
+      .http()
+      .post('/api/invitations/preview')
+      .set('Origin', ORIGIN)
+      .send({ token: `jeton-ferme-${martin.siteId}` })
+      .expect(404);
   });
 });
 
