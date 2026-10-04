@@ -7,6 +7,10 @@ import { AiCopyService } from '../ai/ai-copy.service';
 import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
 import { BullModule } from '@nestjs/bullmq';
+import { SentryModule } from '@sentry/nestjs/setup';
+import { loggerOptions } from '@vitrio/server-observability';
+import { LoggerModule } from 'nestjs-pino';
+import { HealthService } from '../health/health.service';
 import { createDomainServices, ingressFrom } from '@vitrio/server-domains';
 import {
   DomainSyncService,
@@ -47,7 +51,7 @@ import { NotificationsProcessor } from '../notifications/notifications.processor
 import { PasswordResetService } from '../notifications/password-reset.service';
 import { MediaProcessingService, WORKER_STORAGE } from '../media/media-processing.service';
 import { MediaProcessor } from '../media/media.processor';
-import { CdnPurger, LoggingCdnPurger } from '../sites/cdn-purger';
+import { CdnPurger, CloudflareCdnPurger, LoggingCdnPurger } from '../sites/cdn-purger';
 import { SiteCachePurgeService, WORKER_REDIS } from '../sites/site-cache-purge.service';
 import { SitesProcessor } from '../sites/sites.processor';
 
@@ -56,6 +60,17 @@ import { SitesProcessor } from '../sites/sites.processor';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, cache: true, validate: validateWorkerEnv }),
+    SentryModule.forRoot(),
+    LoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) => ({
+        pinoHttp: loggerOptions({
+          service: 'worker',
+          production: config.get('NODE_ENV', { infer: true }) === 'production',
+          level: config.get('LOG_LEVEL', { infer: true }),
+        }),
+      }),
+    }),
     PrismaModule,
     ScheduleModule.forRoot(),
     BullModule.forRootAsync({
@@ -90,7 +105,19 @@ import { SitesProcessor } from '../sites/sites.processor';
       useFactory: (config: ConfigService<WorkerEnv, true>) =>
         new Redis(config.get('REDIS_URL', { infer: true }), { maxRetriesPerRequest: 3 }),
     },
-    { provide: CdnPurger, useClass: LoggingCdnPurger },
+    {
+      // Cloudflare devant les sous-domaines ; sinon purge journalisée (local, préproduction).
+      provide: CdnPurger,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<WorkerEnv, true>) =>
+        config.get('CDN_PROVIDER', { infer: true }) === 'cloudflare'
+          ? new CloudflareCdnPurger(
+              config.get('CLOUDFLARE_API_TOKEN', { infer: true }) ?? '',
+              config.get('CLOUDFLARE_ZONE_ID', { infer: true }) ?? '',
+              config.get('CDN_ZONE_DOMAIN', { infer: true }) ?? '',
+            )
+          : new LoggingCdnPurger(),
+    },
     {
       // Brevo si la clé est fournie ; sinon SMS simulés dans les journaux (local).
       provide: SmsSender,
@@ -199,6 +226,7 @@ import { SitesProcessor } from '../sites/sites.processor';
     SiteDeletionService,
     PrivacyMaintenanceService,
     PrivacyProcessor,
+    HealthService,
   ],
 })
 export class AppModule {}

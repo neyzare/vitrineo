@@ -17,15 +17,15 @@ import type { ApiEnv } from '../config/env';
  */
 @Injectable()
 export class InternalTokenGuard implements CanActivate {
-  private readonly expected: Buffer;
+  private readonly expected: Buffer[];
 
   constructor(config: ConfigService<ApiEnv, true>) {
-    this.expected = digest(config.get('INTERNAL_API_TOKEN', { infer: true }));
+    this.expected = acceptedTokens(config);
   }
 
   canActivate(context: ExecutionContext): boolean {
     const header = context.switchToHttp().getRequest<AppRequest>().headers[INTERNAL_TOKEN_HEADER];
-    if (typeof header !== 'string' || !timingSafeEqual(digest(header), this.expected)) {
+    if (typeof header !== 'string' || !matches(header, this.expected)) {
       throw new UnauthorizedException();
     }
     return true;
@@ -38,19 +38,31 @@ export class InternalTokenGuard implements CanActivate {
  */
 @Injectable()
 export class InternalQueryTokenGuard implements CanActivate {
-  private readonly expected: Buffer;
+  private readonly expected: Buffer[];
 
   constructor(config: ConfigService<ApiEnv, true>) {
-    this.expected = digest(config.get('INTERNAL_API_TOKEN', { infer: true }));
+    this.expected = acceptedTokens(config);
   }
 
   canActivate(context: ExecutionContext): boolean {
     const token = context.switchToHttp().getRequest<AppRequest>().query['token'];
-    if (typeof token !== 'string' || !timingSafeEqual(digest(token), this.expected)) {
+    if (typeof token !== 'string' || !matches(token, this.expected)) {
       throw new UnauthorizedException();
     }
     return true;
   }
+}
+
+/** Jeton courant, et le suivant pendant une rotation (`INTERNAL_API_TOKEN_NEXT`). */
+function acceptedTokens(config: ConfigService<ApiEnv, true>): Buffer[] {
+  const next = config.get('INTERNAL_API_TOKEN_NEXT', { infer: true });
+  return [config.get('INTERNAL_API_TOKEN', { infer: true }), ...(next ? [next] : [])].map(digest);
+}
+
+/** Comparaison à temps constant avec chaque jeton accepté (toutes évaluées). */
+function matches(candidate: string, expected: readonly Buffer[]): boolean {
+  const value = digest(candidate);
+  return expected.map((token) => timingSafeEqual(value, token)).includes(true);
 }
 
 function digest(value: string): Buffer {

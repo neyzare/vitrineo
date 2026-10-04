@@ -9,9 +9,13 @@ import {
   PREVIEW_PATH_PREFIX,
   PREVIEW_TOKEN_PATTERN,
 } from '@vitrio/shared-types';
-import express from 'express';
+import * as Sentry from '@sentry/node';
+import { loggerOptions, sentryOptions } from '@vitrio/server-observability';
+import express, { type ErrorRequestHandler } from 'express';
 import { existsSync } from 'node:fs';
+import type { Server } from 'node:http';
 import { dirname, resolve } from 'node:path';
+import pino from 'pino';
 import { fileURLToPath } from 'node:url';
 import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './server/collect';
 import {
@@ -41,6 +45,18 @@ if (process.env['NODE_ENV'] !== 'production' && existsSync('.env')) {
 }
 const env = readSitesEnv(process.env);
 
+// Journaux JSON (pino) sans IP ni cookie ; Sentry côté serveur seulement (jamais dans les pages
+// des clients), désactivé sans SENTRY_DSN.
+const logger = pino(
+  loggerOptions({
+    service: 'sites',
+    production: process.env['NODE_ENV'] === 'production',
+    level: process.env['LOG_LEVEL'],
+  }),
+);
+const sentry = sentryOptions(process.env, 'sites');
+if (sentry) Sentry.init(sentry);
+
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
 
@@ -57,6 +73,11 @@ const ERROR_CACHE_CONTROL = 'no-store';
 
 const app = express();
 app.disable('x-powered-by');
+
+// Sonde de vie (healthcheck Docker) : ne dépend ni de l'API ni du Host demandé.
+app.get('/healthz', (_req, res) => {
+  res.setHeader('cache-control', ERROR_CACHE_CONTROL).type('text/plain').send('ok');
+});
 
 // Chaque client a son propre domaine : la liste ne peut pas être figée ici. Un domaine
 // inconnu donne une 404 à la résolution du site (API interne). Aucun appel HTTP relatif
@@ -143,7 +164,7 @@ app.use((req, res, next) => {
       }
       if (lookup.kind !== 'found') {
         // L'API ne renvoie jamais un aperçu « en pause » : traité comme une panne.
-        console.error(
+        logger.error(
           `Aperçu impossible : ${lookup.kind === 'unavailable' ? lookup.reason : lookup.kind}`,
         );
         res.status(503).type('html').send(UNAVAILABLE_PAGE);
@@ -224,7 +245,7 @@ app.use((req, res, next) => {
         res.send(suspendedPage(lookup.name));
         return;
       }
-      console.error(`Résolution du site impossible (${req.headers.host}) : ${lookup.reason}`);
+      logger.error(`Résolution du site impossible (${req.headers.host}) : ${lookup.reason}`);
       res.status(503).setHeader('cache-control', ERROR_CACHE_CONTROL).type('html');
       res.send(UNAVAILABLE_PAGE);
     })
@@ -321,14 +342,37 @@ app.use((req, res, next) => {
     .catch(next);
 });
 
+// Erreurs non gérées : envoyées à Sentry puis journalisées ; page d'indisponibilité jamais
+// mise en cache.
+if (sentry) Sentry.setupExpressErrorHandler(app);
+const handleError: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
+  logger.error({ err: error }, 'Rendu impossible');
+  if (res.headersSent) return;
+  res
+    .status(500)
+    .setHeader('cache-control', ERROR_CACHE_CONTROL)
+    .type('html')
+    .send(UNAVAILABLE_PAGE);
+};
+app.use(handleError);
+
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
   const port = Number(process.env['PORT'] ?? 4000);
-  app.listen(port, (error?: Error) => {
+  const server: Server = app.listen(port, (error?: Error) => {
     if (error) {
       throw error;
     }
-    console.log(`Rendu des sites clients sur http://localhost:${port}`);
+    logger.info(`Rendu des sites clients sur le port ${port}`);
   });
+  // Arrêt propre (déploiement) : plus de nouvelle connexion, les rendus en cours se terminent,
+  // puis sortie ; au-delà de 25 s (stop_grace_period de 30 s), sortie forcée.
+  const shutdown = (signal: string) => {
+    logger.info(`${signal} reçu : arrêt du serveur des sites`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 25_000).unref();
+  };
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
 /** Handler utilisé par le dev-server Angular et au build. */

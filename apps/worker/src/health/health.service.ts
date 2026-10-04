@@ -1,0 +1,66 @@
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { QUEUES } from '@vitrio/server-queues';
+import type Redis from 'ioredis';
+import type { Server } from 'node:http';
+import { AiProcessor } from '../ai/ai.processor';
+import { AnalyticsProcessor } from '../analytics/analytics.processor';
+import { BillingProcessor } from '../billing/billing.processor';
+import type { WorkerEnv } from '../config/env';
+import { DomainsProcessor } from '../domains/domains.processor';
+import { GoogleSyncProcessor } from '../google/google-sync.processor';
+import { MediaProcessor } from '../media/media.processor';
+import { NotificationsProcessor } from '../notifications/notifications.processor';
+import { PrivacyProcessor } from '../privacy/privacy.processor';
+import { ReportsProcessor } from '../reports/reports.processor';
+import { SitesProcessor } from '../sites/sites.processor';
+import { WORKER_REDIS } from '../sites/site-cache-purge.service';
+import { checkWorkerHealth, startHealthServer } from './worker-health';
+
+/** Sonde de santé interne du worker (port `WORKER_HEALTH_PORT`). */
+@Injectable()
+export class HealthService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private server: Server | null = null;
+
+  constructor(
+    @Inject(WORKER_REDIS) private readonly redis: Redis,
+    private readonly config: ConfigService<WorkerEnv, true>,
+    private readonly notifications: NotificationsProcessor,
+    private readonly sites: SitesProcessor,
+    private readonly analytics: AnalyticsProcessor,
+    private readonly googleSync: GoogleSyncProcessor,
+    private readonly media: MediaProcessor,
+    private readonly ai: AiProcessor,
+    private readonly billing: BillingProcessor,
+    private readonly domains: DomainsProcessor,
+    private readonly reports: ReportsProcessor,
+    private readonly privacy: PrivacyProcessor,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    const hosts = [
+      { queue: QUEUES.notifications, host: this.notifications },
+      { queue: QUEUES.sites, host: this.sites },
+      { queue: QUEUES.analytics, host: this.analytics },
+      { queue: QUEUES.googleSync, host: this.googleSync },
+      { queue: QUEUES.media, host: this.media },
+      { queue: QUEUES.ai, host: this.ai },
+      { queue: QUEUES.billing, host: this.billing },
+      { queue: QUEUES.domains, host: this.domains },
+      { queue: QUEUES.reports, host: this.reports },
+      { queue: QUEUES.privacy, host: this.privacy },
+    ];
+    this.server = startHealthServer(this.config.get('WORKER_HEALTH_PORT', { infer: true }), () =>
+      checkWorkerHealth(() => this.redis.ping(), hosts),
+    );
+  }
+
+  onApplicationShutdown(): void {
+    this.server?.close();
+  }
+}

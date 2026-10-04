@@ -68,6 +68,23 @@ export const workerEnvSchema = z
      */
     AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(3),
     AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(15),
+    /** Sentry (erreurs) : désactivé sans DSN. */
+    SENTRY_DSN: optionalString.pipe(z.url().optional()),
+    SENTRY_ENVIRONMENT: optionalString,
+    /** Version déployée (SHA de l'image), posée par le build Docker. */
+    APP_VERSION: optionalString,
+    LOG_LEVEL: optionalString,
+    /** Port interne de la sonde de santé du worker (healthcheck Docker), jamais exposé. */
+    WORKER_HEALTH_PORT: z.coerce.number().int().positive().default(3001),
+    /**
+     * CDN devant les sous-domaines des sites (`*.<domaine>`) : `log` (aucun CDN, purge
+     * journalisée) ou `cloudflare` (purge par nom d'hôte, avec le jeton et la zone).
+     */
+    CDN_PROVIDER: z.enum(['log', 'cloudflare']).default('log'),
+    CLOUDFLARE_API_TOKEN: optionalString,
+    CLOUDFLARE_ZONE_ID: optionalString,
+    /** Domaine de la zone Cloudflare (`vitrio.fr`) : seuls ses sous-domaines sont purgés. */
+    CDN_ZONE_DOMAIN: optionalString,
   })
   .transform((env) => ({
     ...env,
@@ -81,6 +98,21 @@ export const workerEnvSchema = z
   .superRefine((env, ctx) => {
     checkStorageEnv(env, ctx);
     checkDomainsEnv(env, ctx);
+    if (env.CDN_PROVIDER === 'cloudflare') {
+      for (const key of [
+        'CLOUDFLARE_API_TOKEN',
+        'CLOUDFLARE_ZONE_ID',
+        'CDN_ZONE_DOMAIN',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `${key} est obligatoire avec CDN_PROVIDER=cloudflare.`,
+          });
+        }
+      }
+    }
     // Production : sans Stripe ni API interne, aucune inscription payée ne serait publiée.
     if (env.NODE_ENV === 'production') {
       for (const key of ['STRIPE_SECRET_KEY', 'INTERNAL_API_URL', 'INTERNAL_API_TOKEN'] as const) {

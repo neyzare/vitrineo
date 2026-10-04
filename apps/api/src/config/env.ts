@@ -58,6 +58,18 @@ export const apiEnvSchema = z
      */
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
     /**
+     * Rotation du jeton interne sans coupure : nouveau jeton accepté en plus de l'ancien pendant
+     * la bascule (Caddy, sites et API ne redémarrent pas au même instant). Voir docs/exploitation.md.
+     */
+    INTERNAL_API_TOKEN_NEXT: optionalString.pipe(z.string().min(32).optional()),
+    /** Sentry (erreurs) : désactivé sans DSN. Environnement : `production`, `preproduction`. */
+    SENTRY_DSN: optionalString.pipe(z.url().optional()),
+    SENTRY_ENVIRONMENT: optionalString,
+    /** Version déployée (SHA de l'image), posée par le build Docker. */
+    APP_VERSION: optionalString,
+    /** Niveau des journaux pino (`info` en production, `debug` sinon). */
+    LOG_LEVEL: optionalString,
+    /**
      * Cloudflare Turnstile (anti-spam du formulaire des sites). Obligatoire en production ;
      * vide hors production : vérification ignorée.
      */
