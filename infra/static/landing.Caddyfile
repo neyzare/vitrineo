@@ -1,0 +1,37 @@
+# Landing pré-rendue (apps/landing) derrière le Caddy d'entrée, en HTTP. Aucune page ne
+# contient de JavaScript : CSP sans script (docs/architecture/landing.md).
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode zstd gzip
+
+	@health path /healthz
+	respond @health "ok" 200
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+	@hashed path_regexp \-[A-Z0-9]{8}\.(css|woff2?)$
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@media path /media/*
+	header @media Cache-Control "public, max-age=31536000, immutable"
+	@pages not path_regexp \.(css|woff2?|png|ico|xml|txt)$
+	header @pages Cache-Control "public, max-age=0, s-maxage=3600"
+
+	root * /srv
+	# /cgv/ sert cgv/index.html ; une adresse inconnue reçoit 404.html avec le statut 404.
+	try_files {path} {path}/index.html
+	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

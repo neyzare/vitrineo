@@ -1,20 +1,28 @@
-# Proxy de production devant apps/sites, apps/api et le dashboard (voir docs/architecture/domaines.md).
+# Proxy d'entrée de production devant apps/sites, apps/api, le tableau de bord et la landing
+# (docs/exploitation.md, docs/architecture/domaines.md). Seul service exposé (ports 80 et 443) :
+# le proxy de Coolify doit être désactivé sur ce serveur.
 #
-# - Sous-domaines gratuits <slug>.{$SITES_BASE_DOMAIN} : un seul certificat générique, obtenu par
-#   défi DNS-01 chez OVH (Let's Encrypt limite les certificats par domaine enregistré).
-# - Domaines des clients : certificat à la demande (on-demand TLS), délivré seulement si l'API
-#   répond 200 à `ask` (domaine vérifié et actif). www.<domaine> est redirigé vers le domaine nu.
+# - Sous-domaines gratuits <slug>.{$SITES_BASE_DOMAIN} : derrière le CDN (Cloudflare), un seul
+#   certificat générique obtenu par défi DNS-01 chez Cloudflare (zone du domaine de Vitrio).
+# - Domaines des clients : servis directement (jamais par le CDN), certificat à la demande
+#   (on-demand TLS) délivré seulement si l'API répond 200 à `ask` (domaine vérifié et actif).
+# - IP du visiteur : l'en-tête CF-Connecting-IP n'est cru que venant des plages de Cloudflare ;
+#   l'API et les sites reçoivent l'IP réelle dans X-Forwarded-For (TRUST_PROXY_HOPS=1).
 # - /api/internal/* n'est jamais exposé publiquement (jeton interne en seconde barrière).
 {
 	email {$ACME_EMAIL}
 	on_demand_tls {
 		ask http://api:3000/api/internal/domains/check?token={$INTERNAL_API_TOKEN}
 	}
-}
-
-(sites) {
-	encode zstd gzip
-	reverse_proxy sites:4000
+	servers {
+		trusted_proxies cloudflare {
+			interval 12h
+			timeout 15s
+		}
+		client_ip_headers CF-Connecting-IP
+		trusted_proxies_strict
+	}
+	# Journaux d'accès désactivés : ils contiendraient l'IP des visiteurs (principe 5).
 }
 
 (no_internal) {
@@ -22,35 +30,60 @@
 	respond @internal 404
 }
 
-# Sous-domaines gratuits des sites (et aperçu des brouillons).
-*.{$SITES_BASE_DOMAIN} {
+(sites) {
+	encode zstd gzip
+	reverse_proxy sites:4000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+(wildcard_tls) {
 	tls {
-		dns ovh {
-			endpoint {$OVH_ENDPOINT}
-			application_key {$OVH_DNS_APP_KEY}
-			application_secret {$OVH_DNS_APP_SECRET}
-			consumer_key {$OVH_DNS_CONSUMER_KEY}
+		dns cloudflare {$CLOUDFLARE_DNS_API_TOKEN}
+	}
+}
+
+# Domaine nu de Vitrio : la landing (apps/landing).
+{$SITES_BASE_DOMAIN} {
+	import wildcard_tls
+	encode zstd gzip
+	reverse_proxy landing:80
+}
+
+# www.<domaine de Vitrio> : redirigé vers le domaine nu (sinon pris par le bloc générique).
+www.{$SITES_BASE_DOMAIN} {
+	import wildcard_tls
+	redir https://{$SITES_BASE_DOMAIN}{uri} 308
+}
+
+# Tableau de bord ; /api/* vers l'API (le dashboard l'appelle en relatif, cookie same-origin).
+app.{$SITES_BASE_DOMAIN} {
+	import wildcard_tls
+	import no_internal
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Forwarded-For {client_ip}
 		}
 	}
+	handle {
+		reverse_proxy dashboard:80
+	}
+}
+
+# API (webhooks Stripe, retour OAuth de Google) : nom fixe.
+api.{$SITES_BASE_DOMAIN} {
+	import wildcard_tls
+	import no_internal
+	reverse_proxy api:3000 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+# Sous-domaines gratuits des sites, aperçu des brouillons et cible CNAME (sites.<domaine>).
+*.{$SITES_BASE_DOMAIN} {
+	import wildcard_tls
 	import no_internal
 	import sites
-}
-
-# Domaine nu de Vitrio : vers le tableau de bord (en attendant le site vitrine). Déclaré ici,
-# sinon il tomberait dans le bloc des domaines clients, où `ask` refuse son certificat.
-{$SITES_BASE_DOMAIN} {
-	redir https://app.{$SITES_BASE_DOMAIN}{uri} 302
-}
-
-# API et tableau de bord : noms fixes, certificats classiques.
-api.{$SITES_BASE_DOMAIN} {
-	import no_internal
-	reverse_proxy api:3000
-}
-
-app.{$SITES_BASE_DOMAIN} {
-	encode zstd gzip
-	reverse_proxy dashboard:80
 }
 
 # Domaines des clients : n'importe quel nom, certificat seulement si `ask` répond 200.

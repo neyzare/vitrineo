@@ -47,12 +47,10 @@ const env = readSitesEnv(process.env);
 
 // Journaux JSON (pino) sans IP ni cookie ; Sentry côté serveur seulement (jamais dans les pages
 // des clients), désactivé sans SENTRY_DSN.
+// Toujours en JSON, sans transport : le bundle serveur est un module ESM, où le transport
+// pino-pretty (fil d'exécution séparé, `__dirname`) ne fonctionne pas.
 const logger = pino(
-  loggerOptions({
-    service: 'sites',
-    production: process.env['NODE_ENV'] === 'production',
-    level: process.env['LOG_LEVEL'],
-  }),
+  loggerOptions({ service: 'sites', production: true, level: process.env['LOG_LEVEL'] }),
 );
 const sentry = sentryOptions(process.env, 'sites');
 if (sentry) Sentry.init(sentry);

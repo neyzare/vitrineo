@@ -1,0 +1,209 @@
+# Production et préproduction (docs/exploitation.md), déployées par Coolify (ressource
+# « Docker Compose ») : un projet Coolify et un serveur par environnement.
+#
+# - PostgreSQL et Redis sont des ressources Coolify séparées, sur le réseau partagé `coolify` :
+#   un redéploiement de cette stack ne touche jamais aux données.
+# - Les variables sont saisies dans Coolify (liste et rôle : .env.example). Images publiées
+#   par GitHub Actions et taguées par SHA (IMAGE_TAG) : revenir en arrière = redéployer un SHA.
+# - Seul `caddy` publie des ports (80, 443) : le proxy de Coolify est désactivé sur le serveur.
+
+# Variables communes à l'API, au worker et au rendu des sites (chaque schéma ignore le reste).
+x-app-env: &app-env
+  NODE_ENV: production
+  APP_VERSION: ${IMAGE_TAG}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+  # Requêtes applicatives via PgBouncer ; migrations et sauvegardes en connexion directe.
+  DATABASE_URL: ${POOLED_DATABASE_URL}
+  REDIS_URL: ${REDIS_URL}
+  APP_URL: ${APP_URL}
+  INTERNAL_API_URL: http://api:3000/api
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+  INTERNAL_API_TOKEN_NEXT: ${INTERNAL_API_TOKEN_NEXT:-}
+  SITES_BASE_DOMAIN: ${SITES_BASE_DOMAIN}
+  SITES_PREVIEW_URL: ${SITES_PREVIEW_URL}
+  PREVIEW_TOKEN_SECRET: ${PREVIEW_TOKEN_SECRET}
+  TRUST_PROXY_HOPS: '1'
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
+  TOKEN_ENCRYPTION_KEY_VERSION: ${TOKEN_ENCRYPTION_KEY_VERSION:-1}
+  TOKEN_ENCRYPTION_OLD_KEYS: ${TOKEN_ENCRYPTION_OLD_KEYS:-}
+  IP_HASH_SECRET: ${IP_HASH_SECRET}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+  SMTP_HOST: ${SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  MAIL_FROM: ${MAIL_FROM}
+  BREVO_API_KEY: ${BREVO_API_KEY:-}
+  BREVO_SMS_SENDER: ${BREVO_SMS_SENDER:-}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
+  S3_ENDPOINT: ${S3_ENDPOINT}
+  S3_REGION: ${S3_REGION}
+  S3_BUCKET: ${S3_BUCKET}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+  S3_PUBLIC_URL: ${S3_PUBLIC_URL}
+  HOSTING_PROVIDER_NAME: ${HOSTING_PROVIDER_NAME}
+  HOSTING_PROVIDER_ADDRESS: ${HOSTING_PROVIDER_ADDRESS}
+  HOSTING_PROVIDER_PHONE: ${HOSTING_PROVIDER_PHONE}
+  DOMAINS_REGISTRAR: ${DOMAINS_REGISTRAR:-ovh}
+  OVH_ENDPOINT: ${OVH_ENDPOINT:-ovh-eu}
+  OVH_APP_KEY: ${OVH_APP_KEY:-}
+  OVH_APP_SECRET: ${OVH_APP_SECRET:-}
+  OVH_CONSUMER_KEY: ${OVH_CONSUMER_KEY:-}
+  DOMAIN_PRICE_CAP_CENTS: ${DOMAIN_PRICE_CAP_CENTS:-1500}
+  DOMAIN_TLDS: ${DOMAIN_TLDS:-fr,com}
+  SITES_INGRESS_IPV4: ${SITES_INGRESS_IPV4}
+  SITES_INGRESS_IPV6: ${SITES_INGRESS_IPV6:-}
+  SITES_CNAME_TARGET: ${SITES_CNAME_TARGET}
+  GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+  GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+  GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-}
+  GOOGLE_AUTH_REDIRECT_URI: ${GOOGLE_AUTH_REDIRECT_URI:-}
+  CDN_PROVIDER: ${CDN_PROVIDER:-log}
+  CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+  CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+  CDN_ZONE_DOMAIN: ${SITES_BASE_DOMAIN}
+
+x-defaults: &defaults
+  restart: unless-stopped
+  init: true
+  networks: [default, coolify]
+  logging:
+    driver: json-file
+    options: { max-size: '20m', max-file: '5' }
+
+services:
+  caddy:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-caddy:${IMAGE_TAG}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL}
+      SITES_BASE_DOMAIN: ${SITES_BASE_DOMAIN}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      CLOUDFLARE_DNS_API_TOKEN: ${CLOUDFLARE_DNS_API_TOKEN}
+    volumes:
+      # Certificats et comptes ACME : sans ce volume, chaque redémarrage les redemande tous.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: { condition: service_healthy }
+      sites: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:2019/config/']
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Migrations Prisma, une fois par déploiement, avant l'API et le worker. Connexion directe
+  # (verrou consultatif de session, incompatible avec PgBouncer en mode transaction).
+  migrate:
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-migrate:${IMAGE_TAG}
+    restart: 'no'
+    networks: [default, coolify]
+    environment:
+      DATABASE_URL: ${DIRECT_DATABASE_URL}
+    labels:
+      # Coolify : un conteneur arrêté après succès n'est pas une panne.
+      - exclude_from_hc=true
+
+  pgbouncer:
+    <<: *defaults
+    image: edoburu/pgbouncer:v1.24.1-p1
+    environment:
+      DATABASE_URL: ${DIRECT_DATABASE_URL}
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      # (instances api + worker) x pool de chaque instance (10 par défaut) <= DEFAULT_POOL_SIZE.
+      DEFAULT_POOL_SIZE: ${PGBOUNCER_POOL_SIZE:-40}
+      MAX_CLIENT_CONN: ${PGBOUNCER_MAX_CLIENT_CONN:-200}
+      MAX_PREPARED_STATEMENTS: '100'
+      LISTEN_PORT: '5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -p 5432']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-api:${IMAGE_TAG}
+    environment:
+      <<: *app-env
+      PORT: '3000'
+      AUTH_RATE_LIMIT_PER_MINUTE: ${AUTH_RATE_LIMIT_PER_MINUTE:-10}
+      LOGIN_FAILURES_LIMIT: ${LOGIN_FAILURES_LIMIT:-10}
+      ONBOARDING_FREE_LAUNCH: 'false'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      pgbouncer: { condition: service_healthy }
+    stop_grace_period: 30s
+
+  worker:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-worker:${IMAGE_TAG}
+    environment:
+      <<: *app-env
+      WORKER_HEALTH_PORT: '3001'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      pgbouncer: { condition: service_healthy }
+    # Jobs longs (rédaction par l'IA, exports) : BullMQ les termine avant l'arrêt.
+    stop_grace_period: 120s
+
+  sites:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-sites:${IMAGE_TAG}
+    environment:
+      <<: *app-env
+      PORT: '4000'
+      GEO_CITY_HEADER: ${GEO_CITY_HEADER:-}
+    stop_grace_period: 30s
+
+  dashboard:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-dashboard:${IMAGE_TAG}
+    environment:
+      APP_VERSION: ${IMAGE_TAG}
+      DASHBOARD_SENTRY_DSN: ${DASHBOARD_SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+
+  landing:
+    <<: *defaults
+    # Une image par environnement : pré-rendue pour son adresse (LANDING_SITE_URL au build).
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-landing:${IMAGE_TAG}-${LANDING_FLAVOR:-production}
+
+  # Sauvegarde chiffrée de PostgreSQL (infra/backup), vers un stockage d'un autre fournisseur.
+  backup:
+    <<: *defaults
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-backup:${IMAGE_TAG}
+    environment:
+      DATABASE_URL: ${DIRECT_DATABASE_URL}
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-15 3 * * *}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+      BACKUP_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+
+networks:
+  # Réseau de Coolify, où vivent les ressources PostgreSQL et Redis.
+  coolify:
+    external: true
+
+volumes:
+  caddy-data:
+  caddy-config:
