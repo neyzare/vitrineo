@@ -1,5 +1,3 @@
-import { CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
-import { createS3Client } from '@vitrio/server-storage';
 import {
   plumberModernContent,
   SITE_CONTENT_VERSION,
@@ -20,40 +18,15 @@ import {
   createE2eApp,
   createSite,
   createUser,
+  E2E_S3,
   type E2eApp,
+  e2eStorage,
   login,
   ORIGIN,
   uniqueEmail,
 } from './support';
 
 const PASSWORD = 'un-mot-de-passe';
-
-/** Stockage S3 des tests de photos (RustFS local ou service de la CI). */
-const S3 = {
-  S3_ENDPOINT: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
-  S3_REGION: 'us-east-1',
-  S3_BUCKET: 'vitrio-e2e',
-  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
-  S3_SECRET_ACCESS_KEY: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
-  S3_FORCE_PATH_STYLE: 'true',
-  S3_PUBLIC_URL: 'https://media.example.test/vitrio-e2e',
-};
-
-/**
- * En CI, le service de stockage peut démarrer après les tests : réessaie jusqu'à 30 s. En local
- * (pas de `E2E_S3_ENDPOINT`), un seul essai, pour ignorer vite les tests sans RustFS.
- */
-async function retry<T>(action: () => Promise<T>): Promise<T> {
-  const attempts = process.env['E2E_S3_ENDPOINT'] ? 30 : 1;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await action();
-    } catch (error) {
-      if (attempt >= attempts) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 1_000));
-    }
-  }
-}
 
 function content(name: string): SiteContent {
   return siteContentSchema.parse(
@@ -380,30 +353,10 @@ describe('Photos de l’éditeur, avec stockage S3 (e2e)', () => {
   let ownerB: string;
 
   beforeAll(async () => {
-    const s3 = createS3Client({
-      endpoint: S3.S3_ENDPOINT,
-      region: S3.S3_REGION,
-      bucket: S3.S3_BUCKET,
-      accessKeyId: S3.S3_ACCESS_KEY_ID,
-      secretAccessKey: S3.S3_SECRET_ACCESS_KEY,
-      forcePathStyle: true,
-      publicUrl: S3.S3_PUBLIC_URL,
-    });
-    try {
-      await retry(() =>
-        s3.send(new HeadBucketCommand({ Bucket: S3.S3_BUCKET })).catch(async (error: unknown) => {
-          if ((error as { name?: string }).name !== 'NotFound') throw error;
-          await s3.send(new CreateBucketCommand({ Bucket: S3.S3_BUCKET }));
-        }),
-      );
-      available = true;
-    } catch (error) {
-      // En CI (stockage déclaré), un stockage injoignable est une erreur, jamais un test ignoré.
-      if (process.env['E2E_S3_ENDPOINT']) throw error;
-      // En local sans RustFS : ces tests sont ignorés.
-      return;
-    }
-    e2e = await createE2eApp(S3);
+    // En local sans RustFS : ces tests sont ignorés.
+    available = (await e2eStorage()) !== null;
+    if (!available) return;
+    e2e = await createE2eApp(E2E_S3);
     const password = PASSWORD;
     const [emailA, emailB] = [uniqueEmail('photo-a'), uniqueEmail('photo-b')];
     const userA = await createUser(e2e.prisma, emailA, password);

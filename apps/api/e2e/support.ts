@@ -1,8 +1,10 @@
+import { CreateBucketCommand, HeadBucketCommand, type S3Client } from '@aws-sdk/client-s3';
 import type { INestApplication } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { hash } from '@node-rs/argon2';
 import { PrismaService } from '@vitrio/server-prisma';
+import { createS3Client } from '@vitrio/server-storage';
 import request from 'supertest';
 
 /** Origine du dashboard : exigée par le contrôle CSRF sur les requêtes qui modifient. */
@@ -109,4 +111,48 @@ export function sessionCookie(setCookie: string | string[] | undefined): string 
   const session = cookies.find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`));
   if (!session) throw new Error('Cookie de session absent de la réponse.');
   return session.split(';')[0] ?? '';
+}
+
+/** Stockage S3 des tests (RustFS local ou service de la CI). */
+export const E2E_S3 = {
+  S3_ENDPOINT: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
+  S3_REGION: 'us-east-1',
+  S3_BUCKET: 'vitrio-e2e',
+  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
+  S3_SECRET_ACCESS_KEY: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
+  S3_FORCE_PATH_STYLE: 'true',
+  S3_PUBLIC_URL: 'https://media.example.test/vitrio-e2e',
+};
+
+/**
+ * Client S3 des tests, bucket créé au besoin ; `null` en local sans RustFS (tests ignorés).
+ * En CI (`E2E_S3_ENDPOINT`), le service peut démarrer après les tests : réessaie 30 s, et un
+ * stockage injoignable est une erreur, jamais un test ignoré.
+ */
+export async function e2eStorage(): Promise<S3Client | null> {
+  const s3 = createS3Client({
+    endpoint: E2E_S3.S3_ENDPOINT,
+    region: E2E_S3.S3_REGION,
+    bucket: E2E_S3.S3_BUCKET,
+    accessKeyId: E2E_S3.S3_ACCESS_KEY_ID,
+    secretAccessKey: E2E_S3.S3_SECRET_ACCESS_KEY,
+    forcePathStyle: true,
+    publicUrl: E2E_S3.S3_PUBLIC_URL,
+  });
+  const ci = Boolean(process.env['E2E_S3_ENDPOINT']);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await s3
+        .send(new HeadBucketCommand({ Bucket: E2E_S3.S3_BUCKET }))
+        .catch(async (error: unknown) => {
+          if ((error as { name?: string }).name !== 'NotFound') throw error;
+          await s3.send(new CreateBucketCommand({ Bucket: E2E_S3.S3_BUCKET }));
+        });
+      return s3;
+    } catch (error) {
+      if (!ci) return null;
+      if (attempt >= 30) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+  }
 }
