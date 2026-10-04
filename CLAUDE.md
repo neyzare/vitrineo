@@ -12,6 +12,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
 
 - `apps/dashboard` : Angular (SPA) — espace de l'indépendant.
 - `apps/sites` : Angular SSR — rend TOUS les sites clients selon le domaine (Host).
+- `apps/landing` : Angular pré-rendu au build - landing de Vitrio (domaine principal), statique, sans JS.
 - `apps/api` : NestJS — API REST, auth, webhooks Stripe, ingestion analytics.
 - `apps/worker` : NestJS — tâches de fond BullMQ (emails, SMS, IA, agrégats, rapports).
 - `libs/shared/types` : DTO et types partagés front/back (source de vérité des contrats).
@@ -34,7 +35,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
 
 - Installer : `pnpm install`
 - Services locaux : `docker compose up -d` (Postgres + Redis + Mailpit)
-- Dev : `pnpm nx serve api`, `pnpm nx serve dashboard`, `pnpm nx serve sites`, `pnpm nx serve worker`
+- Dev : `pnpm nx serve api`, `pnpm nx serve dashboard`, `pnpm nx serve sites`, `pnpm nx serve worker`, `pnpm nx serve landing`
 - Prisma : `pnpm prisma migrate dev`, `pnpm prisma generate`, `pnpm prisma db seed`
 - Qualité : `pnpm nx affected -t lint test typecheck`
 - Build : `pnpm nx run-many -t build`
