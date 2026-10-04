@@ -94,34 +94,59 @@ compte OVH.
 
 ## HTTPS : Caddy
 
-`infra/caddy/Caddyfile` (production, image `infra/caddy/Dockerfile` avec le module DNS OVH) :
+`infra/caddy/Caddyfile` (production, image `infra/caddy/Dockerfile` avec les modules DNS
+Cloudflare et plages d'adresses Cloudflare) :
 
 - **Sous-domaines** `*.<SITES_BASE_DOMAIN>` : **un certificat générique** obtenu par défi DNS-01
-  (clés `OVH_DNS_*` limitées à la zone Vitrio). Pas de certificat à la demande pour eux :
-  Let's Encrypt limite les nouveaux certificats par domaine enregistré (50 par semaine).
+  (jeton `CLOUDFLARE_DNS_API_TOKEN` limité à la zone Vitrio). Pas de certificat à la demande
+  pour eux : Let's Encrypt limite les nouveaux certificats par domaine enregistré (50 par
+  semaine). Le domaine nu sert la landing, `app.` le tableau de bord (et `/api/*` vers l'API),
+  `api.` l'API, `www.` redirige vers le domaine nu.
 - **Domaines des clients** : bloc `https://` en **on-demand TLS**. Avant chaque émission,
   Caddy appelle `ask` : `GET /api/internal/domains/check?token=…&domain=…`. L'API répond 200
   seulement pour un domaine `ACTIVE` (ou le `www.` de celui-ci) d'un site en ligne ou en
   pause, 404 sinon : domaine non enregistré, en attente, sous-domaine Vitrio, nom invalide,
   base indisponible. Le jeton interne est dans l'URL (Caddy n'envoie pas d'en-tête), comparé à
-  temps constant : 401 sans lui. La résolution passe par le cache des hôtes (cache négatif
-  compris) : un flot de noms inconnus ne touche pas la base. Redis indisponible, elle lit la
-  base à chaque demande (pas de cache), comme le rendu des sites.
-- `www.<domaine>` est redirigé (308) vers le domaine nu ; HTTP vers HTTPS. Le domaine nu de
-  Vitrio est déclaré à part (redirection vers le tableau de bord).
-- `/api/internal/*` répond 404 sur tous les hôtes publics.
+  temps constant : 401 sans lui ; il est masqué dans les journaux (`token=[masqué]`). La
+  résolution passe par le cache des hôtes (cache négatif compris) : un flot de noms inconnus ne
+  touche pas la base. Redis indisponible, elle lit la base à chaque demande (pas de cache),
+  comme le rendu des sites.
+- `www.<domaine>` est redirigé (308) vers le domaine nu ; HTTP vers HTTPS.
+- `/api/internal/*` répond 404 sur tous les hôtes publics (sur `app.`, par un `handle` dédié :
+  `handle` passe avant `respond` dans l'ordre des directives de Caddy).
+- **IP des visiteurs** : `CF-Connecting-IP` n'est cru que venant des plages de Cloudflare
+  (`trusted_proxies cloudflare`, `trusted_proxies_strict`) ; l'API et les sites reçoivent l'IP
+  réelle dans `X-Forwarded-For` (`TRUST_PROXY_HOPS=1`), que la requête passe par le CDN
+  (sous-domaines) ou non (domaines des clients).
 
-Déploiement : Caddy en frontal sur les ports 80 et 443 (IPv4 et IPv6 annoncées dans
-`SITES_INGRESS_*`), **volume persistant** pour `/data` (certificats et comptes ACME : sans lui,
-chaque redémarrage redemande tous les certificats), variables `ACME_EMAIL`,
-`SITES_BASE_DOMAIN`, `INTERNAL_API_TOKEN`, `OVH_ENDPOINT`, `OVH_DNS_*`. DNS de Vitrio :
-`*.vitrio.fr` et `sites.vitrio.fr` vers le proxy. Un seul Caddy : ses certificats sont un état ;
-pour plusieurs instances, partager le stockage (module de stockage Redis ou S3).
+Déploiement (docs/exploitation.md) : Caddy en frontal sur les ports 80 et 443 (IPv4 et IPv6
+annoncées dans `SITES_INGRESS_*`), le proxy de Coolify désactivé sur le serveur, **volume
+persistant** pour `/data` (certificats et comptes ACME : sans lui, chaque redémarrage redemande
+tous les certificats), variables `ACME_EMAIL`, `SITES_BASE_DOMAIN`, `INTERNAL_API_TOKEN`,
+`CLOUDFLARE_DNS_API_TOKEN`. Un seul Caddy : ses certificats sont un état ; pour plusieurs
+instances, partager le stockage (module de stockage Redis ou S3).
 
-CDN (étape 16) : un CDN placé devant les domaines des clients terminerait lui-même le TLS, et
-Caddy ne verrait plus les négociations. Choix retenu : le CDN ne sert que les sous-domaines et
-les fichiers statiques ; les domaines des clients restent servis par Caddy (cache applicatif
-Redis et en-têtes `Cache-Control`).
+DNS de Vitrio (zone chez Cloudflare) :
+
+| Enregistrement               | Cible                     | Proxy Cloudflare (CDN) |
+| ---------------------------- | ------------------------- | ---------------------- |
+| `vitrio.fr`, `www`, `app`, `api` | IP du serveur (A, AAAA) | oui                    |
+| `*.vitrio.fr` (sous-domaines des sites) | IP du serveur | oui                    |
+| `sites.vitrio.fr` (`SITES_CNAME_TARGET`) | IP du serveur | **non** (DNS seul)    |
+| `apercu.vitrio.fr` (aperçu des brouillons) | IP du serveur | oui, cache contourné |
+
+`sites.vitrio.fr` reste hors proxy : le `www.` d'un client pointe dessus par CNAME, et
+Cloudflare refuse un CNAME venant d'une autre zone vers un enregistrement proxifié
+(erreur 1014).
+
+CDN : un CDN placé devant les domaines des clients terminerait lui-même le TLS, et Caddy ne
+verrait plus les négociations ; il imposerait aussi un CNAME, impossible à la racine d'un
+domaine chez la plupart des registrars. Choix retenu : Cloudflare ne sert que la zone de Vitrio
+(sous-domaines, landing, tableau de bord) ; les domaines des clients restent servis par Caddy
+(cache applicatif Redis et en-têtes `Cache-Control`). Purge à la publication par nom d'hôte
+(`CloudflareCdnPurger`, `CDN_PROVIDER=cloudflare`), relancée par l'outbox en cas d'échec.
+Réglages de la zone : respecter les en-têtes de cache de l'origine, désactiver Bot Fight Mode
+(cookie `__cf_bm`), Rocket Loader et l'obfuscation des e-mails (ils réécrivent le HTML).
 
 ## Démonstration locale
 
