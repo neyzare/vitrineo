@@ -101,6 +101,7 @@ import { AuthLayout } from './auth-layout';
         Pas encore de site ?
         <a
           routerLink="/creer-mon-site"
+          [queryParams]="redirect() ? { redirect: redirect() } : {}"
           class="inline-block py-2 font-semibold text-primary hover:text-primary-dark"
           >Créer mon site</a
         >
