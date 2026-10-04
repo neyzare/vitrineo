@@ -8,6 +8,7 @@
     "services:down": "docker compose down",
     "storage:init": "tsx --tsconfig tsconfig.base.json tools/storage/init.ts",
     "stripe:setup": "tsx --tsconfig tsconfig.base.json tools/stripe/setup.ts",
+    "report:run": "tsx --tsconfig tsconfig.base.json tools/reports/run.ts",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",

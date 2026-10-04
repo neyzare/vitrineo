@@ -683,24 +683,68 @@ const REPORTS = [
       'Votre site est en ligne depuis un mois : premières demandes et premières recherches Google.',
     leads: 6,
     advices: 3,
+    highlights: ['Vos premières demandes sont arrivées par Google Maps.'],
   },
   {
     month: 7,
     headline: 'Des demandes en hausse',
-    summary: '9 demandes et 4 conseils pour gagner en visibilité sur Orléans.',
+    summary: '9 demandes et une visibilité qui progresse sur Orléans.',
     leads: 9,
     advices: 4,
+    highlights: ['Les recherches « plombier Orléans » vous trouvent de plus en plus.'],
   },
   {
     month: 8,
     headline: 'Votre site se fait une place sur Google',
-    summary: '11 demandes, 5 conseils et une position moyenne qui passe de 9,4 à 8,6.',
+    summary: '11 demandes et une position moyenne qui passe de 9,4 à 8,6.',
     leads: 11,
     advices: 5,
+    highlights: [
+      'La page Chauffe-eau attire des visites depuis Google.',
+      'Votre délai moyen de rappel a baissé.',
+    ],
+  },
+];
+
+/** Avis Google de démonstration (maquette AppConseils : 2 avis de septembre sans réponse). */
+const REVIEWS: {
+  authorName: string;
+  rating: number;
+  comment: string;
+  publishedAt: string;
+  reply?: string;
+}[] = [
+  {
+    authorName: 'Sophie L.',
+    rating: 5,
+    comment: 'Intervention rapide un dimanche pour une fuite. Travail propre, je recommande.',
+    publishedAt: '2026-09-21T18:30:00',
+  },
+  {
+    authorName: 'Marc D.',
+    rating: 4,
+    comment: 'Bon travail sur le chauffe-eau, un peu de retard au rendez-vous.',
+    publishedAt: '2026-09-14T09:10:00',
+  },
+  {
+    authorName: 'Nadia B.',
+    rating: 5,
+    comment: 'Très professionnel, devis clair et respecté.',
+    publishedAt: '2026-08-02T16:00:00',
+    reply: 'Merci beaucoup pour votre confiance, à bientôt !',
+  },
+  {
+    authorName: 'Thomas R.',
+    rating: 5,
+    comment: 'Dépannage efficace, prix correct.',
+    publishedAt: '2026-07-11T11:20:00',
+    reply: 'Merci pour votre retour, ravi d’avoir pu vous dépanner rapidement.',
   },
 ];
 
 interface DemoAdvice {
+  /** Identifiant stable : la détection et le rapport ne reproposent pas ce conseil. */
+  key?: string;
   title: string;
   body: string;
   expectedEffect: string;
@@ -712,6 +756,7 @@ interface DemoAdvice {
 
 const ADVICES: DemoAdvice[] = [
   {
+    key: 'add-emergency-section',
     title: 'Ajoutez une section « Urgences 7j/7 »',
     body: '31 visiteurs sont arrivés en cherchant « dépannage urgent » ou « plombier dimanche ». Votre site ne mentionne pas vos interventions d’urgence au-dessus de la ligne de flottaison.',
     expectedEffect: 'Plus d’appels depuis mobile',
@@ -720,6 +765,7 @@ const ADVICES: DemoAdvice[] = [
     action: { type: 'ADD_SECTION', section: 'emergency' },
   },
   {
+    key: 'reply-reviews-demo',
     title: 'Répondez à vos 2 derniers avis Google',
     body: 'Deux avis de septembre n’ont pas de réponse. Répondre montre que vous êtes réactif, et Google en tient compte dans le classement local.',
     expectedEffect: 'Meilleure image sur Google Maps',
@@ -728,6 +774,7 @@ const ADVICES: DemoAdvice[] = [
     action: { type: 'REPLY_REVIEWS' },
   },
   {
+    key: 'faster-friday-callback',
     title: 'Rappelez plus vite le vendredi',
     body: 'Vos demandes du vendredi attendent en moyenne 9 h avant rappel, contre 2 h les autres jours. Deux d’entre elles ont été perdues ce mois-ci.',
     expectedEffect: 'Moins de prospects perdus',
@@ -741,7 +788,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Des demandes plus qualifiées',
     status: 'APPLIED',
     impact: 'MEDIUM',
-    reportMonth: 8,
+    reportMonth: 7,
     action: { type: 'OPEN_PAGE', path: '/realisations' },
   },
   {
@@ -790,7 +837,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Plus de visibilité sur Google Maps',
     status: 'APPLIED',
     impact: 'MEDIUM',
-    reportMonth: 8,
+    reportMonth: 7,
   },
   {
     title: 'Proposez un contrat d’entretien',
@@ -798,7 +845,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Revenus récurrents',
     status: 'IGNORED',
     impact: 'LOW',
-    reportMonth: 8,
+    reportMonth: 7,
   },
   {
     title: 'Publiez vos tarifs indicatifs',
@@ -806,7 +853,7 @@ const ADVICES: DemoAdvice[] = [
     expectedEffect: 'Des demandes mieux ciblées',
     status: 'IGNORED',
     impact: 'LOW',
-    reportMonth: 8,
+    reportMonth: 7,
   },
 ];
 
@@ -995,7 +1042,8 @@ async function main(): Promise<void> {
               month: monthStart(2026, report.month),
               headline: report.headline,
               summary: report.summary,
-              metrics: { leads: report.leads, advices: report.advices },
+              highlights: report.highlights,
+              metrics: { leads: report.leads, leadsPrevious: null, wonLeads: 0 },
               sentAt: monthStart(2026, report.month + 1),
             },
           });
@@ -1006,6 +1054,7 @@ async function main(): Promise<void> {
           data: ADVICES.map((advice, i) => ({
             siteId,
             reportId: advice.reportMonth ? reportIds.get(advice.reportMonth) : null,
+            key: advice.key ?? null,
             title: advice.title,
             body: advice.body,
             expectedEffect: advice.expectedEffect,
@@ -1019,8 +1068,22 @@ async function main(): Promise<void> {
               advice.status === 'TODO'
                 ? null
                 : new Date(
-                    Math.min(monthStart(2026, (advice.reportMonth ?? 8) + 1, 10).getTime(), NOW),
+                    Math.min(monthStart(2026, (advice.reportMonth ?? 7) + 1, 10).getTime(), NOW),
                   ),
+          })),
+        });
+
+        // Avis Google (synchro Business Profile à venir) : deux avis de septembre sans réponse.
+        await tx.review.createMany({
+          data: REVIEWS.map((review, i) => ({
+            siteId,
+            externalId: `demo-review-${i + 1}`,
+            authorName: review.authorName,
+            rating: review.rating,
+            comment: review.comment,
+            publishedAt: past(review.publishedAt),
+            reply: review.reply ?? null,
+            repliedAt: review.reply ? past(review.publishedAt) : null,
           })),
         });
 

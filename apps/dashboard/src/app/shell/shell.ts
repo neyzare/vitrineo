@@ -176,7 +176,7 @@ export class Shell {
         icon: 'lucideSparkles',
         link: '/conseils',
         badge: layout?.adviceTodo,
-        badgeLabel: 'à lire',
+        badgeLabel: 'à faire',
         locked: !!layout && !hasFeature(layout.plan, 'advice'),
       },
       { label: 'Abonnement', icon: 'lucideCreditCard', link: '/abonnement' },

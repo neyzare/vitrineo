@@ -244,7 +244,10 @@ export interface MonthlyReport {
   month: IsoDate;
   headline: string;
   summary: string;
-  metrics: Record<string, number>;
+  highlights: string[];
+  metrics: Record<string, number | null>;
+  /** Modèle d'IA rédacteur ; `null` : rapport par règles. */
+  model: string | null;
   sentAt: IsoDateTime | null;
 }
 

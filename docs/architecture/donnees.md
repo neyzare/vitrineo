@@ -84,7 +84,8 @@ estimée côté serveur au moment de la requête, puis l'IP est oubliée.
 | Table           | Rôle                                                                                                                                                  |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Advice`        | Conseil de l'IA : texte, effet attendu, impact, statut (`TODO`, `APPLIED`, `IGNORED`), action du bouton principal. `key` évite de reproposer le même conseil. |
-| `MonthlyReport` | Rapport du mois (un par site et par mois) avec ses chiffres clés figés.                                                                               |
+| `MonthlyReport` | Rapport du mois (un par site et par mois) : titre, résumé, points forts (`highlights`), chiffres clés figés (`ReportMetrics`), modèle d'IA rédacteur (`null` : rapport par règles). |
+| `Review`        | Avis Google d'un site (note, commentaire, réponse publiée) et brouillon de réponse rédigé par l'IA. Unique par `externalId` Google ; rempli par la synchro Business Profile (à venir) et par le seed. |
 
 Ni `Advice` ni `MonthlyReport` ne doivent contenir de données personnelles (noms de
 prospects) : ils ne sont pas purgés avec les prospects.

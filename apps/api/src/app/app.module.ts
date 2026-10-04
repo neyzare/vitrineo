@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from '@vitrio/server-prisma';
 import { DEFAULT_JOB_OPTIONS } from '@vitrio/server-queues';
 import type Redis from 'ioredis';
+import { AdviceModule } from '../advice/advice.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
 import { ContentModule } from '../content/content.module';
@@ -63,6 +64,7 @@ import { SitesModule } from '../sites/sites.module';
     BillingModule,
     DomainsContextModule,
     DomainsModule,
+    AdviceModule,
   ],
   controllers: [HealthController],
 })

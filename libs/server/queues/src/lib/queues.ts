@@ -13,6 +13,7 @@ export const QUEUES = {
   ai: 'ai',
   billing: 'billing',
   domains: 'domains',
+  reports: 'reports',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -26,7 +27,17 @@ export const NOTIFICATION_JOBS = {
   paymentFailed: 'payment-failed',
   /** Site mis en pause (impayé ou fin d'abonnement). */
   sitePaused: 'site-paused',
+  /** Rapport mensuel (maquette EmailRapport), une fois par rapport. */
+  monthlyReport: 'monthly-report',
 } as const;
+
+/** E-mail du rapport mensuel : relu en base (le rapport porte `sentAt`). */
+export interface MonthlyReportMailJob {
+  siteId: string;
+  reportId: string;
+}
+
+export const monthlyReportMailJobId = (reportId: string) => `monthly-report-${reportId}`;
 
 /**
  * E-mail de facturation d'un site. `reference` rend l'envoi unique (facture, abonnement) :
@@ -83,7 +94,8 @@ export interface PasswordResetJob {
   email: string;
 }
 
-export type NotificationJob = PasswordResetJob | LeadReceivedJob | BillingNotificationJob;
+export type NotificationJob =
+  PasswordResetJob | LeadReceivedJob | BillingNotificationJob | MonthlyReportMailJob;
 
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {
@@ -273,6 +285,45 @@ export const domainJobId = {
   register: (domainId: string) => `register-${domainId}`,
   /** Une vérification par domaine et par minute au plus (bouton « Vérifier maintenant »). */
   check: (domainId: string, at = Date.now()) => `check-${domainId}-${Math.floor(at / 60_000)}`,
+};
+
+/** Jobs de la file `reports` (étape 13). */
+export const REPORT_JOBS = {
+  /** Le 1er du mois (heure de Paris) : un job `generate-report` par site éligible. */
+  scheduleMonthly: 'schedule-monthly-reports',
+  /** Rapport d'un site pour un mois : agrégats anonymes, rédaction par l'IA, conseils. */
+  generate: 'generate-report',
+  /** Le lundi : un job `detect-advice` par site éligible. */
+  scheduleDetection: 'schedule-advice-detection',
+  /** Détection ponctuelle : recherche fréquente sans section, avis sans réponse, rappels. */
+  detect: 'detect-advice',
+  /** Brouillon de réponse à un avis Google, rédigé par l'IA. */
+  draftReviewReply: 'draft-review-reply',
+} as const;
+
+export interface GenerateReportJob {
+  siteId: string;
+  /** Premier jour du mois couvert (`2026-09-01`). */
+  month: string;
+  /** Lancement à la main : remplace le rapport du mois s'il existe (sans renvoyer l'e-mail). */
+  force?: boolean;
+}
+
+export interface DetectAdviceJob {
+  siteId: string;
+}
+
+export interface DraftReviewReplyJob {
+  siteId: string;
+  reviewId: string;
+}
+
+export const reportJobId = {
+  generate: (siteId: string, month: string) => `report-${siteId}-${month}`,
+  detect: (siteId: string, week: string) => `detect-${siteId}-${week}`,
+  /** Une proposition par avis et par minute (une autre peut être demandée ensuite). */
+  draftReviewReply: (reviewId: string, at = Date.now()) =>
+    `review-draft-${reviewId}-${Math.floor(at / 60_000)}`,
 };
 
 /** Jobs de la file `ai`. */

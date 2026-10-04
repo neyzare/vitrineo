@@ -24,6 +24,11 @@ export const TRAFFIC_SOURCE_LABELS: Readonly<Record<TrafficSource, string>> = {
   OTHER: 'Autres',
 };
 
+/** « de septembre », « d’août », « d’octobre » (élision devant une voyelle). */
+export function ofMonth(month: string): string {
+  return /^[aeiouyéè]/i.test(month) ? `d’${month}` : `de ${month}`;
+}
+
 export const DEVICE_TYPE_LABELS: Readonly<Record<DeviceType, string>> = {
   MOBILE: 'Téléphone',
   DESKTOP: 'Ordinateur',

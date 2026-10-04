@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
+import { adviceLink } from '../advice/advice-actions';
 import {
   type DashboardAdvice,
+  parseAdviceAction,
   type Funnel,
   leadSourceLabel,
   type PendingLead,
@@ -333,9 +335,8 @@ export class AdviceBanner {
   readonly advice = input.required<DashboardAdvice>();
   readonly later = output<void>();
 
-  private readonly addsSection = computed(() => this.advice().action?.['type'] === 'ADD_SECTION');
-  protected readonly actionLink = computed(() => (this.addsSection() ? '/mon-site' : '/conseils'));
-  protected readonly actionLabel = computed(() =>
-    this.addsSection() ? 'Ajouter la section' : 'Voir le conseil',
-  );
+  /** Même bouton que l'écran Conseils IA, sinon l'écran des conseils. */
+  private readonly action = computed(() => adviceLink(parseAdviceAction(this.advice().action)));
+  protected readonly actionLink = computed(() => this.action()?.link ?? '/conseils');
+  protected readonly actionLabel = computed(() => this.action()?.label ?? 'Voir le conseil');
 }
