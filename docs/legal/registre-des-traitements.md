@@ -25,7 +25,7 @@ Vitrio intervient avec deux rôles :
 | Personnes concernées  | Clients et collaborateurs invités.                                                                           |
 | Données               | Nom, prénom, e-mail, téléphone, empreinte du mot de passe (argon2id), identifiant Google si connexion Google. |
 | Destinataires         | Équipe Vitrio habilitée ; hébergeur [nom, pays].                                                              |
-| Durée de conservation | Durée du contrat. Suppression du compte : effacement immédiat (job `delete-site`).                            |
+| Durée de conservation | Durée du contrat. Suppression du compte : site hors ligne dès la demande, données effacées par une tâche de fond dans la foulée (reprise automatique chaque nuit en cas d'échec). |
 | Sécurité              | Sessions opaques dont seule l'empreinte est stockée ; jetons d'invitation à usage unique, 7 jours.           |
 
 ## 2. Abonnement et facturation
@@ -36,7 +36,7 @@ Vitrio intervient avec deux rôles :
 | Base légale           | Exécution du contrat ; obligation légale (comptabilité).                                         |
 | Données               | Formule, statut, résumé de carte (marque, 4 derniers chiffres), factures.                       |
 | Destinataires         | Stripe (prestataire de paiement, [pays, garanties de transfert]).                               |
-| Durée de conservation | Factures : 10 ans chez Stripe (Code de commerce, art. L123-22). Copie Vitrio effacée avec le compte. |
+| Durée de conservation | Factures : conservées chez Stripe ; client Stripe (coordonnées, moyen de paiement) supprimé avec le compte. **À valider par le juriste** : l'article L123-22 du Code de commerce impose 10 ans de conservation à Vitrio, alors que sa copie est effacée. |
 
 ## 3. Site du client et noms de domaine
 
@@ -45,7 +45,7 @@ Vitrio intervient avec deux rôles :
 | Finalité              | Héberger et publier le site, réserver et renouveler le nom de domaine.                      |
 | Base légale           | Exécution du contrat.                                                                       |
 | Données               | Contenus du site, coordonnées professionnelles, photos (métadonnées EXIF et GPS retirées).  |
-| Destinataires         | Hébergeur et stockage d'images [nom, pays] ; OVHcloud (registrar, France).                  |
+| Destinataires         | Hébergeur et stockage d'images [nom, pays] ; OVHcloud (registrar, France). Domaine acheté par Vitrio : renouvellement coupé à la suppression du compte, le domaine expire à son échéance. |
 | Durée de conservation | Durée du contrat ; 30 dernières versions du contenu ; effacement à la suppression du compte. |
 
 ## 4. Rédaction et conseils par l'IA
@@ -85,4 +85,4 @@ Vitrio intervient avec deux rôles :
 - Chiffrement en transit (HTTPS) ; jetons des intégrations Google chiffrés (AES-256-GCM).
 - Export complet en libre-service (archive privée, téléchargeable 7 jours par un
   propriétaire connecté), suppression du compte en libre-service.
-- Sauvegardes : [fréquence, durée, lieu].
+- Sauvegardes : [fréquence, durée, lieu]. Les données effacées y restent jusqu'à leur rotation : à préciser.
