@@ -6,7 +6,7 @@
  * Passer `LEGAL_DOCUMENTS_REVIEWED` à `true` une fois validés retire l'avertissement des pages.
  * Registre des traitements correspondant : docs/legal/registre-des-traitements.md.
  */
-import { PLAN_DETAILS, PLAN_IDS, PLAN_MONTHLY_PRICE_CENTS } from './plans';
+import { PLAN_MONTHLY_PRICE_CENTS } from './plans';
 
 export const LEGAL_DOCUMENTS_REVIEWED = false;
 
@@ -62,7 +62,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       title: 'Combien de temps',
       paragraphs: [],
       items: [
-        'Compte et site : pendant le contrat ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
+        'Compte et site : tant que le compte existe, y compris après la fin de l’abonnement [durée maximale à définir] ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
         'Demandes reçues : supprimées automatiquement après la durée choisie par le professionnel (6 mois à 3 ans sans activité, 3 ans par défaut).',
         'Statistiques brutes : 13 mois au plus, ensuite seuls des totaux quotidiens anonymes restent.',
         'Factures : conservées pendant la durée imposée par la loi comptable [à préciser].',
@@ -133,10 +133,12 @@ export const TERMS_OF_SALE: LegalDocument = {
       paragraphs: [
         'Trois formules sont proposées, facturées par mois ou par an (l’abonnement annuel équivaut à dix mois). Prix hors taxes, TVA en sus au taux en vigueur :',
       ],
-      items: PLAN_IDS.map(
-        (plan) =>
-          `${PLAN_DETAILS[plan].label} : ${euros(PLAN_MONTHLY_PRICE_CENTS[plan])} HT par mois. ${PLAN_DETAILS[plan].description}.`,
-      ),
+      items: [
+        `Essentiel : ${euros(PLAN_MONTHLY_PRICE_CENTS.essentiel)} HT par mois. Site adapté au métier, hébergement, nom de domaine, maintenance et statistiques de base.`,
+        `Pro : ${euros(PLAN_MONTHLY_PRICE_CENTS.pro)} HT par mois. Tout Essentiel, avec le suivi des demandes de clients, les statistiques avancées et Search Console, le rapport mensuel et les conseils de l’IA, et les alertes SMS.`,
+        `Premium : ${euros(PLAN_MONTHLY_PRICE_CENTS.premium)} HT par mois. Tout Pro, avec deux modifications du site par mois faites par Vitrio. Les fonctionnalités annoncées comme à venir (pages par ville, prise de rendez-vous) sont ajoutées dès leur mise en service, sans supplément ; elles ne sont pas dues avant.`,
+        'Un changement de formule en cours de période est facturé au prorata.',
+      ],
     },
     {
       title: 'Souscription et mise en ligne',
@@ -147,7 +149,8 @@ export const TERMS_OF_SALE: LegalDocument = {
     {
       title: 'Durée et résiliation',
       paragraphs: [
-        'L’abonnement est sans engagement de durée : il se renouvelle à chaque période et peut être résilié à tout moment depuis l’espace client. La résiliation prend effet à la fin de la période payée ; aucun remboursement au prorata n’est dû. À l’échéance, le site est mis en pause ; les données restent disponibles [durée] puis sont supprimées. Le client peut à tout moment exporter ses données ou supprimer son compte.',
+        'L’abonnement est sans engagement de durée : il se renouvelle à chaque période et peut être résilié à tout moment depuis l’espace client. La résiliation prend effet à la fin de la période payée ; aucun remboursement au prorata n’est dû. À l’échéance, le site est mis en pause et les données restent conservées tant que le compte existe [durée maximale de conservation après résiliation à définir].',
+        'Le client peut à tout moment exporter ses données ou supprimer son compte. La suppression du compte met le site hors ligne et résilie l’abonnement immédiatement, sans remboursement de la période en cours ; le code de transfert du nom de domaine doit être récupéré avant, il n’est plus accessible ensuite.',
       ],
     },
     {
@@ -159,7 +162,7 @@ export const TERMS_OF_SALE: LegalDocument = {
     {
       title: 'Nom de domaine',
       paragraphs: [
-        'Le nom de domaine inclus est enregistré au nom de l’entreprise du client, qui en est titulaire. Vitrio le renouvelle tant que l’abonnement est actif. Le client peut le transférer à tout moment grâce au code de transfert disponible dans son espace. Après la fin de l’abonnement, il n’est plus renouvelé par Vitrio.',
+        'Le nom de domaine inclus est choisi parmi les adresses disponibles en .fr ou .com, dans la limite de [montant] € HT par an ; il est enregistré au nom de l’entreprise du client, qui en est titulaire [à valider avec le registrar]. Vitrio le renouvelle tant que l’abonnement est actif. Le client peut le transférer à tout moment grâce au code de transfert disponible dans son espace. Après la fin de l’abonnement ou la suppression du compte, il n’est plus renouvelé par Vitrio.',
       ],
     },
     {

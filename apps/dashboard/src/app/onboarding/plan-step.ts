@@ -142,7 +142,24 @@ import { OnboardingStore } from './onboarding-store';
               [ngModel]="accepted()"
               (ngModelChange)="accepted.set($event); termsError.set(false)"
             />
-            J’accepte les conditions générales de vente et la politique de confidentialité.
+            <span>
+              J’accepte les
+              <a
+                href="/cgv"
+                target="_blank"
+                rel="noopener"
+                class="font-semibold text-primary underline hover:text-primary-dark"
+                >conditions générales de vente</a
+              >
+              et la
+              <a
+                href="/confidentialite"
+                target="_blank"
+                rel="noopener"
+                class="font-semibold text-primary underline hover:text-primary-dark"
+                >politique de confidentialité</a
+              >.
+            </span>
           </label>
           <button
             vtButton

@@ -1,27 +1,43 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LEGAL_DOCUMENTS_REVIEWED, PRIVACY_POLICY } from '@vitrio/shared-types';
+import {
+  LEGAL_DOCUMENTS_REVIEWED,
+  type LegalDocument,
+  PRIVACY_POLICY,
+  TERMS_OF_SALE,
+} from '@vitrio/shared-types';
+
+const DOCUMENTS: Readonly<Record<'privacy' | 'terms', LegalDocument>> = {
+  privacy: PRIVACY_POLICY,
+  terms: TERMS_OF_SALE,
+};
+
+const dateFormat = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 
 /**
- * Politique de confidentialité de Vitrio (page publique, modèle à valider). Texte partagé
- * avec la landing : `PRIVACY_POLICY` dans libs/shared/types.
+ * Document juridique de Vitrio (page publique, modèle à valider) : politique de confidentialité
+ * ou conditions générales de vente, selon la route (`data.document`). Textes partagés avec la
+ * landing (libs/shared/types/src/lib/legal.ts).
  */
 @Component({
-  selector: 'vt-privacy-page',
+  selector: 'vt-legal-document-page',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-h-dvh bg-background px-4 py-10 sm:px-8' },
   template: `
     <main class="mx-auto flex max-w-[720px] flex-col gap-6">
-      <a routerLink="/" class="flex w-fit items-center gap-2.5" aria-label="Vitrio, accueil">
+      <a routerLink="/" class="flex w-fit items-center gap-2.5">
         <span
           class="flex size-8 items-center justify-center rounded-nav bg-primary font-display text-lg font-extrabold tracking-[-0.02em] text-surface"
           aria-hidden="true"
           >V</span
         >
-        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink" aria-hidden="true"
-          >Vitrio</span
-        >
+        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Vitrio</span>
       </a>
 
       @if (!reviewed) {
@@ -35,13 +51,13 @@ import { LEGAL_DOCUMENTS_REVIEWED, PRIVACY_POLICY } from '@vitrio/shared-types';
 
       <div class="flex flex-col gap-2">
         <h1 class="font-display text-[30px] font-bold tracking-[-0.02em] text-ink">
-          Politique de confidentialité
+          {{ current().title }}
         </h1>
-        <p class="text-sm text-muted">Dernière mise à jour : 4 octobre 2026</p>
+        <p class="text-sm text-muted">Dernière mise à jour : {{ updatedOn() }}</p>
       </div>
 
       <div class="flex flex-col gap-6 rounded-card border border-line bg-surface p-5 sm:p-8">
-        @for (section of sections; track section.title) {
+        @for (section of current().sections; track section.title) {
           <section class="flex flex-col gap-2.5">
             <h2 class="text-base font-semibold text-ink">{{ section.title }}</h2>
             @for (paragraph of section.paragraphs; track $index) {
@@ -60,7 +76,12 @@ import { LEGAL_DOCUMENTS_REVIEWED, PRIVACY_POLICY } from '@vitrio/shared-types';
     </main>
   `,
 })
-export class PrivacyPage {
+export class LegalDocumentPage {
+  /** Document à afficher (`data.document` de la route). */
+  readonly document = input<'privacy' | 'terms'>('privacy');
+  protected readonly current = computed(() => DOCUMENTS[this.document()]);
+  protected readonly updatedOn = computed(() =>
+    dateFormat.format(new Date(`${this.current().updatedOn}T00:00:00Z`)),
+  );
   protected readonly reviewed = LEGAL_DOCUMENTS_REVIEWED;
-  protected readonly sections = PRIVACY_POLICY.sections;
 }
