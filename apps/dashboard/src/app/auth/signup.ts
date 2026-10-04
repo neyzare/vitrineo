@@ -1,13 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@vitrio/shared-types';
 import { Button, Field, TextInput } from '@vitrio/ui';
 import { AuthStore } from '../core/auth/auth-store';
+import { safeRedirect } from '../core/auth/redirect';
 import { apiErrorMessage } from '../core/http-errors';
 import { AuthLayout } from './auth-layout';
 
-/** Création du compte ; la création du site se fait ensuite dans l'onboarding. */
+/**
+ * Création du compte ; la création du site se fait ensuite dans l'onboarding. Avec
+ * `?redirect=` (lien d'invitation), on y retourne au lieu de lancer l'onboarding.
+ */
 @Component({
   selector: 'vt-signup',
   imports: [ReactiveFormsModule, RouterLink, AuthLayout, Button, Field, TextInput],
@@ -79,6 +83,7 @@ import { AuthLayout } from './auth-layout';
         Déjà un compte ?
         <a
           routerLink="/connexion"
+          [queryParams]="redirect() ? { redirect: redirect() } : {}"
           class="inline-block py-2 font-semibold text-primary hover:text-primary-dark"
           >Se connecter</a
         >
@@ -86,9 +91,14 @@ import { AuthLayout } from './auth-layout';
     </vt-auth-layout>
   `,
 })
-export class Signup {
+export class Signup implements OnInit {
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
+
+  /** Page à rejoindre après la création du compte (`?redirect=`), chemins internes seulement. */
+  readonly redirect = input<string>();
+  /** Adresse proposée (`?email=`, lien d'invitation). */
+  readonly email = input<string>();
 
   protected readonly passwordHint = `Au moins ${PASSWORD_MIN_LENGTH} caractères.`;
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -107,6 +117,11 @@ export class Signup {
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  ngOnInit(): void {
+    const email = this.email();
+    if (email) this.form.controls.email.setValue(email);
+  }
+
   protected async submit(): Promise<void> {
     // Bouton laissé actif pendant l'envoi (il garde le focus clavier) : on ignore le double envoi.
     if (this.pending()) return;
@@ -123,7 +138,8 @@ export class Signup {
     this.error.set(null);
     try {
       await this.store.signup(this.form.getRawValue());
-      await this.router.navigateByUrl('/inscription/metier');
+      const redirect = this.redirect();
+      await this.router.navigateByUrl(redirect ? safeRedirect(redirect) : '/inscription/metier');
     } catch (error) {
       this.error.set(apiErrorMessage(error, 'Création du compte impossible. Réessayez.'));
     } finally {

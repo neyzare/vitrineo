@@ -97,6 +97,22 @@ export const appRoutes: Route[] = [
     ],
   },
   {
+    // Lien de l'e-mail d'invitation : page publique, l'acceptation exige une session.
+    path: 'invitation',
+    title: 'Invitation - Vitrio',
+    loadComponent: () => import('./settings/invitation-page').then((m) => m.InvitationPage),
+  },
+  {
+    path: 'confidentialite',
+    title: 'Politique de confidentialité - Vitrio',
+    loadComponent: () => import('./legal/privacy-page').then((m) => m.PrivacyPage),
+  },
+  {
+    path: 'compte-supprime',
+    title: 'Compte supprimé - Vitrio',
+    loadComponent: () => import('./settings/account-deleted').then((m) => m.AccountDeleted),
+  },
+  {
     // Planche du design system : disponible en développement uniquement.
     path: 'styleguide',
     canMatch: [() => isDevMode()],
@@ -170,6 +186,18 @@ export const appRoutes: Route[] = [
         canActivate: [hasSiteGuard],
         title: 'Nom de domaine - Vitrio',
         loadComponent: () => import('./domains/domains-page').then((m) => m.DomainsPage),
+      },
+      {
+        path: 'parametres',
+        canActivate: [hasSiteGuard],
+        title: 'Paramètres - Vitrio',
+        loadComponent: () => import('./settings/settings-page').then((m) => m.SettingsPage),
+      },
+      {
+        path: 'parametres/:tab',
+        canActivate: [hasSiteGuard],
+        title: 'Paramètres - Vitrio',
+        loadComponent: () => import('./settings/settings-page').then((m) => m.SettingsPage),
       },
       // Ancienne page d'attente (avant l'onboarding) : l'inscription la remplace.
       { path: 'bienvenue', redirectTo: '/inscription' },

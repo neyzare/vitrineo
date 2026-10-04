@@ -35,6 +35,8 @@ export interface AuthUser {
   email: string;
   firstName: string;
   lastName: string;
+  /** Numéro de téléphone du compte (SMS des demandes urgentes), s'il est renseigné. */
+  phone: string | null;
   hasPassword: boolean;
 }
 

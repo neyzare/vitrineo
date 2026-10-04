@@ -1,0 +1,88 @@
+# Registre des traitements de Vitrio
+
+> **Modèle à faire relire par un juriste.** Ce registre a été rédigé à partir du
+> fonctionnement réel de l'application (étape 14). Il n'a pas encore été validé : les
+> mentions entre crochets sont à compléter, les bases légales et les durées à confirmer.
+
+Responsable de traitement : [raison sociale de Vitrio], [adresse], [SIREN].
+Contact pour la protection des données : [adresse e-mail dédiée].
+Dernière mise à jour : 4 octobre 2026.
+
+Vitrio intervient avec deux rôles :
+
+- **responsable de traitement** pour les données de ses clients (les professionnels qui
+  utilisent Vitrio) : traitements 1 à 5 ;
+- **sous-traitant** (article 28 du RGPD) pour les données des prospects que ses clients
+  reçoivent par leur site : traitement 6. Le client est alors responsable de traitement ;
+  un accord de sous-traitance doit figurer dans les conditions générales.
+
+## 1. Gestion des comptes et des accès
+
+| Rubrique              | Contenu                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Finalité              | Créer et sécuriser l'espace du client, gérer les collaborateurs invités.                                     |
+| Base légale           | Exécution du contrat.                                                                                        |
+| Personnes concernées  | Clients et collaborateurs invités.                                                                           |
+| Données               | Nom, prénom, e-mail, téléphone, empreinte du mot de passe (argon2id), identifiant Google si connexion Google. |
+| Destinataires         | Équipe Vitrio habilitée ; hébergeur [nom, pays].                                                              |
+| Durée de conservation | Durée du contrat. Suppression du compte : site hors ligne dès la demande, données effacées par une tâche de fond dans la foulée (reprise automatique chaque nuit en cas d'échec). |
+| Sécurité              | Sessions opaques dont seule l'empreinte est stockée ; jetons d'invitation à usage unique, 7 jours.           |
+
+## 2. Abonnement et facturation
+
+| Rubrique              | Contenu                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| Finalité              | Encaisser l'abonnement, produire les factures.                                                  |
+| Base légale           | Exécution du contrat ; obligation légale (comptabilité).                                         |
+| Données               | Formule, statut, résumé de carte (marque, 4 derniers chiffres), factures.                       |
+| Destinataires         | Stripe (prestataire de paiement, [pays, garanties de transfert]).                               |
+| Durée de conservation | Factures : conservées chez Stripe ; client Stripe (coordonnées, moyen de paiement) supprimé avec le compte. **À valider par le juriste** : l'article L123-22 du Code de commerce impose 10 ans de conservation à Vitrio, alors que sa copie est effacée. |
+
+## 3. Site du client et noms de domaine
+
+| Rubrique              | Contenu                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| Finalité              | Héberger et publier le site, réserver et renouveler le nom de domaine.                      |
+| Base légale           | Exécution du contrat.                                                                       |
+| Données               | Contenus du site, coordonnées professionnelles, photos (métadonnées EXIF et GPS retirées).  |
+| Destinataires         | Hébergeur et stockage d'images [nom, pays] ; OVHcloud (registrar, France). Domaine acheté par Vitrio : renouvellement coupé à la suppression du compte, le domaine expire à son échéance. |
+| Durée de conservation | Durée du contrat ; 30 dernières versions du contenu ; effacement à la suppression du compte. |
+
+## 4. Rédaction et conseils par l'IA
+
+| Rubrique              | Contenu                                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Finalité              | Rédiger les textes du site, le rapport mensuel, les conseils et les brouillons de réponse aux avis.                           |
+| Base légale           | Exécution du contrat.                                                                                                         |
+| Données envoyées      | Métier, activité, statistiques agrégées et anonymes, recherches Google. Jamais les coordonnées des prospects ni le nom des auteurs d'avis. |
+| Destinataires         | Anthropic (API Claude, [pays, garanties de transfert, absence d'entraînement sur les données]).                               |
+| Durée de conservation | Textes produits : durée du contrat.                                                                                           |
+
+## 5. Notifications et statistiques de visite
+
+| Rubrique              | Contenu                                                                                                                        |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité              | Prévenir le client d'une demande, envoyer récaps et rapports ; mesurer l'audience des sites.                                    |
+| Base légale           | Exécution du contrat (préférences réglables dans Paramètres) ; intérêt légitime pour la mesure d'audience.                      |
+| Données               | E-mail et téléphone du client ; statistiques **sans cookie, sans adresse IP stockée, sans identifiant persistant** (exemption de consentement, à confirmer au regard des lignes directrices de la CNIL). |
+| Destinataires         | Prestataire d'e-mails [nom, pays] ; Brevo (SMS, France).                                                                        |
+| Durée de conservation | Événements bruts : 13 mois au plus (partitions mensuelles), puis agrégats quotidiens anonymes.                                  |
+
+## 6. Prospects des clients (Vitrio sous-traitant)
+
+| Rubrique              | Contenu                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Finalité              | Recevoir et suivre les demandes faites sur le site du client, pour le compte du client.                                     |
+| Base légale           | Déterminée par le client (en général : mesures précontractuelles à la demande du prospect).                                 |
+| Données               | Nom, e-mail, téléphone, ville, message, historique des échanges, page d'arrivée et recherche Google si connue.              |
+| Destinataires         | Le client et ses collaborateurs ; sous-traitants ultérieurs de Vitrio (hébergeur, e-mails, SMS).                             |
+| Durée de conservation | Réglable par le client : 6 mois, 1, 2 ou 3 ans sans activité (3 ans par défaut, recommandation CNIL). Purge chaque nuit.     |
+| Droits                | Le client exerce les droits de ses prospects depuis la fiche (suppression) et l'export ; Vitrio l'assiste sur demande.       |
+
+## Mesures de sécurité communes
+
+- Isolation des données par site, vérifiée à chaque requête et par des tests automatisés.
+- Chiffrement en transit (HTTPS) ; jetons des intégrations Google chiffrés (AES-256-GCM).
+- Export complet en libre-service (archive privée, téléchargeable 7 jours par un
+  propriétaire connecté), suppression du compte en libre-service.
+- Sauvegardes : [fréquence, durée, lieu]. Les données effacées y restent jusqu'à leur rotation : à préciser.

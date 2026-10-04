@@ -7,7 +7,8 @@ import { z } from 'zod';
  * partagé par l'API (envois présignés) et le worker (traitement). Deux dossiers :
  * - `uploads/<siteId>/<mediaId>` : originaux envoyés par le navigateur, privés, expirés au
  *   bout d'un jour par une règle du bucket ;
- * - `sites/<siteId>/<mediaId>.webp` : images traitées, en lecture publique (`S3_PUBLIC_URL`).
+ * - `sites/<siteId>/<mediaId>.webp` : images traitées, en lecture publique (`S3_PUBLIC_URL`) ;
+ * - `exports/<siteId>/<exportId>.zip` : exports RGPD, privés, lus seulement par l'API.
  */
 export interface StorageConfig {
   /** Point d'accès S3 (vide : AWS, déduit de la région). */
@@ -130,8 +131,12 @@ export function createS3Client(config: StorageConfig): S3Client {
 export const STORAGE_KEYS = {
   upload: (siteId: string, mediaId: string) => `uploads/${siteId}/${mediaId}`,
   image: (siteId: string, mediaId: string) => `sites/${siteId}/${mediaId}.webp`,
-  /** Toutes les images publiques d'un site (suppression du site, étape 14). */
+  /** Archive d'export des données (privée, effacée après `DATA_EXPORT_TTL_DAYS`). */
+  dataExport: (siteId: string, exportId: string) => `exports/${siteId}/${exportId}.zip`,
+  /** Tous les objets d'un site, par dossier (suppression du site, étape 14). */
   sitePrefix: (siteId: string) => `sites/${siteId}/`,
+  uploadPrefix: (siteId: string) => `uploads/${siteId}/`,
+  exportPrefix: (siteId: string) => `exports/${siteId}/`,
 } as const;
 
 export function publicObjectUrl(config: StorageConfig, key: string): string {

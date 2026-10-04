@@ -86,11 +86,18 @@ async function main(): Promise<void> {
             Filter: { Prefix: 'uploads/' },
             Expiration: { Days: 1 },
           },
+          {
+            // Filet de sécurité : le worker efface déjà chaque archive à son expiration.
+            ID: 'expire-exports',
+            Status: 'Enabled',
+            Filter: { Prefix: 'exports/' },
+            Expiration: { Days: 8 },
+          },
         ],
       },
     }),
   );
-  console.log('Originaux (uploads/*) supprimés au bout d’un jour.');
+  console.log('Originaux (uploads/*) supprimés au bout d’un jour, exports (exports/*) de 8.');
 }
 
 main().catch((error: unknown) => {

@@ -7,10 +7,11 @@ export interface BillingMailContext {
   siteName: string;
 }
 
-const button = (href: string, label: string) =>
+/** Bouton principal d'un e-mail (repris par les e-mails RGPD et d'invitation). */
+export const button = (href: string, label: string) =>
   `<a href="${escapeHtml(href)}" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#0e7c66;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none">${escapeHtml(label)}</a>`;
 
-const paragraph = (text: string) =>
+export const paragraph = (text: string) =>
   `<p style="margin:0 0 22px;font-size:15px;line-height:1.55;color:#334155">${escapeHtml(text)}</p>`;
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {

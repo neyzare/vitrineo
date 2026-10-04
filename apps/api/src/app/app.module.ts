@@ -15,12 +15,14 @@ import { type ApiEnv, validateApiEnv } from '../config/env';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { DomainsContextModule } from '../domains/domains.context';
 import { DomainsModule } from '../domains/domains.module';
+import { GdprModule } from '../gdpr/gdpr.module';
 import { HealthController } from '../health/health.controller';
 import { IntegrationsModule } from '../integrations/integrations.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { LeadsModule } from '../leads/leads.module';
 import { MediaModule } from '../media/media.module';
 import { OnboardingModule } from '../onboarding/onboarding.module';
+import { SettingsModule } from '../settings/settings.module';
 import { BillingModule } from '../billing/billing.module';
 import { StripeModule } from '../billing/stripe.module';
 import { SitesModule } from '../sites/sites.module';
@@ -65,6 +67,8 @@ import { SitesModule } from '../sites/sites.module';
     DomainsContextModule,
     DomainsModule,
     AdviceModule,
+    SettingsModule,
+    GdprModule,
   ],
   controllers: [HealthController],
 })

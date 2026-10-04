@@ -45,6 +45,7 @@ restent identiques à ceux du schéma (`libs/server/prisma/src/lib/enum-parity.s
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Site`        | Le tenant : nom, sous-domaine (`slug`), métier, style, typographie, statut, durée de conservation des prospects, étape d'onboarding et réponses de l'inscription (`onboarding`, JSON validé par Zod). `publishedContentId` désigne la version en ligne (clé composite : forcément une version de ce site). Voir `onboarding.md`. |
 | `SiteMember`  | Qui a accès à quel site, et avec quel rôle (`OWNER`, `EDITOR`). C'est la table que lira le `SiteAccessGuard`.                                                                                          |
+| `SiteInvitation` | Invitation d'un collaborateur (e-mail, rôle, invitant). Seul le SHA-256 du jeton du lien est stocké (tiré par le worker à l'envoi) ; une invitation par adresse et par site, 7 jours. Voir `rgpd.md`. |
 | `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`) et apparence (couleur, modèle, typographie), versionnés : `version` croissante par site, statut brouillon / publié / archivé, `revision` (verrou optimiste du brouillon), `schemaVersion` pour migrer le format. Un seul brouillon par site (index unique partiel). Voir `editeur.md`. |
 | `Media`       | Photo envoyée par l'éditeur : statut (envoi, traitement, prête, échec), URL publique et dimensions de l'image traitée. Fichiers sous `uploads/<siteId>/` puis `sites/<siteId>/` dans le stockage S3. |
 | `Domain`      | Sous-domaine Vitrio, domaine inclus acheté par Vitrio (`managedByVitrio`) ou domaine du client relié. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut (`REGISTERING` → `PENDING_VERIFICATION` → `ACTIVE`, `FAILED`, `EXPIRED`), commande en étapes (`registrarCartId`, `registrarOrderId`), dernier problème (`lastIssue`), dates d'enregistrement et d'expiration. Index uniques partiels : un seul domaine principal et un seul domaine inclus non échoué par site (voir `domaines.md`). |
@@ -95,6 +96,7 @@ prospects) : ils ne sont pas purgés avec les prospects.
 | Table                  | Rôle                                                                                                                                     |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `NotificationSettings` | Préférences de notification du site (e-mail, SMS urgent, push, relance après délai, récapitulatifs).                                     |
+| `DataExport`           | Export RGPD d'un site : statut (`PENDING`, `READY`, `FAILED`, `EXPIRED`), taille, date d'effacement. Archive dans `exports/<siteId>/` (S3 privé). Voir `rgpd.md`. |
 | `Integration`          | Connexions Google (Search Console, fiche Google Business). Jetons OAuth chiffrés en AES-256-GCM par l'application, `encryptionKeyVersion` permet de faire tourner la clé. |
 
 ## Partitionnement de `AnalyticsEvent`
@@ -144,10 +146,13 @@ pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.pris
 
 ## RGPD
 
-- Prospects supprimés automatiquement `Site.leadRetentionMonths` mois (36 par défaut) après
-  leur dernière activité (`Lead.lastActivityAt`, index `siteId, lastActivityAt`).
-- Suppression d'un site : cascade sur toutes les tables métier. À faire par un job BullMQ
-  (étape 14), pas dans une requête HTTP, à cause du volume des événements bruts.
+- Prospects supprimés chaque nuit `Site.leadRetentionMonths` mois (6, 12, 24 ou 36 ; 36 par
+  défaut, contrainte CHECK) après leur dernière activité (`Lead.lastActivityAt`, index
+  `siteId, lastActivityAt`).
+- Suppression d'un site à la demande du propriétaire : `Site.deletionRequestedAt` et statut
+  `CLOSED` posés par l'API, puis job BullMQ `delete-site` (pas dans la requête HTTP, à cause du
+  volume des événements bruts) : cascade sur toutes les tables métier.
+- Export complet, invitations, documents juridiques : voir `rgpd.md`.
 - Aucune IP stockée, nulle part.
 
 ## Seed
@@ -203,7 +208,7 @@ Compromis acceptés en attendant la vérification de l'adresse e-mail à l'inscr
 ## Prévu aux étapes suivantes
 
 - Vérification de l'adresse e-mail à l'inscription (`VerificationToken` de type
-  `EMAIL_VERIFY`), invitations de membres, appareils pour les notifications push.
+  `EMAIL_VERIFY`), appareils pour les notifications push.
 - Extension Prisma restreinte au `siteId` du contexte ; vérifier que `LeadEvent.authorId`
   est membre du site (étape 05).
 - **12 (domaines)** : statut TLS, identifiant chez le fournisseur, libération des domaines

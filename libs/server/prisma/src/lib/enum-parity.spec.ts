@@ -29,6 +29,7 @@ const PAIRS: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['SubscriptionStatus', prisma.SubscriptionStatus, shared.SUBSCRIPTION_STATUSES],
     ['InvoiceStatus', prisma.InvoiceStatus, shared.INVOICE_STATUSES],
     ['AdviceStatus', prisma.AdviceStatus, shared.ADVICE_STATUSES],
+    ['DataExportStatus', prisma.DataExportStatus, shared.DATA_EXPORT_STATUSES],
     ['AdviceImpact', prisma.AdviceImpact, shared.ADVICE_IMPACTS],
     ['IntegrationProvider', prisma.IntegrationProvider, shared.INTEGRATION_PROVIDERS],
     ['IntegrationStatus', prisma.IntegrationStatus, shared.INTEGRATION_STATUSES],

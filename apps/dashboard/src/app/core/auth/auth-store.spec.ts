@@ -10,6 +10,7 @@ const ME: MeResponse = {
     email: 'julien@example.test',
     firstName: 'Julien',
     lastName: 'Martin',
+    phone: null,
     hasPassword: true,
   },
   sites: [
