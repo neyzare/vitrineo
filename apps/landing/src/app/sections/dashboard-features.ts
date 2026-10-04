@@ -67,7 +67,7 @@ const FEATURES: readonly {
               <span class="flex flex-col gap-1 rounded-tile bg-background p-3.5">
                 <span class="text-xs text-muted">{{ kpi.label }}</span>
                 <span
-                  class="font-display text-[26px] font-extrabold tracking-[-0.02em]"
+                  class="font-display text-[22px] font-extrabold tracking-[-0.02em] whitespace-nowrap sm:text-[26px]"
                   [class]="kpi.color"
                   >{{ kpi.value }}</span
                 >
@@ -96,7 +96,7 @@ const FEATURES: readonly {
             <li class="flex flex-col gap-3">
               <vt-icon-tile [icon]="feature.icon" [tone]="feature.tone" size="lg" />
               <h3
-                class="flex flex-wrap items-center gap-2 font-display text-xl font-bold tracking-[-0.02em]"
+                class="flex flex-wrap items-center gap-2 font-display text-xl leading-[normal] font-bold tracking-[-0.02em]"
               >
                 {{ feature.title }}
                 @if (feature.pro) {
@@ -117,6 +117,6 @@ export class DashboardFeatures {
   protected readonly kpis = [
     { label: 'Demandes', value: '14', color: 'text-primary' },
     { label: 'Appels', value: '23', color: 'text-badge-blue-ink' },
-    { label: 'Visites', value: '1 284', color: 'text-badge-violet-ink' },
+    { label: 'Visites', value: '1\u00a0284', color: 'text-badge-violet-ink' },
   ];
 }

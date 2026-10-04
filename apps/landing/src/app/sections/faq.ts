@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { LANDING_CONTENT } from '../../landing.config';
 import { NgIcon } from '@ng-icons/core';
 import { FAQ_ITEMS } from './faq-items';
 import { SectionHeading } from './section-heading';
@@ -8,7 +9,12 @@ import { SectionHeading } from './section-heading';
   selector: 'vl-faq',
   imports: [NgIcon, SectionHeading],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-background' },
+  // Fond alterné : beige après le témoignage (blanc), blanc s'il est masqué (après les tarifs).
+  host: {
+    class: 'block',
+    '[class.bg-background]': 'afterTestimonial',
+    '[class.bg-surface]': '!afterTestimonial',
+  },
   template: `
     <section
       id="questions"
@@ -18,9 +24,9 @@ import { SectionHeading } from './section-heading';
       <vl-section-heading headingId="questions-title" title="Questions fréquentes" />
       <div class="flex w-full max-w-[860px] flex-col gap-3">
         @for (item of items; track item.question; let first = $first) {
-          <details class="rounded-card border border-line bg-surface px-6 py-5" [open]="first">
+          <details class="rounded-card border border-line bg-surface" [open]="first">
             <summary
-              class="flex cursor-pointer items-center justify-between gap-4 text-[17px] font-semibold"
+              class="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-6 py-5 text-[17px] leading-[normal] font-semibold"
             >
               {{ item.question }}
               <ng-icon
@@ -30,7 +36,7 @@ import { SectionHeading } from './section-heading';
                 aria-hidden="true"
               />
             </summary>
-            <p class="mt-3 text-[15px] leading-[1.6] text-muted">{{ item.answer }}</p>
+            <p class="-mt-2 px-6 pb-5 text-[15px] leading-[1.6] text-muted">{{ item.answer }}</p>
           </details>
         }
       </div>
@@ -39,4 +45,5 @@ import { SectionHeading } from './section-heading';
 })
 export class Faq {
   protected readonly items = FAQ_ITEMS;
+  protected readonly afterTestimonial = LANDING_CONTENT.testimonial !== null;
 }

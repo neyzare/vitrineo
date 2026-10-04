@@ -24,7 +24,7 @@ import { SectionHeading } from './section-heading';
           <span class="font-display text-[15px] font-extrabold tracking-[-0.02em] text-primary"
             >Étape 1</span
           >
-          <h3 class="font-display text-2xl font-bold tracking-[-0.02em]">
+          <h3 class="font-display text-2xl leading-[normal] font-bold tracking-[-0.02em]">
             Choisissez votre métier
           </h3>
           <p class="text-[15px] leading-[1.55] text-muted">
@@ -49,7 +49,7 @@ import { SectionHeading } from './section-heading';
           <span class="font-display text-[15px] font-extrabold tracking-[-0.02em] text-primary"
             >Étape 2</span
           >
-          <h3 class="font-display text-2xl font-bold tracking-[-0.02em]">
+          <h3 class="font-display text-2xl leading-[normal] font-bold tracking-[-0.02em]">
             Répondez à quelques questions
           </h3>
           <p class="text-[15px] leading-[1.55] text-muted">
@@ -71,7 +71,7 @@ import { SectionHeading } from './section-heading';
           <span class="font-display text-[15px] font-extrabold tracking-[-0.02em] text-primary"
             >Étape 3</span
           >
-          <h3 class="font-display text-2xl font-bold tracking-[-0.02em]">
+          <h3 class="font-display text-2xl leading-[normal] font-bold tracking-[-0.02em]">
             Choisissez votre domaine
           </h3>
           <p class="text-[15px] leading-[1.55] text-muted">

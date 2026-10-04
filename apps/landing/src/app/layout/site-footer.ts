@@ -24,9 +24,11 @@ import { NAV_LINKS, type NavLink } from './nav-links';
         <nav class="flex flex-col gap-2.5" [attr.aria-label]="column.title">
           <span class="text-sm font-semibold text-surface">{{ column.title }}</span>
           @for (link of column.links; track link.href) {
-            <a class="py-0.5 text-sm text-neutral hover:text-surface" [href]="link.href">{{
-              link.label
-            }}</a>
+            <a
+              class="py-2.5 text-sm text-neutral hover:text-surface lg:py-0.5"
+              [href]="link.href"
+              >{{ link.label }}</a
+            >
           }
         </nav>
       }
@@ -39,7 +41,11 @@ export class SiteFooter {
 
 function footerColumns(): { title: string; links: NavLink[] }[] {
   const { links } = LANDING_CONTENT;
-  const product = NAV_LINKS.filter((link) => link.label !== 'Questions');
+  // Ordre de la maquette : Fonctionnalités, Tarifs, Exemples, Métiers.
+  const order = ['Fonctionnalités', 'Tarifs', 'Exemples', 'Métiers'];
+  const product = NAV_LINKS.filter((link) => order.includes(link.label)).sort(
+    (a, b) => order.indexOf(a.label) - order.indexOf(b.label),
+  );
   const resources: NavLink[] = [
     ...(links.blog ? [{ label: 'Blog', href: links.blog }] : []),
     ...(links.localSeoGuide

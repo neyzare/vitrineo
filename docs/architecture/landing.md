@@ -68,8 +68,9 @@ Ce que la landing ne promet pas :
 - Accueil : JSON-LD `Organization`, `SoftwareApplication` (trois offres, prix HT par mois,
   fonctionnalités à venir exclues) et `FAQPage`.
 - `sitemap.xml` et `robots.txt` générés au build. La 404 est en `noindex`.
-- Mesure Lighthouse (build local, 4 octobre 2026) : 100 / 100 / 100 / 100 en bureau ; en mobile,
-  97 en performance et 100 ailleurs.
+- Mesure Lighthouse du build de production (local, 4 octobre 2026) : 100 / 100 / 100 / 100 en
+  bureau ; en mobile, 98 en performance et 100 ailleurs. Un build hors production obtient 66
+  en SEO, voulu : son `robots.txt` interdit l'indexation.
 
 ## Pages légales
 

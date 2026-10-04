@@ -65,7 +65,7 @@ export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
             [class]="plan === 'pro' ? 'border-2 border-primary' : 'border border-line'"
           >
             <div class="flex items-center justify-between gap-3">
-              <h3 class="font-display text-[22px] font-bold tracking-[-0.02em]">
+              <h3 class="font-display text-[22px] leading-[normal] font-bold tracking-[-0.02em]">
                 {{ details[plan].label }}
               </h3>
               @if (plan === 'pro') {

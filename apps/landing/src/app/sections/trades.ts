@@ -59,8 +59,8 @@ export const OTHER_TRADES_COUNT =
           <li class="flex items-center gap-3.5 rounded-card border border-line bg-surface p-[18px]">
             <vt-icon-tile [icon]="trade.icon" [tone]="trade.tone" size="lg" />
             <span class="flex flex-col gap-[3px]">
-              <span class="text-base font-semibold">{{ label(trade) }}</span>
-              <span class="text-[13px] text-muted">{{ trade.hint }}</span>
+              <span class="text-base leading-[normal] font-semibold">{{ label(trade) }}</span>
+              <span class="text-[13px] leading-[normal] text-muted">{{ trade.hint }}</span>
             </span>
           </li>
         }

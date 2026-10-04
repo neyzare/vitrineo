@@ -19,7 +19,7 @@ import { LandingLinks } from '../core/links';
       >
         Votre site peut être en ligne ce soir.
       </h2>
-      <p class="text-lg text-cta-soft lg:text-[19px]">{{ subtitle }}</p>
+      <p class="text-lg leading-[normal] text-cta-soft lg:text-[19px]">{{ subtitle }}</p>
       <a vtButton size="lg" variant="accent" [href]="links.signup">{{ links.ctaLabel }}</a>
     </section>
   `,

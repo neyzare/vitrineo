@@ -24,9 +24,11 @@ import { NAV_LINKS } from './nav-links';
       <a href="/"><vl-logo /></a>
       <nav class="hidden flex-1 justify-center gap-8 lg:flex" aria-label="Navigation principale">
         @for (link of nav; track link.href) {
-          <a class="text-[15px] font-medium text-ink-2 hover:text-ink" [href]="link.href">{{
-            link.label
-          }}</a>
+          <a
+            class="text-[15px] leading-[normal] font-medium text-ink-2 hover:text-ink"
+            [href]="link.href"
+            >{{ link.label }}</a
+          >
         }
       </nav>
       <div class="ml-auto flex items-center gap-8 lg:ml-0">
@@ -38,7 +40,7 @@ import { NAV_LINKS } from './nav-links';
         <a vtButton [href]="links.signup">Créer mon site</a>
         <details class="group lg:hidden">
           <summary
-            class="flex size-[42px] cursor-pointer items-center justify-center rounded-field border border-field-border bg-surface text-ink"
+            class="flex size-11 cursor-pointer items-center justify-center rounded-field border border-field-border bg-surface text-ink"
             aria-label="Menu"
           >
             <span class="flex group-open:hidden"><ng-icon name="lucideMenu" size="20" /></span>
