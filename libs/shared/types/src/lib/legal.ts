@@ -71,7 +71,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: 'Qui y a accès',
       paragraphs: [
-        'L’équipe Vitrio habilitée et nos prestataires, chacun pour sa mission : hébergement [nom, pays], envoi d’e-mails [nom, pays], SMS (Brevo), paiement (Stripe), noms de domaine (OVHcloud), rédaction par l’IA (Anthropic). Les transferts hors de l’Union européenne sont encadrés par [garanties à préciser]. Nous ne vendons aucune donnée.',
+        'L’équipe Vitrio habilitée et nos prestataires, chacun pour sa mission : hébergement [nom, pays], envoi d’e-mails [nom, pays], SMS (Brevo), paiement (Stripe), noms de domaine (OVHcloud), rédaction par l’IA (Anthropic), diffusion des pages de vitrio.fr et de ses sous-domaines (Cloudflare), suivi des erreurs techniques, sans donnée personnelle (Sentry). Les transferts hors de l’Union européenne sont encadrés par [garanties à préciser]. Nous ne vendons aucune donnée.',
       ],
     },
     {

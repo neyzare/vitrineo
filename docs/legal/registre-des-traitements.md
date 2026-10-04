@@ -79,10 +79,20 @@ Vitrio intervient avec deux rôles :
 | Durée de conservation | Réglable par le client : 6 mois, 1, 2 ou 3 ans sans activité (3 ans par défaut, recommandation CNIL). Purge chaque nuit.     |
 | Droits                | Le client exerce les droits de ses prospects depuis la fiche (suppression) et l'export ; Vitrio l'assiste sur demande.       |
 
+## Sous-traitants techniques communs
+
+- Cloudflare : CDN de la zone de Vitrio (landing, tableau de bord, sous-domaines des sites) ;
+  voit l'adresse IP des visiteurs en transit, aucune donnée stockée par Vitrio. [Pays, garanties
+  de transfert.]
+- Sentry : erreurs techniques des services, sans IP, cookies, en-têtes d'authentification ni
+  paramètres d'URL (`libs/server/observability`). [Région de stockage, garanties.]
+
 ## Mesures de sécurité communes
 
 - Isolation des données par site, vérifiée à chaque requête et par des tests automatisés.
 - Chiffrement en transit (HTTPS) ; jetons des intégrations Google chiffrés (AES-256-GCM).
 - Export complet en libre-service (archive privée, téléchargeable 7 jours par un
   propriétaire connecté), suppression du compte en libre-service.
-- Sauvegardes : [fréquence, durée, lieu]. Les données effacées y restent jusqu'à leur rotation : à préciser.
+- Sauvegardes : chaque nuit, chiffrées (age) chez [fournisseur, pays], rétention par cycle de
+  vie du bucket (ex. 7 quotidiennes, 4 hebdomadaires, 6 mensuelles) ; les données effacées y
+  restent jusqu'à leur rotation. Procédure : docs/exploitation.md.
