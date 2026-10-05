@@ -13,6 +13,8 @@ export function localBusinessJsonLd(site: RenderedSite): Record<string, unknown>
   return {
     '@context': 'https://schema.org',
     '@type': schemaOrgType(site.trade),
+    // Identifiant stable : la même entreprise est décrite sur chaque page du site.
+    '@id': `https://${site.canonicalHost}/#entreprise`,
     name: business.name,
     url: `https://${site.canonicalHost}/`,
     telephone: business.phone,
@@ -61,4 +63,25 @@ export function serializeJsonLd(data: unknown): string {
     .replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
+}
+
+/** Fil d'Ariane d'une page d'un site multipage (Accueil, puis la page). */
+export function breadcrumbJsonLd(
+  site: RenderedSite,
+  page: { title: string; path: string },
+): Record<string, unknown> {
+  const home = `https://${site.canonicalHost}/`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Accueil', item: home },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: page.title,
+        item: `https://${site.canonicalHost}${page.path}`,
+      },
+    ],
+  };
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { siteColor } from '@vitrio/shared-types';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
@@ -9,7 +9,7 @@ import { SiteHeader } from './site-header';
 /** Gabarit commun aux pages d'un site : couleur, typographie, en-tête, contenu, pied de page. */
 @Component({
   selector: 'vs-site-shell',
-  imports: [RouterOutlet, SiteHeader, SiteFooter],
+  imports: [RouterLink, RouterOutlet, SiteHeader, SiteFooter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex min-h-dvh flex-col',
@@ -20,8 +20,10 @@ import { SiteHeader } from './site-header';
     '[attr.data-style]': 'style',
   },
   template: `
+    <!-- Lien d'évitement : page courante (routerLink vide), jamais l'accueil via <base>. -->
     <a
-      href="#contenu"
+      [routerLink]="[]"
+      fragment="contenu"
       class="sr-only z-50 rounded-field bg-ink text-surface focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:px-4 focus:py-3"
       >Aller au contenu</a
     >

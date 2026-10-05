@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, RendererFactory2 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { SITE } from './site';
-import { localBusinessJsonLd, serializeJsonLd } from './structured-data';
+import { breadcrumbJsonLd, localBusinessJsonLd, serializeJsonLd } from './structured-data';
 
 export interface PageSeo {
   /** Titre complet de la page. */
@@ -48,14 +48,22 @@ export class Seo {
 
   /** JSON-LD de l'entreprise, ajouté une fois dans le `<head>` (via Renderer2 : textContent). */
   addStructuredData(): void {
+    this.addJsonLd('entreprise', localBusinessJsonLd(this.site));
+  }
+
+  /** Fil d'Ariane d'une page d'un site multipage. */
+  addBreadcrumb(page: { title: string; path: string }): void {
+    this.addJsonLd('fil-ariane', breadcrumbJsonLd(this.site, page));
+  }
+
+  /** Bloc JSON-LD repéré par `data-ld` : chaque bloc est ajouté une fois, quel que soit l'ordre. */
+  private addJsonLd(key: string, data: Record<string, unknown>): void {
     const head = this.document.head;
-    if (head.querySelector('script[type="application/ld+json"]')) return;
+    if (head.querySelector(`script[data-ld="${key}"]`)) return;
     const script = this.renderer.createElement('script') as HTMLScriptElement;
     this.renderer.setAttribute(script, 'type', 'application/ld+json');
-    this.renderer.appendChild(
-      script,
-      this.renderer.createText(serializeJsonLd(localBusinessJsonLd(this.site))),
-    );
+    this.renderer.setAttribute(script, 'data-ld', key);
+    this.renderer.appendChild(script, this.renderer.createText(serializeJsonLd(data)));
     this.renderer.appendChild(head, script);
   }
 

@@ -1,3 +1,4 @@
+import { visiblePages } from '@vitrio/site-schema';
 import type { RenderedSite } from './site-api';
 
 /**
@@ -15,9 +16,12 @@ export function robotsTxt(site: RenderedSite): string {
 
 export function sitemapXml(site: RenderedSite): string {
   const lastmod = site.publishedAt ? `<lastmod>${site.publishedAt.slice(0, 10)}</lastmod>` : '';
-  const urls = SITE_PAGES.map(
-    (path) => `  <url><loc>https://${escapeXml(site.canonicalHost)}${path}</loc>${lastmod}</url>`,
-  ).join('\n');
+  const pages = visiblePages(site.content, site.multiPage === true).map((page) => `/${page.slug}`);
+  const urls = [SITE_PAGES[0], ...pages, ...SITE_PAGES.slice(1)]
+    .map(
+      (path) => `  <url><loc>https://${escapeXml(site.canonicalHost)}${path}</loc>${lastmod}</url>`,
+    )
+    .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

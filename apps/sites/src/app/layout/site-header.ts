@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { enabledSections, type Section } from '@vitrio/site-schema';
+import { enabledSections, pageOfSection, type Section } from '@vitrio/site-schema';
 import { telHref } from '../core/format';
 import { SITE } from '../core/site';
 
@@ -45,10 +45,10 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
         </a>
         <span class="flex-1"></span>
         <nav class="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
-          @for (link of links(); track link.id) {
+          @for (link of links(); track link.key) {
             <a
-              routerLink="/"
-              [fragment]="link.id"
+              [routerLink]="link.route"
+              [fragment]="link.fragment"
               class="py-2 text-sm font-medium text-ink-2 hover:text-ink"
               >{{ link.label }}</a
             >
@@ -73,10 +73,10 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
         class="flex [scrollbar-width:none] gap-2 overflow-x-auto border-b border-line bg-surface px-5 py-2 sm:px-8 lg:hidden"
         aria-label="Navigation principale"
       >
-        @for (link of links(); track link.id) {
+        @for (link of links(); track link.key) {
           <a
-            routerLink="/"
-            [fragment]="link.id"
+            [routerLink]="link.route"
+            [fragment]="link.fragment"
             class="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-medium text-ink-2"
             >{{ link.label }}</a
           >
@@ -90,11 +90,32 @@ export class SiteHeader {
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly logo = this.site.content.business.logo;
 
-  protected readonly links = computed(() =>
-    enabledSections(this.site.content)
+  /**
+   * Liens de la navigation, dans l'ordre des sections : une section de l'accueil mène à son
+   * ancre, une page (site multipage) apparaît une fois, à la place de sa première section.
+   */
+  protected readonly links = computed(() => {
+    const multiPage = this.site.multiPage === true;
+    const seen = new Set<string>();
+    return enabledSections(this.site.content)
       .filter((section) => NAV_LABELS[section.type] && hasContent(section))
-      .map((section) => ({ id: section.id, label: NAV_LABELS[section.type] ?? '' })),
-  );
+      .flatMap((section) => {
+        const page = pageOfSection(this.site.content, section.id, multiPage);
+        if (!page) {
+          return [
+            {
+              key: section.id,
+              route: '/',
+              fragment: section.id as string | undefined,
+              label: NAV_LABELS[section.type] ?? '',
+            },
+          ];
+        }
+        if (seen.has(page.slug)) return [];
+        seen.add(page.slug);
+        return [{ key: page.slug, route: `/${page.slug}`, fragment: undefined, label: page.title }];
+      });
+  });
 }
 
 /** Une section sans contenu n'est pas affichée (galerie vide, avis pas encore synchronisés). */

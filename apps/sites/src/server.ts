@@ -29,6 +29,7 @@ import {
   UNAVAILABLE_PAGE,
   withBaseHref,
 } from './server/documents';
+import { findSection, sectionRoute, visiblePages } from '@vitrio/site-schema';
 import { readSitesEnv } from './server/env';
 import {
   isSameSiteRequest,
@@ -269,8 +270,12 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
     .then(async (outcome) => {
       if (outcome.kind === 'sent') return res.redirect(303, '/merci');
       if (outcome.kind === 'unknown-site') return res.status(404).type('html').send(NOT_FOUND_PAGE);
+      // Page qui contient le formulaire (accueil, ou page Contact d'un site multipage) :
+      // calculée depuis le contenu, jamais depuis la requête.
+      const contact = findSection(site.content, 'contact');
+      const path = contact ? sectionRoute(site.content, contact.id, site.multiPage === true) : '';
       const page = await angularApp.handle(
-        new Request(`http://${req.headers.host ?? 'localhost'}/`, {
+        new Request(`http://${req.headers.host ?? 'localhost'}/${path}`, {
           headers: { host: req.headers.host ?? '', accept: 'text/html' },
         }),
         {
@@ -290,6 +295,24 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
       return undefined;
     })
     .catch(next);
+});
+
+// Page d'un site multipage qui n'est plus affichée (formule sans le multipage, sections
+// désactivées) : 301 vers sa première section sur l'accueil, plutôt qu'une 404 pour une
+// adresse déjà indexée.
+app.get(/^\/([a-z0-9-]{1,40})\/?$/, (req, res, next) => {
+  const site = res.locals['site'] as RenderedSite;
+  const slug = req.path.replace(/^\/|\/$/g, '');
+  const page = (site.content.pages ?? []).find((candidate) => candidate.slug === slug);
+  if (!page || visiblePages(site.content, site.multiPage === true).includes(page)) {
+    next();
+    return;
+  }
+  const first = site.content.sections.find(
+    (section) => section.enabled && page.sections.includes(section.id),
+  );
+  res.setHeader('cache-control', PAGE_CACHE_CONTROL);
+  res.redirect(301, first ? `/#${first.id}` : '/');
 });
 
 app.get('/robots.txt', (_req, res) => {
