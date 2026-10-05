@@ -1,4 +1,4 @@
-import { contentIssues, deepEqual, draftChanges, type SiteDraft, withLayoutOf } from './editor';
+import { contentIssues, deepEqual, draftChanges, type SiteDraft, withStructureOf } from './editor';
 import { type SiteContent, siteContentSchema } from './site-content.schema';
 import { plumberModernContent } from './templates';
 
@@ -104,7 +104,7 @@ describe('deepEqual', () => {
   });
 });
 
-describe('withLayoutOf', () => {
+describe('withStructureOf', () => {
   it('garde la disposition de la référence, et rien d’autre ne change', () => {
     const reference = content();
     for (const section of reference.sections) {
@@ -117,7 +117,7 @@ describe('withLayoutOf', () => {
         section.title = 'Autre titre';
       }
     }
-    const result = withLayoutOf(reference, edited);
+    const result = withStructureOf(reference, edited);
     const hero = result.sections.find((section) => section.type === 'hero');
     expect(hero?.variant).toBe('centered');
     expect(hero?.type === 'hero' && hero.title).toBe('Autre titre');
@@ -133,7 +133,7 @@ describe('withLayoutOf', () => {
       sections: edited.sections.filter((s) => s.type !== 'gallery'),
     };
     for (const reference of [null, withoutGallery]) {
-      const gallery = withLayoutOf(reference, edited).sections.find((s) => s.type === 'gallery');
+      const gallery = withStructureOf(reference, edited).sections.find((s) => s.type === 'gallery');
       expect(gallery?.variant).toBe('grid');
     }
   });

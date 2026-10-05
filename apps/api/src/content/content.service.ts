@@ -11,7 +11,7 @@ import {
   parseSiteContent,
   SITE_CONTENT_VERSION,
   type SiteContent,
-  withLayoutOf,
+  withStructureOf,
 } from '@vitrio/site-schema';
 import {
   type EditorDraft,
@@ -125,7 +125,7 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    const content = withLayoutOf(
+    const content = withStructureOf(
       await this.publishedLayout(siteId),
       this.publisher.validate(siteId, input),
     );
@@ -263,7 +263,7 @@ export class ContentService {
 
   /**
    * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
-   * dispositions d'origine (`withLayoutOf`), jamais celles envoyées par le navigateur.
+   * dispositions d'origine (`withStructureOf`), jamais celles envoyées par le navigateur.
    */
   private async publishedLayout(siteId: string): Promise<SiteContent | null> {
     const site = await this.prisma.site.findUnique({

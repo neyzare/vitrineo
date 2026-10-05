@@ -6,6 +6,7 @@ import {
   type SiteContent,
   siteContentSchema,
 } from './site-content.schema';
+import { pagesFor } from './pages';
 
 /**
  * Règles de l'éditeur « Mon site », partagées par le dashboard (affichage) et l'API
@@ -143,17 +144,19 @@ function definedEntries(value: Record<string, unknown>): [string, unknown][] {
 }
 
 /**
- * Contenu dont chaque section reprend la disposition de la référence (la version en ligne), ou
- * la disposition d'origine si la référence n'a pas ce type de section ou s'il n'y a pas de
- * référence. L'éditeur ne change pas de disposition : seule l'inscription la choisit, et
- * l'éditeur avancé (Premium, étape 23) le fera. Appliqué par l'API à chaque enregistrement.
+ * Contenu qui reprend la structure de la référence (la version en ligne) : disposition de
+ * chaque section (celle d'origine si la référence n'a pas ce type ou s'il n'y a pas de
+ * référence) et pages (`pagesFor`). L'éditeur ne change pas la structure : l'inscription et
+ * l'IA la choisissent, l'éditeur avancé (Premium, étape 23) le fera. Appliqué par l'API à
+ * chaque enregistrement.
  */
-export function withLayoutOf(reference: SiteContent | null, content: SiteContent): SiteContent {
+export function withStructureOf(reference: SiteContent | null, content: SiteContent): SiteContent {
   const layout = new Map<SectionType, SectionVariant>(
     (reference?.sections ?? []).map((section) => [section.type, section.variant]),
   );
   return {
     ...content,
+    pages: pagesFor(reference, content),
     sections: content.sections.map(
       (section) =>
         ({
