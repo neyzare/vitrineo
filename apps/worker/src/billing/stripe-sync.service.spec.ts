@@ -242,9 +242,46 @@ describe('StripeSyncService', () => {
       siteStatus: 'SUSPENDED',
       suspendedReason: 'UNPAID',
       subscription: stripeSubscription('past_due'),
+      existing: {
+        stripeSubscriptionId: 'sub_1',
+        status: 'PAST_DUE',
+        pastDueSince: new Date(),
+        plan: 'pro',
+      },
     });
     await service.processEvent({ eventId: 'evt_1' });
     expect(prisma.site.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('purge le rendu du site quand la formule change (multipage, pages par ville)', async () => {
+    const { service, prisma, redis, sites } = setup({
+      existing: {
+        stripeSubscriptionId: 'sub_1',
+        status: 'ACTIVE',
+        pastDueSince: null,
+        plan: 'essentiel',
+      },
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(prisma.site.updateMany).toHaveBeenCalledWith({
+      where: { id: SITE_ID },
+      data: { cachePurgePendingSince: expect.any(Date) },
+    });
+    expect(redis.del).toHaveBeenCalled();
+    expect(sites.add).toHaveBeenCalled();
+  });
+
+  it('ne purge rien quand ni la formule ni l’accès ne changent', async () => {
+    const { service, redis } = setup({
+      existing: {
+        stripeSubscriptionId: 'sub_1',
+        status: 'ACTIVE',
+        pastDueSince: null,
+        plan: 'pro',
+      },
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(redis.del).not.toHaveBeenCalled();
   });
 
   it('distingue un impayé d’une résiliation volontaire', async () => {

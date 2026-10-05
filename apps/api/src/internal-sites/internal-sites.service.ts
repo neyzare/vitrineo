@@ -1,14 +1,29 @@
-import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
-import { mediaHostMatcher, parseSiteContent, withoutForeignMedia } from '@vitrio/site-schema';
 import {
+  mediaHostMatcher,
+  parseSiteContent,
+  sitePlan,
+  withoutForeignMedia,
+} from '@vitrio/site-schema';
+import {
+  hasFeature,
   isServableDomain,
   normalizeHostname,
   siteColor,
   type SiteHostResponse,
   type SiteRenderResponse,
 } from '@vitrio/shared-types';
+import { SITE_PLAN_SELECT } from '../billing/site-plan';
+import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import type { ApiEnv } from '../config/env';
 import { PreviewTokenService } from '../content/preview-token.service';
 import { type HostSite, SiteCacheService } from '../site-cache/site-cache.service';
@@ -36,6 +51,7 @@ export class InternalSitesService {
     private readonly cache: SiteCacheService,
     private readonly previewTokens: PreviewTokenService,
     config: ConfigService<ApiEnv, true>,
+    @Optional() @Inject(STRIPE) private readonly stripe: StripeContext | null = null,
   ) {
     this.mediaPublicUrl = config.get('S3_PUBLIC_URL', { infer: true });
     this.previewHost = new URL(config.get('SITES_PREVIEW_URL', { infer: true })).host;
@@ -142,6 +158,7 @@ export class InternalSitesService {
         trade: true,
         status: true,
         leadRetentionMonths: true,
+        ...SITE_PLAN_SELECT,
         publishedContent: { select: { publishedAt: true } },
         contents: {
           where: { status: { in: ['DRAFT', 'PUBLISHED'] } },
@@ -179,6 +196,7 @@ export class InternalSitesService {
       publishedAt: site.publishedContent?.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
       content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
+      multiPage: this.multiPage(site),
       preview: true,
     };
   }
@@ -195,6 +213,7 @@ export class InternalSitesService {
         status: true,
         primaryColor: true,
         leadRetentionMonths: true,
+        ...SITE_PLAN_SELECT,
         publishedContent: { select: { data: true, schemaVersion: true, publishedAt: true } },
         domains: { select: SITE_DOMAIN_SELECT },
       },
@@ -224,6 +243,15 @@ export class InternalSitesService {
       publishedAt: site.publishedContent.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
       content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
+      multiPage: this.multiPage(site),
     };
+  }
+
+  /**
+   * Droit multipage de la formule effective (pas de droit sans paiement quand Stripe est
+   * actif). Un changement de formule purge le cache du site (worker, stripe-sync).
+   */
+  private multiPage(site: Parameters<typeof sitePlan>[0]): boolean {
+    return hasFeature(sitePlan(site, this.stripe !== null), 'multiPage');
   }
 }
