@@ -87,6 +87,32 @@ import { SectionHeading } from './section-heading';
           </div>
         </li>
       </ol>
+      <figure class="flex w-full max-w-[960px] flex-col gap-4">
+        <!-- Tournée par \`pnpm nx demo-video e2e\` (apps/e2e/src/demo). Sans son. -->
+        <video
+          class="aspect-video w-full rounded-card border border-line bg-background"
+          controls
+          muted
+          playsinline
+          preload="none"
+          poster="/demo/creation-site.jpg"
+          width="1280"
+          height="720"
+          aria-describedby="video-demo-description"
+        >
+          <source src="/demo/creation-site.mp4" type="video/mp4" />
+        </video>
+        <figcaption class="flex flex-col gap-1 text-center">
+          <span class="font-display text-lg font-bold tracking-[-0.02em]"
+            >Voir un site se créer, du début à la fin</span
+          >
+          <span id="video-demo-description" class="text-[15px] leading-[1.55] text-muted">
+            Vidéo sans son, moins d’une minute : création du compte, choix du métier, description de
+            l’activité, couleurs, adresse du site, formule, mise en ligne, puis une demande de devis
+            envoyée depuis le site qui arrive dans l’espace de l’artisan.
+          </span>
+        </figcaption>
+      </figure>
     </section>
   `,
 })
