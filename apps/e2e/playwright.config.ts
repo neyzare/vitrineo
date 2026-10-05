@@ -5,9 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 // du métier, quel que soit le .env (déterministe et sans coût).
 const offline = { STRIPE_SECRET_KEY: '', STRIPE_WEBHOOK_SECRET: '', ANTHROPIC_API_KEY: '' };
 // Toutes les requêtes viennent de la même IP : la limite par IP de /api/auth (10 par minute)
-// serait atteinte en un seul passage, d'autant que GET /auth/me y est soumis à tort
-// (voir le test fixme de journey.spec.ts). 60 garde ce test significatif.
-export const AUTH_RATE_LIMIT_PER_MINUTE = 60;
+// serait atteinte en un seul passage.
+const AUTH_RATE_LIMIT_PER_MINUTE = 60;
 
 export default defineConfig({
   testDir: './src',
