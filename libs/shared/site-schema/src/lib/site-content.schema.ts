@@ -112,6 +112,27 @@ export const businessSchema = z.object({
 });
 export type Business = z.infer<typeof businessSchema>;
 
+/**
+ * Dispositions possibles par type de section (maquette SiteDispositions). La première est la
+ * disposition d'origine, valeur par défaut : un contenu enregistré avant les dispositions
+ * reste valide et s'affiche à l'identique. Ajouter une disposition est compatible ; en retirer
+ * ou en renommer une impose une montée de `SITE_CONTENT_VERSION` avec migration. Déployer
+ * l'API, le worker et les sites ensemble quand une disposition est ajoutée.
+ */
+export const SECTION_VARIANTS = {
+  hero: ['split', 'photo', 'centered'],
+  services: ['cards', 'list', 'alternating'],
+  emergency: ['banner'],
+  gallery: ['grid', 'featured'],
+  reviews: ['cards', 'highlight'],
+  area: ['chips', 'split'],
+  contact: ['split', 'centered'],
+  legal: ['default'],
+} as const;
+
+const variant = <T extends keyof typeof SECTION_VARIANTS>(type: T) =>
+  z.enum(SECTION_VARIANTS[type]).default(SECTION_VARIANTS[type][0]);
+
 const sectionBase = {
   /** Identifiant stable (ancre de la page : `#services`). */
   id: z.string().regex(/^[a-z][a-z0-9-]{0,39}$/),
@@ -121,6 +142,7 @@ const sectionBase = {
 export const heroSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('hero'),
+  variant: variant('hero'),
   badge: optionalText(80),
   title: text(90),
   subtitle: text(220),
@@ -133,6 +155,7 @@ export const heroSectionSchema = z.object({
 export const servicesSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('services'),
+  variant: variant('services'),
   title: text(60),
   items: z
     .array(z.object({ title: text(60), description: text(200), image: mediaSchema.optional() }))
@@ -143,6 +166,7 @@ export const servicesSectionSchema = z.object({
 export const emergencySectionSchema = z.object({
   ...sectionBase,
   type: z.literal('emergency'),
+  variant: variant('emergency'),
   title: text(80),
   text: text(300),
 });
@@ -150,6 +174,7 @@ export const emergencySectionSchema = z.object({
 export const gallerySectionSchema = z.object({
   ...sectionBase,
   type: z.literal('gallery'),
+  variant: variant('gallery'),
   title: text(60),
   items: z.array(z.object({ image: mediaSchema, caption: optionalText(120) })).max(24),
 });
@@ -157,6 +182,7 @@ export const gallerySectionSchema = z.object({
 export const reviewsSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('reviews'),
+  variant: variant('reviews'),
   title: text(60),
   /**
    * Note moyenne et nombre d'avis, écrits UNIQUEMENT par la synchronisation Google (étape 13),
@@ -179,6 +205,7 @@ export const reviewsSectionSchema = z.object({
 export const areaSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('area'),
+  variant: variant('area'),
   title: text(60),
   text: optionalText(300),
   cities: z.array(text(60)).max(40),
@@ -187,6 +214,7 @@ export const areaSectionSchema = z.object({
 export const contactSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('contact'),
+  variant: variant('contact'),
   title: text(60),
   text: optionalText(300),
 });
@@ -195,6 +223,7 @@ export const contactSectionSchema = z.object({
 export const legalSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('legal'),
+  variant: variant('legal'),
   enabled: z.literal(true),
 });
 
@@ -209,6 +238,8 @@ export const sectionSchema = z.discriminatedUnion('type', [
   legalSectionSchema,
 ]);
 export type Section = z.infer<typeof sectionSchema>;
+/** Section avant validation : `variant` facultatif (disposition d'origine par défaut). */
+export type SectionInput = z.input<typeof sectionSchema>;
 export type SectionType = Section['type'];
 export type SectionOf<T extends SectionType> = Extract<Section, { type: T }>;
 
@@ -251,6 +282,33 @@ export function parseSiteContent(data: unknown, schemaVersion: number): ParsedSi
   return result.success
     ? { success: true, data: result.data }
     : { success: false, error: z.prettifyError(result.error) };
+}
+
+export type SectionVariant<T extends SectionType = SectionType> =
+  (typeof SECTION_VARIANTS)[T][number];
+
+/**
+ * Disposition réellement rendue : celle de la section si elle a ce qu'il lui faut, sinon la
+ * disposition d'origine (photo plein fond sans photo, galerie mise en avant avec moins de 5
+ * photos, variante inconnue venue d'un cache ou d'un déploiement décalé).
+ */
+export function effectiveVariant<T extends SectionType>(section: SectionOf<T>): SectionVariant<T> {
+  const variants: readonly string[] = SECTION_VARIANTS[section.type];
+  const fallback = variants[0] as SectionVariant<T>;
+  const current = section as Section;
+  const chosen: string | undefined = current.variant;
+  if (!chosen || !variants.includes(chosen)) return fallback;
+  if (current.type === 'hero' && chosen === 'photo' && !current.image) return fallback;
+  if (current.type === 'gallery' && chosen === 'featured' && current.items.length < 5) {
+    return fallback;
+  }
+  if (current.type === 'reviews' && chosen === 'highlight' && current.items.length === 0) {
+    return fallback;
+  }
+  if (current.type === 'services' && chosen === 'alternating' && current.items.length > 6) {
+    return fallback;
+  }
+  return chosen as SectionVariant<T>;
 }
 
 /** Sections affichées, dans l'ordre. */

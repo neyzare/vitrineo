@@ -1,4 +1,4 @@
-import { contentIssues, deepEqual, draftChanges, type SiteDraft } from './editor';
+import { contentIssues, deepEqual, draftChanges, type SiteDraft, withLayoutOf } from './editor';
 import { type SiteContent, siteContentSchema } from './site-content.schema';
 import { plumberModernContent } from './templates';
 
@@ -48,7 +48,7 @@ describe('draftChanges', () => {
       'Téléphone',
       'Horaires',
       'Couleur principale',
-      'Modèle',
+      'Style',
     ]);
   });
 
@@ -101,5 +101,40 @@ describe('deepEqual', () => {
     expect(deepEqual({ a: 1, b: undefined }, { a: 1 })).toBe(true);
     expect(deepEqual([1, { a: 2 }], [1, { a: 3 }])).toBe(false);
     expect(deepEqual([], {})).toBe(false);
+  });
+});
+
+describe('withLayoutOf', () => {
+  it('garde la disposition de la référence, et rien d’autre ne change', () => {
+    const reference = content();
+    for (const section of reference.sections) {
+      if (section.type === 'hero') section.variant = 'centered';
+    }
+    const edited = structuredClone(reference);
+    for (const section of edited.sections) {
+      if (section.type === 'hero') {
+        section.variant = 'photo';
+        section.title = 'Autre titre';
+      }
+    }
+    const result = withLayoutOf(reference, edited);
+    const hero = result.sections.find((section) => section.type === 'hero');
+    expect(hero?.variant).toBe('centered');
+    expect(hero?.type === 'hero' && hero.title).toBe('Autre titre');
+  });
+
+  it('impose la disposition d’origine sans référence ou pour une section ajoutée', () => {
+    const edited = content();
+    for (const section of edited.sections) {
+      if (section.type === 'gallery') section.variant = 'featured';
+    }
+    const withoutGallery = {
+      ...edited,
+      sections: edited.sections.filter((s) => s.type !== 'gallery'),
+    };
+    for (const reference of [null, withoutGallery]) {
+      const gallery = withLayoutOf(reference, edited).sections.find((s) => s.type === 'gallery');
+      expect(gallery?.variant).toBe('grid');
+    }
   });
 });

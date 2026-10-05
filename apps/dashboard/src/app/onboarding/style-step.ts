@@ -4,6 +4,7 @@ import { NgIcon } from '@ng-icons/core';
 import type { Media, StyleStep as StyleAnswers } from '@vitrio/site-schema';
 import {
   AVAILABLE_SITE_STYLES,
+  STYLE_DEFAULT_FONTS,
   MEDIA_UPLOAD_TYPES,
   SITE_COLOR_NAMES,
   SITE_COLOR_PALETTE,
@@ -56,7 +57,7 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
   { id: 'ROUNDED', label: 'Arrondie' },
 ];
 
-/** Étape 3 : modèle, couleur, typographie et logo (maquette Onb3Style). */
+/** Étape 3 : style, couleur, typographie et logo (maquette Onb3Style). */
 @Component({
   selector: 'vt-style-step',
   imports: [NgIcon, Badge, Button, Chip, OnboardingFooter, OnboardingHeading],
@@ -66,13 +67,13 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
     <div class="flex flex-1 flex-col items-center gap-[26px] px-5 py-8 lg:px-40 lg:py-10">
       <vt-onboarding-heading
         title="Choisissez votre style"
-        subtitle="Vous pourrez changer de modèle et de couleurs à tout moment, sans perdre vos textes."
+        subtitle="Vous pourrez changer de style et de couleurs à tout moment, sans perdre vos textes."
       />
 
       <div
         class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3"
         role="group"
-        aria-label="Modèle"
+        aria-label="Style"
       >
         @for (option of styles; track option.id) {
           <button
@@ -272,7 +273,8 @@ export class StyleStep {
   }
 
   protected selectStyle(style: SiteStyle): void {
-    if (this.available(style)) this.update({ style });
+    if (!this.available(style) || style === this.value().style) return;
+    this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
   }
 
   /** Chaque choix est enregistré tout de suite (toujours valide). */

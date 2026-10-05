@@ -23,7 +23,7 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
   SUNDAY: { short: 'D', long: 'dimanche' },
 };
 
-/** Identité et coordonnées (maquette AppMonSite) : nom, téléphone, horaires, couleur, modèle. */
+/** Identité et coordonnées (maquette AppMonSite) : nom, téléphone, horaires, couleur, style. */
 @Component({
   selector: 'vt-identity-card',
   imports: [NgIcon, Button, Card, Field, Select, TextInput],
@@ -159,7 +159,7 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
           </div>
         </fieldset>
 
-        <vt-field label="Modèle" controlId="identity-style">
+        <vt-field label="Style" controlId="identity-style">
           <select vtSelect id="identity-style" (change)="setStyle(value($event))">
             @for (style of styles; track style.value) {
               <option

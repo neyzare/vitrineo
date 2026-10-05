@@ -7,7 +7,12 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import { parseSiteContent, SITE_CONTENT_VERSION, type SiteContent } from '@vitrio/site-schema';
+import {
+  parseSiteContent,
+  SITE_CONTENT_VERSION,
+  type SiteContent,
+  withLayoutOf,
+} from '@vitrio/site-schema';
 import {
   type EditorDraft,
   type EditorPublished,
@@ -120,7 +125,10 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    const content = this.publisher.validate(siteId, input);
+    const content = withLayoutOf(
+      await this.publishedLayout(siteId),
+      this.publisher.validate(siteId, input),
+    );
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -251,6 +259,25 @@ export class ContentService {
     });
     await this.publisher.invalidateCache(siteId);
     return published;
+  }
+
+  /**
+   * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
+   * dispositions d'origine (`withLayoutOf`), jamais celles envoyées par le navigateur.
+   */
+  private async publishedLayout(siteId: string): Promise<SiteContent | null> {
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: { publishedContent: { select: { data: true, schemaVersion: true } } },
+    });
+    const published = site?.publishedContent;
+    if (!published) return null;
+    const parsed = parseSiteContent(published.data, published.schemaVersion);
+    if (!parsed.success) {
+      this.logger.error(`Version en ligne du site ${siteId} illisible : ${parsed.error}`);
+      return null;
+    }
+    return parsed.data;
   }
 
   private toState(row: VersionRow): {

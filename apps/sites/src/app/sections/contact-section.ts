@@ -1,9 +1,16 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, input, RendererFactory2 } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  RendererFactory2,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { LEAD_FORM_LIMITS, LEAD_PHONE_HTML_PATTERN } from '@vitrio/shared-types';
-import { findSection, type SectionOf } from '@vitrio/site-schema';
+import { effectiveVariant, findSection, type SectionOf } from '@vitrio/site-schema';
 import { formatDays, formatTime, telHref } from '../core/format';
 import { FORM_CONFIG, SITE } from '../core/site';
 
@@ -20,33 +27,53 @@ const FIELD =
   selector: 'vs-contact-section',
   imports: [NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'on-dark block bg-(--site-primary)' },
+  host: {
+    class: 'on-dark band block bg-(--band-bg)',
+    '[class.band-light]': 'centered()',
+  },
   template: `
-    <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:py-20">
-      <div class="flex flex-col gap-5">
+    <div
+      class="mx-auto gap-10 px-5 py-14 sm:px-8 lg:py-20"
+      [class]="
+        centered() ? 'flex max-w-2xl flex-col items-stretch' : 'grid max-w-6xl md:grid-cols-2'
+      "
+    >
+      <div
+        class="flex flex-col gap-5"
+        [class.items-center]="centered()"
+        [class.text-center]="centered()"
+      >
         <h2
           [id]="section().id + '-titre'"
-          class="font-display text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl"
+          class="font-display text-3xl font-bold tracking-[-0.02em] text-(--band-ink) sm:text-4xl"
         >
           {{ section().title }}
         </h2>
         @if (section().text) {
-          <p class="text-[17px] leading-relaxed text-white/85">{{ section().text }}</p>
+          <p class="text-[17px] leading-relaxed text-(--band-muted)">{{ section().text }}</p>
         }
         <a
           [href]="tel"
-          class="inline-flex h-[54px] items-center justify-center gap-2 self-start rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+          class="style-button inline-flex h-[54px] items-center justify-center gap-2 rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+          [class.self-start]="!centered()"
         >
           <ng-icon name="lucidePhone" size="18" aria-hidden="true" />Appeler le
           {{ business.phone }}
         </a>
-        <ul class="flex flex-col gap-4 text-[15px] text-white/85">
+        <ul
+          class="flex gap-4 text-[15px] text-(--band-muted)"
+          [class]="
+            centered()
+              ? 'flex-row flex-wrap justify-center gap-x-8 text-left font-semibold text-(--band-ink)'
+              : 'flex-col'
+          "
+        >
           @if (business.email) {
             <li class="flex items-start gap-3">
               <ng-icon name="lucideMail" size="20" class="mt-0.5 shrink-0" aria-hidden="true" />
               <a
                 [href]="'mailto:' + business.email"
-                class="-my-3 inline-flex min-h-11 items-center break-all text-white hover:underline"
+                class="-my-3 inline-flex min-h-11 items-center break-all text-(--band-ink) hover:underline"
                 >{{ business.email }}</a
               >
             </li>
@@ -66,7 +93,7 @@ const FIELD =
                   <span>{{ slot }}</span>
                 }
                 @if (business.hoursNote) {
-                  <span class="font-semibold text-white">{{ business.hoursNote }}</span>
+                  <span class="font-semibold text-(--band-ink)">{{ business.hoursNote }}</span>
                 }
               </span>
             </li>
@@ -78,7 +105,7 @@ const FIELD =
         method="post"
         [attr.action]="preview ? null : '/demande'"
         data-lead-form
-        class="on-light flex flex-col gap-4 rounded-block bg-surface p-6 text-ink sm:p-7"
+        class="on-light style-card flex flex-col gap-4 rounded-block bg-surface p-6 text-ink sm:p-7"
         [attr.aria-labelledby]="section().id + '-formulaire'"
       >
         <h3 [id]="section().id + '-formulaire'" class="font-display text-xl font-bold">
@@ -239,7 +266,7 @@ const FIELD =
         }
         <button
           type="submit"
-          class="inline-flex h-[54px] cursor-pointer items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+          class="style-button inline-flex h-[54px] cursor-pointer items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           [disabled]="preview"
         >
           Envoyer ma demande
@@ -256,6 +283,8 @@ const FIELD =
 })
 export class ContactSection {
   readonly section = input.required<SectionOf<'contact'>>();
+  /** Disposition `centered` : formulaire centré, coordonnées en ligne au-dessus. */
+  protected readonly centered = computed(() => effectiveVariant(this.section()) === 'centered');
 
   private readonly site = inject(SITE);
   /** Aperçu du brouillon (éditeur) : formulaire affiché mais désactivé. */

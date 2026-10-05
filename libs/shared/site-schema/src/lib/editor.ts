@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { type SectionType, type SiteContent, siteContentSchema } from './site-content.schema';
+import {
+  SECTION_VARIANTS,
+  type SectionType,
+  type SectionVariant,
+  type SiteContent,
+  siteContentSchema,
+} from './site-content.schema';
 
 /**
  * Règles de l'éditeur « Mon site », partagées par le dashboard (affichage) et l'API
@@ -69,7 +75,7 @@ export function draftChanges(published: SiteDraft | null, draft: SiteDraft): str
   if (published.primaryColor.toLowerCase() !== draft.primaryColor.toLowerCase()) {
     changes.push('Couleur principale');
   }
-  if (published.style !== draft.style) changes.push('Modèle');
+  if (published.style !== draft.style) changes.push('Style');
   return changes;
 }
 
@@ -134,4 +140,26 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 /** Une clé à `undefined` équivaut à une clé absente (JSON ne garde pas `undefined`). */
 function definedEntries(value: Record<string, unknown>): [string, unknown][] {
   return Object.entries(value).filter(([, entry]) => entry !== undefined);
+}
+
+/**
+ * Contenu dont chaque section reprend la disposition de la référence (la version en ligne), ou
+ * la disposition d'origine si la référence n'a pas ce type de section ou s'il n'y a pas de
+ * référence. L'éditeur ne change pas de disposition : seule l'inscription la choisit, et
+ * l'éditeur avancé (Premium, étape 23) le fera. Appliqué par l'API à chaque enregistrement.
+ */
+export function withLayoutOf(reference: SiteContent | null, content: SiteContent): SiteContent {
+  const layout = new Map<SectionType, SectionVariant>(
+    (reference?.sections ?? []).map((section) => [section.type, section.variant]),
+  );
+  return {
+    ...content,
+    sections: content.sections.map(
+      (section) =>
+        ({
+          ...section,
+          variant: layout.get(section.type) ?? SECTION_VARIANTS[section.type][0],
+        }) as typeof section,
+    ),
+  };
 }

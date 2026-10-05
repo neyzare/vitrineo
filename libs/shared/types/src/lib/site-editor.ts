@@ -3,7 +3,7 @@
  * (`/sites/:siteId/media/*`). Le contenu est typé par `TContent` (`SiteContent` de
  * `@vitrio/site-schema` côté dashboard), validé par `siteContentSchema` côté API.
  */
-import type { MediaStatus, SiteStatus, SiteStyle } from './enums';
+import type { MediaStatus, SiteFont, SiteStatus, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /** Couleurs proposées (maquette AppMonSite), toutes lisibles sous du texte blanc (AA). */
@@ -33,8 +33,18 @@ export const SITE_STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
   WARM: 'Artisan, chaleureux',
 };
 
-/** Modèles déjà rendus par apps/sites ; les autres sont affichés comme « bientôt ». */
-export const AVAILABLE_SITE_STYLES: readonly SiteStyle[] = ['MODERN'];
+/**
+ * Styles rendus par apps/sites (maquette SiteStyles). Ne jamais en retirer : publier ou
+ * restaurer une version qui l'utilise serait refusé.
+ */
+export const AVAILABLE_SITE_STYLES: readonly SiteStyle[] = ['MODERN', 'CLASSIC', 'WARM'];
+
+/** Typographie proposée avec chaque style ; le client peut en choisir une autre. */
+export const STYLE_DEFAULT_FONTS: Readonly<Record<SiteStyle, SiteFont>> = {
+  MODERN: 'MODERN',
+  CLASSIC: 'ELEGANT',
+  WARM: 'ROUNDED',
+};
 
 /** Versions publiées gardées dans l'historique (les plus anciennes sont supprimées). */
 export const SITE_VERSIONS_KEPT = 30;

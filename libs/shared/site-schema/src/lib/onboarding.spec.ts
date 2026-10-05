@@ -85,10 +85,11 @@ describe('réponses de l’onboarding', () => {
     expect(tradeStepSchema.safeParse({ trade: 'inconnu' }).success).toBe(false);
   });
 
-  it('limite le style aux modèles disponibles et à la palette', () => {
+  it('limite le style aux styles proposés et à la palette', () => {
     const style = { style: 'MODERN', primaryColor: '#0b3b33', font: 'ELEGANT' };
     expect(styleStepSchema.safeParse(style).success).toBe(true);
-    expect(styleStepSchema.safeParse({ ...style, style: 'CLASSIC' }).success).toBe(false);
+    expect(styleStepSchema.safeParse({ ...style, style: 'WARM' }).success).toBe(true);
+    expect(styleStepSchema.safeParse({ ...style, style: 'NEON' }).success).toBe(false);
     expect(styleStepSchema.safeParse({ ...style, primaryColor: '#FDE68A' }).success).toBe(false);
   });
 });

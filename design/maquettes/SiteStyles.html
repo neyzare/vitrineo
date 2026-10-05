@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site client - styles Moderne, Classique, Chaleureux</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/*
+  Styles d'un site client (étape 18) : même contenu, mêmes dispositions (hero split,
+  services cards, contact split). Le style ne change que des variables : arrondis, fonds,
+  bordures, ombres, traitement de l'en-tête et des titres. La typographie reste un choix à
+  part (Moderne, Élégante, Arrondie) ; la couleur (--brand) est celle de l'artisan.
+*/
+*{box-sizing:border-box}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:#0F172A;background:#DADDD6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+.d{font-family:'Bricolage Grotesque','Figtree',sans-serif;letter-spacing:-0.02em}
+.label{max-width:1280px;margin:48px auto 12px;padding:0 24px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.label b{font:700 13px 'Figtree';text-transform:uppercase;letter-spacing:.06em;color:#334155}
+.label code{font:600 14px ui-monospace,monospace;background:#fff;border:1px solid #E4E6E1;border-radius:8px;padding:3px 8px}
+.label span{font-size:14px;color:#5B6472}
+
+/* ---- Variables par style ---- */
+.site{--brand:#0E7C66;--brand-dark:#0A5C4C;--brand-soft:#E2F3EE;--accent:#F59E0B;--ink:#0F172A;--muted:#5B6472;--line:#E4E6E1;
+  max-width:1280px;margin:0 auto;overflow:hidden;border-radius:14px;box-shadow:0 8px 30px rgba(15,23,42,.08);background:var(--page);color:var(--ink)}
+.s-modern{--page:#fff;--alt:#F5F6F2;--hero-bg:#0B3B33;--hero-ink:#fff;--hero-muted:rgba(255,255,255,.82);--r-card:14px;--r-btn:12px;--r-photo:18px;--card-bg:#F5F6F2;--card-border:transparent;--shadow:none;--title-align:left;--eyebrow:none}
+.s-classic{--page:#fff;--alt:#FAFAF8;--hero-bg:#fff;--hero-ink:#0F172A;--hero-muted:#5B6472;--r-card:4px;--r-btn:4px;--r-photo:2px;--card-bg:#fff;--card-border:#E4E6E1;--shadow:none;--title-align:center;--eyebrow:block}
+.s-warm{--page:#FBF6EE;--alt:#F4ECDF;--hero-bg:#F4ECDF;--hero-ink:#3B2A1A;--hero-muted:#6B5644;--r-card:24px;--r-btn:999px;--r-photo:120px 24px 120px 24px;--card-bg:#fff;--card-border:transparent;--shadow:0 10px 30px rgba(59,42,26,.08);--title-align:left;--eyebrow:block;--ink:#3B2A1A;--muted:#6B5644}
+
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 48px;background:var(--page);border-bottom:1px solid var(--line)}
+.s-classic .nav{flex-direction:column;gap:12px;border-bottom:3px double var(--line)}
+.s-warm .nav{border-bottom:0}
+.nav .links{display:flex;gap:24px;font-size:14px;font-weight:500;align-items:center;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 24px;border-radius:var(--r-btn);font:600 16px 'Figtree';white-space:nowrap}
+.btn-accent{background:var(--accent);color:#0F172A}
+.s-classic .btn-accent{background:var(--brand);color:#fff}
+.btn-sec{border:1px solid currentColor;opacity:.9}
+.sm{height:40px;padding:0 16px;font-size:14px}
+.hero{background:var(--hero-bg);color:var(--hero-ink)}
+.s-classic .hero{border-bottom:1px solid var(--line)}
+.wrap{max-width:1120px;margin:0 auto;padding:72px 48px}
+.hero .wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;align-items:center}
+.eyebrow{display:var(--eyebrow);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+.s-warm .eyebrow{letter-spacing:.04em;text-transform:none;font-size:15px;color:#B45309}
+.photo{background:linear-gradient(135deg,#5E7D72 0%,#2F4F45 100%);color:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:var(--r-photo)}
+.s-warm .photo{background:linear-gradient(135deg,#C9A27E 0%,#8A6446 100%)}
+.s-classic .photo{outline:1px solid var(--line);outline-offset:8px}
+.title{font-size:40px;font-weight:700;line-height:1.1;text-align:var(--title-align)}
+.s-classic .title::after{content:"";display:block;width:56px;height:2px;background:var(--brand);margin:18px auto 0}
+.head{display:flex;flex-direction:column;gap:10px;text-align:var(--title-align)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.card .photo{border-radius:0;height:120px;outline:0}
+.card div.t{padding:20px;display:flex;flex-direction:column;gap:8px}
+.contact{background:var(--hero-bg);color:var(--hero-ink)}
+.s-classic .contact{background:var(--alt);border-top:1px solid var(--line)}
+.s-warm .contact{background:var(--brand-dark);color:#fff}
+.form{background:#fff;color:#0F172A;border-radius:var(--r-card);padding:28px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--card-border);box-shadow:var(--shadow)}
+.field{height:46px;border:1px solid #D9DCD6;border-radius:min(var(--r-btn),10px);background:#fff}
+.s-warm .field{border-radius:14px}
+.flab{font-size:14px;font-weight:600;margin-bottom:6px}
+@media (max-width:800px){.wrap{padding:48px 20px}.grid3,.hero .wrap,.two{grid-template-columns:1fr!important}.nav{padding:16px 20px}.nav .links a{display:none}}
+</style>
+</head>
+<body>
+
+<div class="label" style="margin-top:32px"><h1 class="d" style="font-size:28px">Styles du site (même contenu, mêmes dispositions)</h1></div>
+<div class="label" style="margin-top:0"><span>Le style change l'ambiance générale ; la couleur de l'artisan et la typographie restent ses choix. Contraste AA vérifié pour chaque style.</span></div>
+
+<!-- ============================================================ -->
+<div class="label"><b>Style</b><code>MODERN</code><span>Actuel. Contrastes forts, en-tête foncé, aplats sans ombre, arrondis moyens.</span></div>
+<div class="site s-modern">
+  <div class="nav"><span class="d" style="font-weight:700;font-size:18px">Plomberie Martin</span><span class="links"><a>Services</a><a>Avis</a><a>Contact</a><span class="btn btn-accent sm">02 38 12 34 56</span></span></div>
+  <section class="hero"><div class="wrap">
+    <div style="display:flex;flex-direction:column;gap:22px"><span class="eyebrow">Plombier à Orléans</span><h2 class="d" style="font-size:52px;font-weight:800;line-height:1.05">Votre plombier de confiance, 7 jours sur 7</h2><p style="font-size:18px;line-height:1.55;color:var(--hero-muted)">Dépannage, chauffe-eau, salle de bain : devis gratuit.</p><div style="display:flex;gap:12px"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn btn-sec">Appeler</span></div></div>
+    <div class="photo" style="aspect-ratio:4/3">Photo</div>
+  </div></section>
+  <section><div class="wrap" style="display:flex;flex-direction:column;gap:32px">
+    <div class="head"><span class="eyebrow">Ce que nous faisons</span><h2 class="d title">Nos services</h2></div>
+    <div class="grid3"><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Dépannage et fuites</h3><p style="color:var(--muted);font-size:15px">Fuites, canalisations bouchées.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Chauffe-eau</h3><p style="color:var(--muted);font-size:15px">Installation et entretien.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Salle de bain</h3><p style="color:var(--muted);font-size:15px">Rénovation complète.</p></div></div></div>
+  </div></section>
+  <section class="contact"><div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px">
+    <div style="display:flex;flex-direction:column;gap:16px"><h2 class="d title" style="text-align:left">Contact et devis</h2><p style="font-size:18px;line-height:1.55;opacity:.85">Nous vous rappelons rapidement avec un devis gratuit.</p></div>
+    <div class="form"><h3 class="d" style="font-size:22px">Demander un devis</h3><div><p class="flab">Nom et prénom</p><div class="field"></div></div><span class="btn btn-accent">Envoyer ma demande</span></div>
+  </div></section>
+</div>
+
+<!-- ============================================================ -->
+<div class="label"><b>Style</b><code>CLASSIC</code><span>Sobre et institutionnel. Fond blanc, filets fins, titres centrés soulignés, petits arrondis, sur-titres en capitales.</span></div>
+<div class="site s-classic">
+  <div class="nav"><span class="d" style="font-weight:700;font-size:22px">Plomberie Martin</span><span class="links"><a>Services</a><a>Avis</a><a>Contact</a><span class="btn btn-accent sm">02 38 12 34 56</span></span></div>
+  <section class="hero"><div class="wrap">
+    <div style="display:flex;flex-direction:column;gap:22px"><span class="eyebrow">Plombier à Orléans depuis 2009</span><h2 class="d" style="font-size:50px;font-weight:700;line-height:1.1">Votre plombier de confiance, 7 jours sur 7</h2><p style="font-size:18px;line-height:1.6;color:var(--hero-muted)">Dépannage, chauffe-eau, salle de bain : devis gratuit.</p><div style="display:flex;gap:12px"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn btn-sec" style="color:var(--brand)">Appeler</span></div></div>
+    <div class="photo" style="aspect-ratio:4/3">Photo</div>
+  </div></section>
+  <section><div class="wrap" style="display:flex;flex-direction:column;gap:40px">
+    <div class="head"><span class="eyebrow">Ce que nous faisons</span><h2 class="d title">Nos services</h2></div>
+    <div class="grid3"><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Dépannage et fuites</h3><p style="color:var(--muted);font-size:15px">Fuites, canalisations bouchées.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Chauffe-eau</h3><p style="color:var(--muted);font-size:15px">Installation et entretien.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Salle de bain</h3><p style="color:var(--muted);font-size:15px">Rénovation complète.</p></div></div></div>
+  </div></section>
+  <section class="contact"><div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px">
+    <div style="display:flex;flex-direction:column;gap:16px"><span class="eyebrow">Devis gratuit</span><h2 class="d" style="font-size:40px;font-weight:700">Contact et devis</h2><p style="font-size:18px;line-height:1.6;color:var(--muted)">Nous vous rappelons rapidement avec un devis gratuit.</p></div>
+    <div class="form"><h3 class="d" style="font-size:22px">Demander un devis</h3><div><p class="flab">Nom et prénom</p><div class="field"></div></div><span class="btn btn-accent">Envoyer ma demande</span></div>
+  </div></section>
+</div>
+
+<!-- ============================================================ -->
+<div class="label"><b>Style</b><code>WARM</code><span>Chaleureux et proche. Fond crème, grands arrondis, boutons en pilule, ombres douces, photo aux coins organiques, texte brun chaud.</span></div>
+<div class="site s-warm">
+  <div class="nav"><span class="d" style="font-weight:800;font-size:20px">Plomberie Martin</span><span class="links"><a>Services</a><a>Avis</a><a>Contact</a><span class="btn btn-accent sm">02 38 12 34 56</span></span></div>
+  <section class="hero"><div class="wrap">
+    <div style="display:flex;flex-direction:column;gap:22px"><span class="eyebrow">Bonjour, je suis Julien, votre plombier à Orléans</span><h2 class="d" style="font-size:54px;font-weight:800;line-height:1.05">Votre plombier de confiance, 7 jours sur 7</h2><p style="font-size:18px;line-height:1.6;color:var(--hero-muted)">Dépannage, chauffe-eau, salle de bain : devis gratuit.</p><div style="display:flex;gap:12px"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn btn-sec">Appeler</span></div></div>
+    <div class="photo" style="aspect-ratio:1/1">Photo</div>
+  </div></section>
+  <section><div class="wrap" style="display:flex;flex-direction:column;gap:32px">
+    <div class="head"><span class="eyebrow">Ce que je fais pour vous</span><h2 class="d title">Nos services</h2></div>
+    <div class="grid3"><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Dépannage et fuites</h3><p style="color:var(--muted);font-size:15px">Fuites, canalisations bouchées.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Chauffe-eau</h3><p style="color:var(--muted);font-size:15px">Installation et entretien.</p></div></div><div class="card"><div class="photo">Photo</div><div class="t"><h3 style="font-size:18px">Salle de bain</h3><p style="color:var(--muted);font-size:15px">Rénovation complète.</p></div></div></div>
+  </div></section>
+  <section class="contact"><div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px">
+    <div style="display:flex;flex-direction:column;gap:16px"><h2 class="d" style="font-size:40px;font-weight:800">Parlons de votre projet</h2><p style="font-size:18px;line-height:1.6;opacity:.85">Je vous rappelle rapidement avec un devis gratuit.</p></div>
+    <div class="form"><h3 class="d" style="font-size:22px">Demander un devis</h3><div><p class="flab">Nom et prénom</p><div class="field"></div></div><span class="btn btn-accent">Envoyer ma demande</span></div>
+  </div></section>
+</div>
+
+<div style="height:64px"></div>
+</body>
+</html>

@@ -14,7 +14,7 @@ import {
   type Business,
   businessSchema,
   mediaSchema,
-  type Section,
+  type SectionInput,
   SITE_CONTENT_VERSION,
   type SiteContent,
   siteContentSchema,
@@ -189,7 +189,7 @@ export type ActivityStep = z.infer<typeof activityStepSchema>;
 
 export const styleStepSchema = z.object({
   style: z.enum(SITE_STYLES).refine((style) => AVAILABLE_SITE_STYLES.includes(style), {
-    message: 'Ce modèle arrive bientôt.',
+    message: 'Ce style arrive bientôt.',
   }),
   primaryColor: z
     .string()
@@ -400,7 +400,7 @@ export function buildOnboardingContent(
   const base = defaultCopy(trade, activity, city);
   const written = copy ?? base;
 
-  const sections = tradeSections(trade.trade).flatMap((type): Section[] => {
+  const sections = tradeSections(trade.trade).flatMap((type): SectionInput[] => {
     switch (type) {
       case 'hero':
         return [

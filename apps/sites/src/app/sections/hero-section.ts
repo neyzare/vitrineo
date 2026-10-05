@@ -1,45 +1,58 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { findSection, type SectionOf, type SiteContent } from '@vitrio/site-schema';
+import {
+  effectiveVariant,
+  findSection,
+  type SectionOf,
+  type SiteContent,
+} from '@vitrio/site-schema';
 import { formatRating, telHref } from '../core/format';
 import { SITE } from '../core/site';
 
-/** Héros (maquette AppMonSite) : accroche, deux appels à l'action, points forts, photo. */
+/**
+ * Héros (maquettes AppMonSite et SiteDispositions) : accroche, deux appels à l'action, points
+ * forts, photo. Dispositions : `split` (texte et photo), `photo` (plein fond), `centered`.
+ */
 @Component({
   selector: 'vs-hero-section',
-  imports: [NgIcon],
+  imports: [NgIcon, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'on-dark block bg-(--site-primary)' },
+  host: {
+    class: 'on-dark band block bg-(--band-bg)',
+    '[class.band-light]': "variant() === 'centered'",
+    '[class.relative]': "variant() === 'photo'",
+  },
   template: `
-    <div
-      class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-14 sm:px-8 md:flex-row md:items-center lg:py-20"
-    >
-      <div class="flex flex-1 flex-col gap-5">
+    <!-- Textes et boutons, communs aux trois dispositions (maquette SiteDispositions). -->
+    <ng-template #text let-centered>
+      <div class="flex flex-1 flex-col gap-5" [class.items-center]="centered">
         @if (section().badge) {
           <span
-            class="self-start rounded-full bg-mint px-3 py-1 text-xs font-semibold text-mint-ink sm:text-sm"
+            class="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-mint-ink sm:text-sm"
+            [class.self-start]="!centered"
             >{{ section().badge }}</span
           >
         }
         <h1
           [id]="section().id + '-titre'"
-          class="font-display text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-white sm:text-5xl"
+          class="font-display text-[34px] leading-[1.08] font-bold tracking-[-0.02em] text-balance text-(--band-ink) sm:text-5xl"
         >
           {{ section().title }}
         </h1>
-        <p class="max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
+        <p class="max-w-xl text-base leading-relaxed text-(--band-muted) sm:text-lg">
           {{ section().subtitle }}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row">
           <a
             [href]="contactAnchor"
-            class="inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+            class="style-button inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
             >{{ section().primaryCta }}</a
           >
           @if (section().secondaryCta) {
             <a
               [href]="tel"
-              class="inline-flex h-[54px] items-center justify-center gap-2 rounded-tile border border-white/40 px-6 text-base font-semibold text-white hover:bg-white/10"
+              class="style-button inline-flex h-[54px] items-center justify-center gap-2 rounded-tile border border-(--band-line) px-6 text-base font-semibold text-(--band-ink) hover:bg-(--band-hover)"
             >
               <ng-icon name="lucidePhone" size="18" aria-hidden="true" />{{
                 section().secondaryCta
@@ -48,7 +61,10 @@ import { SITE } from '../core/site';
           }
         </div>
         @if (rating || section().highlights.length) {
-          <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-mint">
+          <ul
+            class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-(--band-accent)"
+            [class.justify-center]="centered"
+          >
             @if (rating) {
               <li class="flex items-center gap-1.5">
                 <ng-icon
@@ -67,29 +83,66 @@ import { SITE } from '../core/site';
           </ul>
         }
       </div>
-      @if (section().image; as image) {
-        <img
-          class="aspect-square w-full rounded-block object-cover md:w-[320px]"
-          [src]="image.url"
-          [alt]="image.alt"
-          [width]="image.width"
-          [height]="image.height"
-          fetchpriority="high"
-          decoding="async"
-        />
-      } @else {
+    </ng-template>
+
+    @switch (variant()) {
+      @case ('photo') {
+        <!-- Photo en plein fond, voile sombre : texte toujours blanc, quel que soit le style. -->
+        @if (section().image; as image) {
+          <img
+            class="absolute inset-0 size-full object-cover"
+            [src]="image.url"
+            [alt]="image.alt"
+            [width]="image.width"
+            [height]="image.height"
+            fetchpriority="high"
+            decoding="async"
+          />
+        }
+        <div class="hero-veil absolute inset-0" aria-hidden="true"></div>
         <div
-          class="hidden size-[280px] shrink-0 items-center justify-center rounded-block bg-white/10 text-mint md:flex"
-          aria-hidden="true"
+          class="on-photo relative mx-auto flex max-w-6xl px-5 py-20 sm:px-8 lg:py-28 [&>div]:max-w-2xl"
         >
-          <ng-icon name="lucideWrench" size="64" />
+          <ng-container *ngTemplateOutlet="text; context: { $implicit: false }" />
         </div>
       }
-    </div>
+      @case ('centered') {
+        <div class="mx-auto flex max-w-4xl flex-col px-5 py-16 text-center sm:px-8 lg:py-24">
+          <ng-container *ngTemplateOutlet="text; context: { $implicit: true }" />
+        </div>
+      }
+      @default {
+        <div
+          class="mx-auto flex max-w-6xl flex-col gap-10 px-5 py-14 sm:px-8 md:flex-row md:items-center lg:py-20"
+        >
+          <ng-container *ngTemplateOutlet="text; context: { $implicit: false }" />
+          @if (section().image; as image) {
+            <img
+              class="hero-photo aspect-square w-full rounded-block object-cover md:w-[320px]"
+              [src]="image.url"
+              [alt]="image.alt"
+              [width]="image.width"
+              [height]="image.height"
+              fetchpriority="high"
+              decoding="async"
+            />
+          } @else {
+            <div
+              class="hidden size-[280px] shrink-0 items-center justify-center rounded-block bg-(--band-hover) text-(--band-accent) md:flex"
+              aria-hidden="true"
+            >
+              <ng-icon name="lucideWrench" size="64" />
+            </div>
+          }
+        </div>
+      }
+    }
   `,
 })
 export class HeroSection {
   readonly section = input.required<SectionOf<'hero'>>();
+  /** Disposition rendue (repli sur `split` sans photo, voir effectiveVariant). */
+  protected readonly variant = computed(() => effectiveVariant(this.section()));
 
   private readonly site = inject(SITE);
   protected readonly tel = telHref(this.site.content.business.phone);

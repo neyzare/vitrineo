@@ -97,7 +97,7 @@ import { OnboardingStore } from './onboarding-store';
             <span class="flex min-w-0 flex-col gap-0.5">
               <span class="truncate text-sm font-semibold">{{ businessName() }}</span>
               <span class="truncate text-xs text-muted"
-                >Modèle {{ styleLabel() }}, {{ host() }}</span
+                >Style {{ styleLabel() }}, {{ host() }}</span
               >
             </span>
           </div>
