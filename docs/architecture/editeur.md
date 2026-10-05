@@ -81,6 +81,28 @@ navigateur ──GET /media/:id (toutes les secondes)──▶ READY : { url, wi
 - En local : RustFS (`docker compose up -d`, port 9100, console 9101). Production : Hetzner
   Object Storage (étape 16).
 
+## Dispositions et styles (étape 18)
+
+Maquettes `SiteDispositions` et `SiteStyles`.
+
+- **Dispositions** : chaque section porte `variant`, choisi dans `SECTION_VARIANTS`
+  (`libs/shared/site-schema`). La première est la disposition d'origine et la valeur par
+  défaut : un contenu sans `variant` s'affiche comme avant, sans migration. Le rendu passe par
+  `effectiveVariant`, qui se replie sur la disposition d'origine quand il manque ce qu'il
+  faut (photo plein fond sans photo, galerie mise en avant avec moins de 5 photos, avis mis en
+  avant sans avis, valeur inconnue venue d'un cache ou d'un déploiement décalé).
+- **L'éditeur ne change pas de disposition** : à chaque enregistrement, l'API recopie celles
+  de la version en ligne (`withLayoutOf`), ou la disposition d'origine s'il n'y en a pas. Seule
+  l'inscription (et l'IA, étape 20) les choisit ; l'éditeur avancé Premium (étape 23) lèvera
+  ce verrou.
+- **Styles** : `data-style` sur le gabarit des sites et variables CSS (`apps/sites/src/styles.css`).
+  En-tête et contact sont des bandeaux (`.band`) dont les couleurs passent par `--band-*` :
+  foncés en Moderne, clairs en Classique (et l'en-tête en Chaleureux). Chaque style a sa
+  typographie par défaut (`STYLE_DEFAULT_FONTS`), que le client peut changer. Un style ouvert
+  ne se retire plus jamais : la restauration d'une ancienne version serait refusée.
+- **Ajouter une disposition** est compatible ; en retirer ou en renommer une impose une montée
+  de `SITE_CONTENT_VERSION` avec migration. Déployer api, worker et sites ensemble.
+
 ## Hors de cette étape
 
 - « Réécrire avec l'IA » et sections suggérées : étapes 10 et 13.
