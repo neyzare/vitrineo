@@ -15,10 +15,10 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
         class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 sm:px-8 md:grid-cols-[2fr_3fr] lg:py-20"
       >
         <div class="style-card flex flex-col gap-3 rounded-block bg-primary-soft p-8">
-          <ng-icon name="lucideMapPin" size="36" class="text-primary-dark" aria-hidden="true" />
+          <ng-icon name="lucideMapPin" size="36" class="text-(--site-primary)" aria-hidden="true" />
           <h2
             [id]="section().id + '-titre'"
-            class="font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
+            class="font-display text-[28px] font-bold tracking-[-0.02em] text-ink"
           >
             {{ section().title }}
           </h2>
@@ -26,7 +26,7 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
             <p class="text-[17px] leading-relaxed text-muted">{{ section().text }}</p>
           }
         </div>
-        <ul class="columns-2 gap-8 text-base leading-loose text-ink-2 sm:columns-3">
+        <ul class="columns-1 gap-8 text-base leading-loose text-ink-2 sm:columns-2 lg:columns-3">
           @for (city of section().cities; track city) {
             <li class="break-inside-avoid">{{ city }}</li>
           }

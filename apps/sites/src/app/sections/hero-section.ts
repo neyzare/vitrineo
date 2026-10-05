@@ -118,7 +118,7 @@ import { SITE } from '../core/site';
           <ng-container *ngTemplateOutlet="text; context: { $implicit: false }" />
           @if (section().image; as image) {
             <img
-              class="aspect-square w-full rounded-block object-cover md:w-[320px]"
+              class="hero-photo aspect-square w-full rounded-block object-cover md:w-[320px]"
               [src]="image.url"
               [alt]="image.alt"
               [width]="image.width"

@@ -91,8 +91,16 @@ import { formatRating } from '../core/format';
 export class ReviewsSection {
   readonly section = input.required<SectionOf<'reviews'>>();
   protected readonly variant = computed(() => effectiveVariant(this.section()));
-  protected readonly featured = computed(() => this.section().items[0]);
-  protected readonly others = computed(() => this.section().items.slice(1));
+  /** Avis mis en avant : le plus long (le plus parlant), les autres en dessous. */
+  protected readonly featured = computed(() =>
+    this.section().items.reduce<SectionOf<'reviews'>['items'][number] | undefined>(
+      (best, review) => (!best || review.text.length > best.text.length ? review : best),
+      undefined,
+    ),
+  );
+  protected readonly others = computed(() =>
+    this.section().items.filter((review) => review !== this.featured()),
+  );
   protected stars(rating: number): string {
     return '★'.repeat(rating);
   }

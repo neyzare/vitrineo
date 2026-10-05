@@ -35,7 +35,7 @@ const FIELD =
     <div
       class="mx-auto gap-10 px-5 py-14 sm:px-8 lg:py-20"
       [class]="
-        centered() ? 'flex max-w-3xl flex-col items-stretch' : 'grid max-w-6xl md:grid-cols-2'
+        centered() ? 'flex max-w-2xl flex-col items-stretch' : 'grid max-w-6xl md:grid-cols-2'
       "
     >
       <div
@@ -62,7 +62,11 @@ const FIELD =
         </a>
         <ul
           class="flex gap-4 text-[15px] text-(--band-muted)"
-          [class]="centered() ? 'flex-row flex-wrap justify-center gap-x-8 text-left' : 'flex-col'"
+          [class]="
+            centered()
+              ? 'flex-row flex-wrap justify-center gap-x-8 text-left font-semibold text-(--band-ink)'
+              : 'flex-col'
+          "
         >
           @if (business.email) {
             <li class="flex items-start gap-3">

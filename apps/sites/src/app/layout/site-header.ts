@@ -56,7 +56,7 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
         </nav>
         <a
           [href]="tel"
-          class="inline-flex h-11 shrink-0 items-center gap-2 rounded-field bg-accent px-4 text-sm font-semibold text-ink hover:bg-accent-hover"
+          class="style-button inline-flex h-11 shrink-0 items-center gap-2 rounded-field bg-accent px-4 text-sm font-semibold text-ink hover:bg-accent-hover"
         >
           <ng-icon name="lucidePhone" size="16" aria-hidden="true" />
           <span class="hidden sm:inline">{{ site.content.business.phone }}</span>

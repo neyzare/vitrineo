@@ -47,7 +47,7 @@ h1,h2,h3,p{margin:0}
 <div class="label" style="margin-top:0"><span>Chaque section garde ses textes et ses photos quand on change de disposition. L'IA (étape 20) et l'éditeur Premium (étape 23) choisissent parmi ces variantes.</span></div>
 
 <!-- =========================== EN-TÊTE =========================== -->
-<div class="label"><b>En-tête</b><code>hero / split</code><span class="tag-now">actuelle</span><span>Texte à gauche, photo ou icône à droite, fond foncé.</span></div>
+<div class="label"><b>En-tête</b><code>hero / split</code><span class="tag-now">actuelle</span><span>Texte à gauche, photo carrée de 320 px (ou icône) à droite, fond de la couleur du site.</span></div>
 <section class="frame" style="background:var(--hero);color:#fff">
   <div class="wrap two" style="display:grid;grid-template-columns:1.4fr 1fr;gap:56px;align-items:center">
     <div style="display:flex;flex-direction:column;gap:22px">
@@ -120,11 +120,11 @@ h1,h2,h3,p{margin:0}
 </section>
 
 <!-- =========================== GALERIE =========================== -->
-<div class="label"><b>Galerie</b><code>gallery / grid</code><span class="tag-now">actuelle</span><span>Grille régulière. Uniquement les vraies photos du client.</span></div>
+<div class="label"><b>Galerie</b><code>gallery / grid</code><span class="tag-now">actuelle</span><span>Grille régulière sur 4 colonnes (2 sur mobile), légendes sous les photos. Uniquement les vraies photos du client.</span></div>
 <section class="frame">
   <div class="wrap" style="display:flex;flex-direction:column;gap:32px">
     <h2 class="d h2">Nos réalisations</h2>
-    <div class="grid3"><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div></div>
+    <div class="grid3" style="grid-template-columns:repeat(4,1fr)"><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div></div>
   </div>
 </section>
 

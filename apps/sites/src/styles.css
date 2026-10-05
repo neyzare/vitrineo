@@ -110,6 +110,19 @@
 [data-style='CLASSIC'] .band {
   border-block: 1px solid var(--color-line);
 }
+/* Contact et avis mis en avant : fond légèrement grisé, distinct des sections blanches. */
+[data-style='CLASSIC'] vs-contact-section.band,
+[data-style='CLASSIC'] vs-reviews-section.band {
+  --band-bg: #fafaf8;
+}
+/* Boutons principaux à la couleur du site (déjà contrastée sous du texte blanc). */
+[data-style='CLASSIC'] .style-button.bg-accent {
+  background: var(--site-primary);
+  color: #fff;
+}
+[data-style='CLASSIC'] .style-button.bg-accent:hover {
+  background: color-mix(in srgb, var(--site-primary) 85%, black);
+}
 
 [data-style='WARM'] {
   --color-surface: #fbf6ee;
@@ -120,9 +133,13 @@
   --color-line: #e8dccb;
   --color-line-soft: #efe5d6;
   --radius-field: 14px;
-  --radius-tile: 20px;
+  --radius-tile: 24px;
   --radius-card: 24px;
   --radius-block: 28px;
+}
+/* Photo de l'en-tête aux coins organiques. */
+[data-style='WARM'] .hero-photo {
+  border-radius: 120px 24px 120px 24px;
 }
 /* Boutons en pilule. */
 [data-style='WARM'] .style-button {

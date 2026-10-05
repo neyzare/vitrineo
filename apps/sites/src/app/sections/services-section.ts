@@ -14,7 +14,10 @@ import { SERVICE_ICONS } from '../core/icons';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block bg-surface' },
   template: `
-    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-14 sm:px-8 lg:py-20">
+    <div
+      class="mx-auto max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:py-20"
+      [class]="variant() === 'list' ? 'grid md:grid-cols-[2fr_3fr] md:gap-14' : 'flex flex-col'"
+    >
       <h2
         [id]="section().id + '-titre'"
         class="section-title font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
@@ -23,7 +26,7 @@ import { SERVICE_ICONS } from '../core/icons';
       </h2>
       @switch (variant()) {
         @case ('list') {
-          <ul class="grid gap-x-10 sm:grid-cols-2">
+          <ul class="grid content-start gap-x-8 sm:grid-cols-2">
             @for (service of section().items; track $index) {
               <li class="flex gap-4 border-b border-line py-5">
                 <span
@@ -33,7 +36,7 @@ import { SERVICE_ICONS } from '../core/icons';
                   <ng-icon [name]="icon($index)" size="22" />
                 </span>
                 <div class="flex flex-col gap-1">
-                  <h3 class="text-lg font-semibold text-ink">{{ service.title }}</h3>
+                  <h3 class="text-[17px] font-bold text-ink">{{ service.title }}</h3>
                   <p class="text-[15px] leading-relaxed text-muted">{{ service.description }}</p>
                 </div>
               </li>
@@ -65,10 +68,10 @@ import { SERVICE_ICONS } from '../core/icons';
                   </span>
                 }
                 <div class="flex flex-col gap-3">
-                  <h3 class="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
+                  <h3 class="font-display text-[28px] font-bold tracking-[-0.02em] text-ink">
                     {{ service.title }}
                   </h3>
-                  <p class="text-[17px] leading-relaxed text-muted">{{ service.description }}</p>
+                  <p class="text-lg leading-relaxed text-muted">{{ service.description }}</p>
                 </div>
               </li>
             }
