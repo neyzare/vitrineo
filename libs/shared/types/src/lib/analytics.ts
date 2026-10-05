@@ -36,15 +36,29 @@ export const SITE_PAGE_LABELS: Readonly<Record<string, string>> = {
   '/merci': 'Demande envoyée',
 };
 
-/** Chemin gardé dans les statistiques : page connue du site, sinon `OTHER_KEY`. */
+/** Page d'un site multipage (`/<slug>`, étape 19) : même format que les adresses de page. */
+const PAGE_PATH = /^\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+
+/**
+ * Chemin gardé dans les statistiques : page fixe du site ou page d'un site multipage, sinon
+ * `OTHER_KEY`. Aucune lecture du contenu à la collecte : le nombre de chemins reste borné par
+ * `pathsPerDay`.
+ */
 export function statPath(path: string): string {
   const clean = path.length > 1 ? path.replace(/\/+$/, '') : path;
-  return Object.hasOwn(SITE_PAGE_LABELS, clean) ? clean : OTHER_KEY;
+  return Object.hasOwn(SITE_PAGE_LABELS, clean) || PAGE_PATH.test(clean) ? clean : OTHER_KEY;
 }
 
-/** Libellé d'un chemin des statistiques (« Autres pages » pour `OTHER_KEY`). */
+/**
+ * Libellé d'un chemin des statistiques (« Autres pages » pour `OTHER_KEY`). Page d'un site
+ * multipage : son adresse mise en forme (`/zone-intervention` : « Zone intervention »).
+ */
 export function sitePageLabel(path: string): string {
-  return path === OTHER_KEY ? 'Autres pages' : (SITE_PAGE_LABELS[path] ?? path);
+  if (path === OTHER_KEY) return 'Autres pages';
+  const known = SITE_PAGE_LABELS[path];
+  if (known) return known;
+  const words = path.replace(/^\//, '').replace(/-/g, ' ');
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : path;
 }
 
 /**

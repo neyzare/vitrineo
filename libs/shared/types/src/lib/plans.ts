@@ -91,13 +91,22 @@ export const PLAN_FEATURES = [
   'smsAlerts',
   'cityPages',
   'appointments',
+  'multiPage',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 const ENTITLEMENTS: Readonly<Record<PlanId, readonly PlanFeature[]>> = {
   essentiel: [],
-  pro: ['leads', 'advice', 'searchConsole', 'smsAlerts'],
-  premium: ['leads', 'advice', 'searchConsole', 'smsAlerts', 'cityPages', 'appointments'],
+  pro: ['leads', 'advice', 'searchConsole', 'smsAlerts', 'multiPage'],
+  premium: [
+    'leads',
+    'advice',
+    'searchConsole',
+    'smsAlerts',
+    'cityPages',
+    'appointments',
+    'multiPage',
+  ],
 };
 
 export function hasFeature(plan: PlanId | null, feature: PlanFeature): boolean {

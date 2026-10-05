@@ -74,9 +74,9 @@ describe('pages : placement', () => {
 
   it('masque une page dont toutes les sections sont désactivées', () => {
     const content = multiPage();
-    content.sections = content.sections.map((s) =>
-      s.id === 'services' ? { ...s, enabled: false } : s,
-    );
+    for (const section of content.sections) {
+      if (section.id === 'services') section.enabled = false;
+    }
     expect(visiblePages(content, true).map((p) => p.slug)).toEqual(['contact']);
   });
 });

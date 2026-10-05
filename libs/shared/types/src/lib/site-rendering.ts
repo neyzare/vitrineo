@@ -82,6 +82,11 @@ export interface SiteRenderResponse<TContent = unknown> {
   /** Conservation des demandes reçues (politique de confidentialité), en mois. */
   retentionMonths: number;
   content: TContent;
+  /**
+   * Droit multipage de la formule (Pro, Premium) : sans lui, toutes les sections s'affichent
+   * sur l'accueil. Absent des réponses mises en cache avant son ajout : monopage.
+   */
+  multiPage?: boolean;
   /** Aperçu du brouillon (éditeur) : jamais indexé, ni formulaire ni statistiques. */
   preview?: boolean;
 }
