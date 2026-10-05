@@ -7,7 +7,12 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import { parseSiteContent, SITE_CONTENT_VERSION, type SiteContent } from '@vitrio/site-schema';
+import {
+  layoutChanges,
+  parseSiteContent,
+  SITE_CONTENT_VERSION,
+  type SiteContent,
+} from '@vitrio/site-schema';
 import {
   type EditorDraft,
   type EditorPublished,
@@ -121,6 +126,7 @@ export class ContentService {
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
     const content = this.publisher.validate(siteId, input);
+    await this.assertSameLayout(siteId, content);
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -251,6 +257,24 @@ export class ContentService {
     });
     await this.publisher.invalidateCache(siteId);
     return published;
+  }
+
+  /**
+   * La disposition des sections ne change pas par l'éditeur (étape 23 : éditeur avancé
+   * Premium). Référence : la version en ligne ; sans version en ligne, rien à comparer.
+   */
+  private async assertSameLayout(siteId: string, content: SiteContent): Promise<void> {
+    const site = await this.prisma.site.findUnique({
+      where: { id: siteId },
+      select: { publishedContent: { select: { data: true, schemaVersion: true } } },
+    });
+    const published = site?.publishedContent;
+    if (!published) return;
+    const parsed = parseSiteContent(published.data, published.schemaVersion);
+    if (!parsed.success) return;
+    if (layoutChanges(parsed.data, content).length > 0) {
+      throw new BadRequestException('La disposition des sections ne se modifie pas ici.');
+    }
   }
 
   private toState(row: VersionRow): {

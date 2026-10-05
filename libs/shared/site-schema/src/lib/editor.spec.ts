@@ -1,4 +1,4 @@
-import { contentIssues, deepEqual, draftChanges, type SiteDraft } from './editor';
+import { contentIssues, deepEqual, draftChanges, layoutChanges, type SiteDraft } from './editor';
 import { type SiteContent, siteContentSchema } from './site-content.schema';
 import { plumberModernContent } from './templates';
 
@@ -101,5 +101,21 @@ describe('deepEqual', () => {
     expect(deepEqual({ a: 1, b: undefined }, { a: 1 })).toBe(true);
     expect(deepEqual([1, { a: 2 }], [1, { a: 3 }])).toBe(false);
     expect(deepEqual([], {})).toBe(false);
+  });
+});
+
+describe('layoutChanges', () => {
+  it('liste les sections dont la disposition a changé, rien d’autre', () => {
+    const before = content();
+    const after = structuredClone(before);
+    for (const section of after.sections) {
+      if (section.type === 'hero') {
+        section.variant = 'centered';
+        section.title = 'Autre titre';
+      }
+      if (section.type === 'services') section.title = 'Autres services';
+    }
+    expect(layoutChanges(before, after)).toEqual(['hero']);
+    expect(layoutChanges(before, structuredClone(before))).toEqual([]);
   });
 });

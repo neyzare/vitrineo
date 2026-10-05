@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { type SectionType, type SiteContent, siteContentSchema } from './site-content.schema';
+import {
+  type SectionType,
+  type SiteContent,
+  siteContentSchema,
+  type SectionVariant,
+} from './site-content.schema';
 
 /**
  * Règles de l'éditeur « Mon site », partagées par le dashboard (affichage) et l'API
@@ -134,4 +139,20 @@ export function deepEqual(a: unknown, b: unknown): boolean {
 /** Une clé à `undefined` équivaut à une clé absente (JSON ne garde pas `undefined`). */
 function definedEntries(value: Record<string, unknown>): [string, unknown][] {
   return Object.entries(value).filter(([, entry]) => entry !== undefined);
+}
+
+/**
+ * Types de section dont la disposition diffère entre deux contenus. L'éditeur ne change pas
+ * de disposition : seule l'inscription la choisit, et l'éditeur avancé (Premium) le fera.
+ */
+export function layoutChanges(reference: SiteContent, next: SiteContent): SectionType[] {
+  const layout = new Map<SectionType, SectionVariant>(
+    reference.sections.map((section) => [section.type, section.variant]),
+  );
+  return next.sections
+    .filter((section) => {
+      const before = layout.get(section.type);
+      return before !== undefined && before !== section.variant;
+    })
+    .map((section) => section.type);
 }

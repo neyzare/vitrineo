@@ -168,7 +168,13 @@ describe('Éditeur « Mon site » (e2e)', () => {
     }
     await save(siteA, ownerA, { ...body, content: foreign, revision: 1 }).expect(400);
     await save(siteA, ownerA, { ...body, primaryColor: '#FDE68A', revision: 1 }).expect(400);
-    await save(siteA, ownerA, { ...body, style: 'CLASSIC', revision: 1 }).expect(400);
+    await save(siteA, ownerA, { ...body, style: 'NEON', revision: 1 }).expect(400);
+    // Disposition des sections : pas modifiable depuis l'éditeur (éditeur avancé, étape 23).
+    const relaid = structuredClone(draft);
+    const relaidHero = relaid.sections.find((section) => section.type === 'hero');
+    if (relaidHero?.type === 'hero') relaidHero.variant = 'centered';
+    const layout = await save(siteA, ownerA, { ...body, content: relaid, revision: 1 }).expect(400);
+    expect(layout.body.message).toBe('La disposition des sections ne se modifie pas ici.');
     await save(siteA, ownerA, { ...body, revision: 1, extra: true }).expect(400);
 
     const reopened = (await editor(siteA, ownerA).expect(200)).body as SiteEditorResponse;
