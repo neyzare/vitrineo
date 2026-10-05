@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site client - dispositions par section</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+/*
+  Dispositions des sections d'un site client (étape 18), style Moderne.
+  Chaque bloc est une variante (`variant` du schéma) ; « actuelle » = rendu d'aujourd'hui.
+  --brand : couleur choisie par l'artisan (ici le vert par défaut), --hero : fond foncé dérivé.
+*/
+*{box-sizing:border-box}
+:root{--brand:#0E7C66;--brand-dark:#0A5C4C;--brand-soft:#E2F3EE;--hero:#0B3B33;--accent:#F59E0B;--ink:#0F172A;--ink-2:#334155;--muted:#5B6472;--line:#E4E6E1;--bg:#F5F6F2;--surface:#fff;--photo:linear-gradient(135deg,#5E7D72 0%,#2F4F45 100%)}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:var(--ink);background:#DADDD6;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+.d{font-family:'Bricolage Grotesque','Figtree',sans-serif;letter-spacing:-0.02em}
+.label{max-width:1280px;margin:48px auto 12px;padding:0 24px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.label b{font:700 13px 'Figtree';text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.label code{font:600 14px ui-monospace,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.label span{font-size:14px;color:var(--muted)}
+.tag-now{background:var(--brand-soft);color:var(--brand-dark);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+.frame{max-width:1280px;margin:0 auto;background:var(--surface);overflow:hidden;border-radius:14px;box-shadow:0 8px 30px rgba(15,23,42,.08)}
+.wrap{max-width:1120px;margin:0 auto;padding:72px 48px}
+.photo{background:var(--photo);color:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 24px;border-radius:12px;font:600 16px 'Figtree';border:0;white-space:nowrap}
+.btn-accent{background:var(--accent);color:var(--ink)}
+.btn-ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+.btn-ink{background:var(--ink);color:#fff}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;background:#BFF0DF;color:#0A5C4C}
+.hl{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.h2{font-size:40px;font-weight:700;line-height:1.1}
+.lead{font-size:18px;line-height:1.55}
+.muted{color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500}
+.field{height:46px;border:1px solid #D9DCD6;border-radius:10px;background:#fff}
+.flab{font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.stars{color:var(--accent);letter-spacing:2px}
+@media (max-width:800px){.wrap{padding:48px 20px}.grid3,.two{grid-template-columns:1fr!important}.h2{font-size:30px}}
+</style>
+</head>
+<body>
+
+<div class="label" style="margin-top:32px"><h1 class="d" style="font-size:28px">Dispositions des sections (style Moderne)</h1></div>
+<div class="label" style="margin-top:0"><span>Chaque section garde ses textes et ses photos quand on change de disposition. L'IA (étape 20) et l'éditeur Premium (étape 23) choisissent parmi ces variantes.</span></div>
+
+<!-- =========================== EN-TÊTE =========================== -->
+<div class="label"><b>En-tête</b><code>hero / split</code><span class="tag-now">actuelle</span><span>Texte à gauche, photo ou icône à droite, fond foncé.</span></div>
+<section class="frame" style="background:var(--hero);color:#fff">
+  <div class="wrap two" style="display:grid;grid-template-columns:1.4fr 1fr;gap:56px;align-items:center">
+    <div style="display:flex;flex-direction:column;gap:22px">
+      <span class="badge" style="align-self:flex-start">Intervention en 1 h sur Orléans et alentours</span>
+      <h2 class="d" style="font-size:52px;font-weight:800;line-height:1.05">Votre plombier de confiance, 7 jours sur 7</h2>
+      <p class="lead" style="color:rgba(255,255,255,.82)">Dépannage, chauffe-eau, salle de bain : devis gratuit, un interlocuteur unique du devis à la fin du chantier.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn btn-ghost">Appeler maintenant</span></div>
+      <div class="hl" style="color:#A7E8D3"><span>4,9 sur Google (127 avis)</span><span>Artisan RGE</span><span>Devis gratuit</span></div>
+    </div>
+    <div class="photo" style="aspect-ratio:4/3;border-radius:18px">Photo de l'en-tête</div>
+  </div>
+</section>
+
+<div class="label"><b>En-tête</b><code>hero / photo</code><span>Photo en plein fond, voile sombre pour la lisibilité (AA), texte à gauche. Sans photo : repli sur <code>split</code>.</span></div>
+<section class="frame photo" style="position:relative;display:block;text-transform:none;letter-spacing:0;color:#fff;min-height:560px">
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,59,51,.92) 0%,rgba(11,59,51,.70) 55%,rgba(11,59,51,.25) 100%)"></div>
+  <div class="wrap" style="position:relative;display:flex;flex-direction:column;gap:22px;max-width:1120px;padding-top:110px;padding-bottom:110px">
+    <span class="badge" style="align-self:flex-start">Intervention en 1 h sur Orléans et alentours</span>
+    <h2 class="d" style="font-size:60px;font-weight:800;line-height:1.03;max-width:640px">Votre plombier de confiance, 7 jours sur 7</h2>
+    <p class="lead" style="color:rgba(255,255,255,.88);max-width:560px">Dépannage, chauffe-eau, salle de bain : devis gratuit, un interlocuteur unique du devis à la fin du chantier.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn btn-ghost">Appeler maintenant</span></div>
+    <div class="hl" style="color:#A7E8D3"><span>4,9 sur Google (127 avis)</span><span>Artisan RGE</span><span>Devis gratuit</span></div>
+  </div>
+</section>
+
+<div class="label"><b>En-tête</b><code>hero / centered</code><span>Texte centré sur fond clair, sans photo. Idéal pour les métiers de service ou sans photos.</span></div>
+<section class="frame" style="background:var(--bg)">
+  <div class="wrap" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding-top:96px;padding-bottom:96px">
+    <span class="badge" style="background:var(--brand-soft)">Intervention en 1 h sur Orléans et alentours</span>
+    <h2 class="d" style="font-size:56px;font-weight:800;line-height:1.05;max-width:760px">Votre plombier de confiance, <span style="color:var(--brand)">7 jours sur 7</span></h2>
+    <p class="lead muted" style="max-width:620px">Dépannage, chauffe-eau, salle de bain : devis gratuit, un interlocuteur unique du devis à la fin du chantier.</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><span class="btn btn-accent">Demander un devis gratuit</span><span class="btn" style="border:1px solid #D9DCD6;background:#fff">Appeler maintenant</span></div>
+    <div class="hl" style="color:var(--brand-dark);justify-content:center"><span>4,9 sur Google (127 avis)</span><span>Artisan RGE</span><span>Devis gratuit</span></div>
+  </div>
+</section>
+
+<!-- =========================== SERVICES =========================== -->
+<div class="label"><b>Services</b><code>services / cards</code><span class="tag-now">actuelle</span><span>Grille de cartes, photo ou icône en haut.</span></div>
+<section class="frame">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:32px">
+    <h2 class="d h2">Nos services</h2>
+    <div class="grid3">
+      <div style="border-radius:14px;overflow:hidden;background:var(--bg)"><div class="photo" style="height:120px">Photo</div><div style="padding:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px">Dépannage et fuites</h3><p class="muted" style="font-size:15px;line-height:1.55">Fuites, canalisations bouchées, recherche de fuite.</p></div></div>
+      <div style="border-radius:14px;overflow:hidden;background:var(--bg)"><div class="photo" style="height:120px">Photo</div><div style="padding:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px">Chauffe-eau et ballons</h3><p class="muted" style="font-size:15px;line-height:1.55">Installation, remplacement et entretien.</p></div></div>
+      <div style="border-radius:14px;overflow:hidden;background:var(--bg)"><div class="photo" style="height:120px">Photo</div><div style="padding:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px">Salle de bain</h3><p class="muted" style="font-size:15px;line-height:1.55">Rénovation et remplacement des équipements.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="label"><b>Services</b><code>services / list</code><span>Liste compacte avec icône, sur deux colonnes. Pour beaucoup de services (jusqu'à 12).</span></div>
+<section class="frame">
+  <div class="wrap two" style="display:grid;grid-template-columns:1fr 1.6fr;gap:56px">
+    <div style="display:flex;flex-direction:column;gap:16px"><h2 class="d h2">Nos services</h2><p class="lead muted">Un seul interlocuteur pour tous vos travaux de plomberie.</p><span class="btn btn-accent" style="align-self:flex-start">Demander un devis</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 32px">
+      <div style="display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)"><span style="width:40px;height:40px;border-radius:10px;background:var(--brand-soft);flex-shrink:0"></span><div><h3 style="font-size:17px">Dépannage et fuites</h3><p class="muted" style="font-size:15px;margin-top:4px">Fuites, canalisations bouchées.</p></div></div>
+      <div style="display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)"><span style="width:40px;height:40px;border-radius:10px;background:var(--brand-soft);flex-shrink:0"></span><div><h3 style="font-size:17px">Chauffe-eau et ballons</h3><p class="muted" style="font-size:15px;margin-top:4px">Installation et entretien.</p></div></div>
+      <div style="display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)"><span style="width:40px;height:40px;border-radius:10px;background:var(--brand-soft);flex-shrink:0"></span><div><h3 style="font-size:17px">Salle de bain</h3><p class="muted" style="font-size:15px;margin-top:4px">Rénovation complète.</p></div></div>
+      <div style="display:flex;gap:14px;padding:18px 0;border-bottom:1px solid var(--line)"><span style="width:40px;height:40px;border-radius:10px;background:var(--brand-soft);flex-shrink:0"></span><div><h3 style="font-size:17px">Débouchage</h3><p class="muted" style="font-size:15px;margin-top:4px">Éviers, WC, colonnes.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="label"><b>Services</b><code>services / alternating</code><span>Un service par ligne, photo et texte en alternance. Pour mettre en avant 2 à 4 services avec photos.</span></div>
+<section class="frame">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:48px">
+    <h2 class="d h2">Nos services</h2>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center"><div class="photo" style="aspect-ratio:16/10;border-radius:18px">Photo</div><div style="display:flex;flex-direction:column;gap:12px"><h3 class="d" style="font-size:28px;font-weight:700">Dépannage et fuites</h3><p class="lead muted">Fuites, canalisations bouchées, recherche de fuite : nous intervenons en moins d'une heure.</p></div></div>
+    <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center"><div style="display:flex;flex-direction:column;gap:12px;order:0"><h3 class="d" style="font-size:28px;font-weight:700">Chauffe-eau et ballons</h3><p class="lead muted">Installation, remplacement et entretien de tous les modèles.</p></div><div class="photo" style="aspect-ratio:16/10;border-radius:18px">Photo</div></div>
+  </div>
+</section>
+
+<!-- =========================== GALERIE =========================== -->
+<div class="label"><b>Galerie</b><code>gallery / grid</code><span class="tag-now">actuelle</span><span>Grille régulière. Uniquement les vraies photos du client.</span></div>
+<section class="frame">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:32px">
+    <h2 class="d h2">Nos réalisations</h2>
+    <div class="grid3"><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div><div class="photo" style="aspect-ratio:4/3;border-radius:14px">Photo</div></div>
+  </div>
+</section>
+
+<div class="label"><b>Galerie</b><code>gallery / featured</code><span>Une grande photo et quatre petites, légende sur la grande. Pour 3 photos ou plus.</span></div>
+<section class="frame">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:32px">
+    <h2 class="d h2">Nos réalisations</h2>
+    <div class="two" style="display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:200px 200px;gap:16px">
+      <div class="photo" style="grid-row:span 2;border-radius:18px;align-items:flex-end;justify-content:flex-start;padding:20px;text-transform:none;letter-spacing:0;font-size:15px;color:#fff">Salle de bain refaite à Olivet</div>
+      <div class="photo" style="border-radius:14px">Photo</div><div class="photo" style="border-radius:14px">Photo</div><div class="photo" style="border-radius:14px">Photo</div><div class="photo" style="border-radius:14px">Photo</div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== AVIS =========================== -->
+<div class="label"><b>Avis</b><code>reviews / cards</code><span class="tag-now">actuelle</span><span>Note Google à gauche, cartes d'avis à droite, fond clair.</span></div>
+<section class="frame" style="background:var(--bg)">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:28px">
+    <h2 class="d h2">Ils nous font confiance</h2>
+    <div class="two" style="display:grid;grid-template-columns:200px 1fr 1fr 1fr;gap:16px;align-items:start">
+      <div style="display:flex;gap:12px;align-items:center"><span class="d" style="font-size:44px;font-weight:800">4,9</span><span style="font-size:14px;font-weight:600">Note moyenne sur Google<br><span class="muted" style="font-weight:400">127 avis</span></span></div>
+      <div style="background:#fff;border-radius:14px;padding:18px"><b>Hugo B.</b><p class="muted" style="font-size:14px;margin-top:6px">Arrivé en 40 min un dimanche.</p></div>
+      <div style="background:#fff;border-radius:14px;padding:18px"><b>Emma L.</b><p class="muted" style="font-size:14px;margin-top:6px">Travail propre, prix respecté.</p></div>
+      <div style="background:#fff;border-radius:14px;padding:18px"><b>Nathalie R.</b><p class="muted" style="font-size:14px;margin-top:6px">Devis clair, chantier tenu dans les délais.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="label"><b>Avis</b><code>reviews / highlight</code><span>Un avis mis en avant en grand, les autres en dessous. Fond de la couleur du site.</span></div>
+<section class="frame" style="background:var(--hero);color:#fff">
+  <div class="wrap" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:28px">
+    <span class="stars" style="font-size:22px">★★★★★</span>
+    <p class="d" style="font-size:34px;font-weight:700;line-height:1.25;max-width:820px">« Devis clair, chantier tenu dans les délais. Je recommande sans hésiter. »</p>
+    <p style="font-weight:600">Nathalie R. <span style="color:rgba(255,255,255,.7);font-weight:400">, avis Google</span></p>
+    <div class="grid3" style="width:100%;margin-top:12px;text-align:left">
+      <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:18px"><b>Hugo B.</b><p style="font-size:14px;margin-top:6px;color:rgba(255,255,255,.8)">Arrivé en 40 min un dimanche.</p></div>
+      <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:18px"><b>Emma L.</b><p style="font-size:14px;margin-top:6px;color:rgba(255,255,255,.8)">Travail propre, prix respecté.</p></div>
+      <div style="background:rgba(255,255,255,.08);border-radius:14px;padding:18px;display:flex;align-items:center;gap:10px"><span class="d" style="font-size:30px;font-weight:800">4,9</span><span style="font-size:14px">sur Google<br>127 avis</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================== ZONE =========================== -->
+<div class="label"><b>Zone</b><code>area / chips</code><span class="tag-now">actuelle</span><span>Titre, texte, communes en pastilles.</span></div>
+<section class="frame">
+  <div class="wrap" style="display:flex;flex-direction:column;gap:20px">
+    <h2 class="d h2">Zone d'intervention</h2>
+    <p class="lead muted">Nous intervenons à Orléans et dans les communes voisines.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="chip">Orléans</span><span class="chip">Olivet</span><span class="chip">Saint-Jean-de-Braye</span><span class="chip">Fleury-les-Aubrais</span><span class="chip">Saran</span><span class="chip">Ingré</span><span class="chip">Chécy</span><span class="chip">Semoy</span></div>
+  </div>
+</section>
+
+<div class="label"><b>Zone</b><code>area / split</code><span>Grand chiffre (rayon ou nombre de communes) à gauche, communes en colonnes à droite. Pas de carte (pas de service tiers ni de traceur).</span></div>
+<section class="frame">
+  <div class="wrap two" style="display:grid;grid-template-columns:1fr 1.4fr;gap:56px;align-items:center">
+    <div style="display:flex;flex-direction:column;gap:14px;background:var(--brand-soft);border-radius:18px;padding:32px">
+      <span class="d" style="font-size:64px;font-weight:800;color:var(--brand-dark);line-height:1">20 km</span>
+      <h2 class="d" style="font-size:28px;font-weight:700">Zone d'intervention</h2>
+      <p class="muted">Orléans et les communes voisines, en moins d'une heure.</p>
+    </div>
+    <ul style="columns:3;list-style:none;margin:0;padding:0;font-size:16px;line-height:2.1"><li>Orléans</li><li>Olivet</li><li>Saint-Jean-de-Braye</li><li>Fleury-les-Aubrais</li><li>Saran</li><li>Ingré</li><li>Chécy</li><li>Semoy</li><li>Ormes</li><li>Saint-Denis-en-Val</li><li>La Chapelle-Saint-Mesmin</li><li>Saint-Jean-le-Blanc</li></ul>
+  </div>
+</section>
+
+<!-- =========================== CONTACT =========================== -->
+<div class="label"><b>Contact</b><code>contact / split</code><span class="tag-now">actuelle</span><span>Coordonnées à gauche sur fond foncé, formulaire à droite.</span></div>
+<section class="frame" style="background:var(--hero);color:#fff">
+  <div class="wrap two" style="display:grid;grid-template-columns:1fr 1fr;gap:48px">
+    <div style="display:flex;flex-direction:column;gap:18px"><h2 class="d h2">Contact et devis</h2><p class="lead" style="color:rgba(255,255,255,.82)">Décrivez votre besoin : nous vous rappelons rapidement avec un devis gratuit.</p><span class="btn btn-accent" style="align-self:flex-start">Appeler le 02 38 12 34 56</span><p style="font-size:15px;line-height:1.9;color:rgba(255,255,255,.85)">contact@plomberie-martin.fr<br>14 rue des Carmes, 45000 Orléans<br>Lun. au sam. : 8h à 19h</p></div>
+    <div style="background:#fff;color:var(--ink);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:14px"><h3 class="d" style="font-size:22px">Demander un devis</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><p class="flab">Nom et prénom</p><div class="field"></div></div><div><p class="flab">Téléphone</p><div class="field"></div></div></div><div><p class="flab">Votre message</p><div class="field" style="height:96px"></div></div><span class="btn btn-accent">Envoyer ma demande</span></div>
+  </div>
+</section>
+
+<div class="label"><b>Contact</b><code>contact / centered</code><span>Formulaire centré sur fond clair, coordonnées en ligne au-dessus. Plus sobre.</span></div>
+<section class="frame" style="background:var(--bg)">
+  <div class="wrap" style="display:flex;flex-direction:column;align-items:center;gap:22px;text-align:center">
+    <h2 class="d h2">Contact et devis</h2>
+    <p class="lead muted" style="max-width:560px">Décrivez votre besoin : nous vous rappelons rapidement avec un devis gratuit.</p>
+    <div style="display:flex;gap:28px;flex-wrap:wrap;justify-content:center;font-weight:600"><span>02 38 12 34 56</span><span>contact@plomberie-martin.fr</span><span>Lun. au sam. : 8h à 19h</span></div>
+    <div style="width:100%;max-width:640px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column;gap:14px;text-align:left"><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><p class="flab">Nom et prénom</p><div class="field"></div></div><div><p class="flab">Téléphone</p><div class="field"></div></div></div><div><p class="flab">Votre message</p><div class="field" style="height:96px"></div></div><span class="btn btn-accent">Envoyer ma demande</span></div>
+  </div>
+</section>
+
+<div style="height:64px"></div>
+</body>
+</html>
