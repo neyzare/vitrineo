@@ -289,7 +289,7 @@ export type SectionVariant<T extends SectionType = SectionType> =
 
 /**
  * Disposition réellement rendue : celle de la section si elle a ce qu'il lui faut, sinon la
- * disposition d'origine (photo plein fond sans photo, galerie mise en avant avec trop peu de
+ * disposition d'origine (photo plein fond sans photo, galerie mise en avant avec moins de 5
  * photos, variante inconnue venue d'un cache ou d'un déploiement décalé).
  */
 export function effectiveVariant<T extends SectionType>(section: SectionOf<T>): SectionVariant<T> {
@@ -299,7 +299,7 @@ export function effectiveVariant<T extends SectionType>(section: SectionOf<T>): 
   const chosen: string | undefined = current.variant;
   if (!chosen || !variants.includes(chosen)) return fallback;
   if (current.type === 'hero' && chosen === 'photo' && !current.image) return fallback;
-  if (current.type === 'gallery' && chosen === 'featured' && current.items.length < 3) {
+  if (current.type === 'gallery' && chosen === 'featured' && current.items.length < 5) {
     return fallback;
   }
   if (current.type === 'reviews' && chosen === 'highlight' && current.items.length === 0) {

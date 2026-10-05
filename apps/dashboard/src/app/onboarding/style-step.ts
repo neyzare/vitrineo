@@ -273,7 +273,8 @@ export class StyleStep {
   }
 
   protected selectStyle(style: SiteStyle): void {
-    if (this.available(style)) this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
+    if (!this.available(style) || style === this.value().style) return;
+    this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
   }
 
   /** Chaque choix est enregistré tout de suite (toujours valide). */

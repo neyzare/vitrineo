@@ -4,7 +4,7 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
 /**
  * Réalisations : photos chargées à la demande (lazy), dimensions réservées. Dispositions :
  * `grid` (grille régulière, légendes sous les photos), `featured` (la première en grand, sa
- * légende posée dessus, dès 3 photos).
+ * légende posée dessus, dès 5 photos : grande photo et quatre petites).
  */
 @Component({
   selector: 'vs-gallery-section',
@@ -19,7 +19,7 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
         {{ section().title }}
       </h2>
       @if (variant() === 'featured') {
-        <ul class="grid grid-cols-2 gap-3 md:grid-cols-4 md:grid-rows-[200px_200px]">
+        <ul class="grid grid-cols-2 gap-3 md:auto-rows-[200px] md:grid-cols-4">
           @for (item of section().items; track $index; let first = $first) {
             <li [class]="first ? 'col-span-2 md:row-span-2' : 'h-40 md:h-auto'">
               <figure class="relative h-full">

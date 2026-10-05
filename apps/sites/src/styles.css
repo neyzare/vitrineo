@@ -60,8 +60,9 @@
   --band-ink: var(--color-ink);
   --band-muted: var(--color-muted);
   --band-line: var(--color-field-border);
-  --band-hover: var(--color-line-soft);
-  --band-accent: var(--site-primary);
+  --band-hover: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  /* Couleur du site assombrie : AA aussi sur les fonds crème ou grisés, pas seulement blanc. */
+  --band-accent: color-mix(in srgb, var(--site-primary) 80%, black);
   --band-focus: var(--color-primary);
 }
 [data-style='CLASSIC'] .band {
@@ -76,13 +77,25 @@
   --band-accent: var(--color-mint);
   --band-focus: var(--color-mint);
 }
+/*
+ * Voile : opaque à 88 % au moins sous tout le bloc de texte (contraste AA quelle que soit la
+ * photo). Sur mobile le texte occupe toute la largeur : voile uniforme. À partir de md, le
+ * texte s'arrête vers 60 % de la largeur : le voile ne s'éclaircit qu'au-delà.
+ */
 .hero-veil {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--site-primary) 92%, black) 0%,
-    color-mix(in srgb, var(--site-primary) 75%, transparent) 60%,
-    color-mix(in srgb, var(--site-primary) 30%, transparent) 100%
-  );
+  background: color-mix(in srgb, var(--site-primary) 88%, black);
+  opacity: 0.94;
+}
+@media (min-width: 48rem) {
+  .hero-veil {
+    opacity: 1;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--site-primary) 92%, black) 0%,
+      color-mix(in srgb, var(--site-primary) 90%, transparent) 62%,
+      color-mix(in srgb, var(--site-primary) 35%, transparent) 100%
+    );
+  }
 }
 .band :focus-visible {
   outline-color: var(--band-focus);
@@ -122,6 +135,11 @@
 }
 [data-style='CLASSIC'] .style-button.bg-accent:hover {
   background: color-mix(in srgb, var(--site-primary) 85%, black);
+}
+/* Sur la photo plein fond (voile de la couleur du site), le bouton garde l'ambre. */
+[data-style='CLASSIC'] .on-photo .style-button.bg-accent {
+  background: var(--color-accent);
+  color: var(--color-ink);
 }
 
 [data-style='WARM'] {
