@@ -37,3 +37,103 @@
 .on-dark .on-light :focus-visible {
   outline-color: var(--color-primary);
 }
+
+/*
+ * Bandeaux de couleur (héros et contact) : couleurs portées par des variables, pour que le
+ * style du site (maquette SiteStyles) passe d'un bandeau foncé à un bandeau clair sans
+ * dupliquer les gabarits. Foncé par défaut : fond de la couleur du site, texte blanc.
+ */
+.band {
+  --band-bg: var(--site-primary);
+  --band-ink: #fff;
+  --band-muted: rgb(255 255 255 / 0.85);
+  --band-line: rgb(255 255 255 / 0.4);
+  --band-hover: rgb(255 255 255 / 0.1);
+  --band-accent: var(--color-mint);
+  --band-focus: var(--color-mint);
+}
+/* Bandeau clair : la couleur du site, déjà contrastée sous du blanc, l'est aussi sur blanc. */
+.band-light,
+[data-style='CLASSIC'] .band,
+[data-style='WARM'] vs-hero-section.band {
+  --band-bg: var(--color-background);
+  --band-ink: var(--color-ink);
+  --band-muted: var(--color-muted);
+  --band-line: var(--color-field-border);
+  --band-hover: var(--color-line-soft);
+  --band-accent: var(--site-primary);
+  --band-focus: var(--color-primary);
+}
+[data-style='CLASSIC'] .band {
+  --band-bg: var(--color-surface);
+}
+/* Photo plein fond : voile sombre et texte blanc, quel que soit le style. */
+.band .on-photo {
+  --band-ink: #fff;
+  --band-muted: rgb(255 255 255 / 0.9);
+  --band-line: rgb(255 255 255 / 0.5);
+  --band-hover: rgb(255 255 255 / 0.12);
+  --band-accent: var(--color-mint);
+  --band-focus: var(--color-mint);
+}
+.hero-veil {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--site-primary) 92%, black) 0%,
+    color-mix(in srgb, var(--site-primary) 75%, transparent) 60%,
+    color-mix(in srgb, var(--site-primary) 30%, transparent) 100%
+  );
+}
+.band :focus-visible {
+  outline-color: var(--band-focus);
+}
+
+/* Styles du site (maquette SiteStyles). « Moderne » : le thème tel quel. */
+[data-style='CLASSIC'] {
+  --radius-field: 4px;
+  --radius-tile: 4px;
+  --radius-card: 4px;
+  --radius-block: 4px;
+}
+/* Titres de section centrés et soulignés de la couleur du site. */
+[data-style='CLASSIC'] .section-title {
+  text-align: center;
+}
+[data-style='CLASSIC'] .section-title::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 2px;
+  margin: 18px auto 0;
+  background: var(--site-primary);
+}
+[data-style='CLASSIC'] .band {
+  border-block: 1px solid var(--color-line);
+}
+
+[data-style='WARM'] {
+  --color-surface: #fbf6ee;
+  --color-background: #f4ecdf;
+  --color-ink: #3b2a1a;
+  --color-ink-2: #4a3725;
+  --color-muted: #6b5644;
+  --color-line: #e8dccb;
+  --color-line-soft: #efe5d6;
+  --radius-field: 14px;
+  --radius-tile: 20px;
+  --radius-card: 24px;
+  --radius-block: 28px;
+}
+/* Boutons en pilule. */
+[data-style='WARM'] .style-button {
+  border-radius: 999px;
+}
+/* Cartes : blanches et bordées (Classique), blanches à ombre douce sur le crème (Chaleureux). */
+[data-style='CLASSIC'] .style-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+[data-style='WARM'] .style-card {
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(59 42 26 / 0.08);
+}

@@ -16,6 +16,8 @@ import { SiteHeader } from './site-header';
     '[style.--site-primary]': 'color',
     // Typographie choisie (styles.css) : seules les polices utilisées sont téléchargées.
     '[attr.data-font]': 'font',
+    // Style du site (styles.css, maquette SiteStyles) : arrondis, fonds, bandeaux, titres.
+    '[attr.data-style]': 'style',
   },
   template: `
     <a
@@ -35,6 +37,7 @@ export class SiteShell {
   /** Couleur sous le texte blanc : validée et assez contrastée, sinon celle par défaut. */
   protected readonly color = siteColor(this.site.primaryColor);
   protected readonly font = this.site.font ?? 'MODERN';
+  protected readonly style = this.site.style ?? 'MODERN';
 
   constructor() {
     inject(Seo).addStructuredData();

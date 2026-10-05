@@ -28,7 +28,7 @@ import { SITE } from '../core/site';
       </div>
       <a
         [href]="tel"
-        class="inline-flex h-[54px] items-center justify-center gap-2 rounded-tile bg-ink px-6 font-semibold text-surface hover:bg-ink-hover"
+        class="style-button inline-flex h-[54px] items-center justify-center gap-2 rounded-tile bg-ink px-6 font-semibold text-surface hover:bg-ink-hover"
       >
         <ng-icon name="lucidePhone" size="18" aria-hidden="true" />{{ phone }}
       </a>
