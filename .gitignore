@@ -67,3 +67,8 @@ libs/server/prisma/src/generated
 
 # Script des sites minifié, généré par `nx run sites:tracker` (source : apps/sites/src/tracker)
 apps/sites/public/site.js
+
+# Playwright (apps/e2e)
+apps/e2e/reports/
+test-results/
+playwright-report/
