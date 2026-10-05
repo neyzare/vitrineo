@@ -14,8 +14,10 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
-import { PREVIEW_PATH_PREFIX } from '@vitrio/shared-types';
+import { hasFeature, PREVIEW_PATH_PREFIX } from '@vitrio/shared-types';
+import { sectionRoute } from '@vitrio/site-schema';
 import { SegmentedControl, Skeleton } from '@vitrio/ui';
+import { SiteContext } from '../core/site/site-context';
 import { SiteEditorApi } from './site-editor-api';
 import { SiteEditorStore } from './site-editor-store';
 
@@ -104,6 +106,8 @@ export class PreviewCard {
 
   private readonly api = inject(SiteEditorApi);
   private readonly store = inject(SiteEditorStore);
+  private readonly siteContext = inject(SiteContext);
+  private readonly plan = computed(() => this.siteContext.layout.value()?.plan ?? null);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -139,8 +143,14 @@ export class PreviewCard {
     if (!link) return null;
     const sectionId = this.sectionId();
     const anchor = sectionId ? `#${encodeURIComponent(sectionId)}` : '';
+    // Site multipage : la section peut être sur une autre page que l'accueil.
+    const content = this.store.draft()?.content;
+    const page =
+      sectionId && content
+        ? sectionRoute(content, sectionId, hasFeature(this.plan(), 'multiPage'))
+        : '';
     return this.sanitizer.bypassSecurityTrustResourceUrl(
-      `${link.url}?v=${this.store.savedCount()}${anchor}`,
+      `${link.url}${page}?v=${this.store.savedCount()}${anchor}`,
     );
   });
 
