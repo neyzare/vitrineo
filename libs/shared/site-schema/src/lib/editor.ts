@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import {
+  SECTION_VARIANTS,
   type SectionType,
+  type SectionVariant,
   type SiteContent,
   siteContentSchema,
-  type SectionVariant,
 } from './site-content.schema';
 
 /**
@@ -142,17 +143,23 @@ function definedEntries(value: Record<string, unknown>): [string, unknown][] {
 }
 
 /**
- * Types de section dont la disposition diffère entre deux contenus. L'éditeur ne change pas
- * de disposition : seule l'inscription la choisit, et l'éditeur avancé (Premium) le fera.
+ * Contenu dont chaque section reprend la disposition de la référence (la version en ligne), ou
+ * la disposition d'origine si la référence n'a pas ce type de section ou s'il n'y a pas de
+ * référence. L'éditeur ne change pas de disposition : seule l'inscription la choisit, et
+ * l'éditeur avancé (Premium, étape 23) le fera. Appliqué par l'API à chaque enregistrement.
  */
-export function layoutChanges(reference: SiteContent, next: SiteContent): SectionType[] {
+export function withLayoutOf(reference: SiteContent | null, content: SiteContent): SiteContent {
   const layout = new Map<SectionType, SectionVariant>(
-    reference.sections.map((section) => [section.type, section.variant]),
+    (reference?.sections ?? []).map((section) => [section.type, section.variant]),
   );
-  return next.sections
-    .filter((section) => {
-      const before = layout.get(section.type);
-      return before !== undefined && before !== section.variant;
-    })
-    .map((section) => section.type);
+  return {
+    ...content,
+    sections: content.sections.map(
+      (section) =>
+        ({
+          ...section,
+          variant: layout.get(section.type) ?? SECTION_VARIANTS[section.type][0],
+        }) as typeof section,
+    ),
+  };
 }

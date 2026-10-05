@@ -8,10 +8,10 @@ import {
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
-  layoutChanges,
   parseSiteContent,
   SITE_CONTENT_VERSION,
   type SiteContent,
+  withLayoutOf,
 } from '@vitrio/site-schema';
 import {
   type EditorDraft,
@@ -125,8 +125,10 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    const content = this.publisher.validate(siteId, input);
-    await this.assertSameLayout(siteId, content);
+    const content = withLayoutOf(
+      await this.publishedLayout(siteId),
+      this.publisher.validate(siteId, input),
+    );
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -260,21 +262,22 @@ export class ContentService {
   }
 
   /**
-   * La disposition des sections ne change pas par l'éditeur (étape 23 : éditeur avancé
-   * Premium). Référence : la version en ligne ; sans version en ligne, rien à comparer.
+   * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
+   * dispositions d'origine (`withLayoutOf`), jamais celles envoyées par le navigateur.
    */
-  private async assertSameLayout(siteId: string, content: SiteContent): Promise<void> {
+  private async publishedLayout(siteId: string): Promise<SiteContent | null> {
     const site = await this.prisma.site.findUnique({
       where: { id: siteId },
       select: { publishedContent: { select: { data: true, schemaVersion: true } } },
     });
     const published = site?.publishedContent;
-    if (!published) return;
+    if (!published) return null;
     const parsed = parseSiteContent(published.data, published.schemaVersion);
-    if (!parsed.success) return;
-    if (layoutChanges(parsed.data, content).length > 0) {
-      throw new BadRequestException('La disposition des sections ne se modifie pas ici.');
+    if (!parsed.success) {
+      this.logger.error(`Version en ligne du site ${siteId} illisible : ${parsed.error}`);
+      return null;
     }
+    return parsed.data;
   }
 
   private toState(row: VersionRow): {

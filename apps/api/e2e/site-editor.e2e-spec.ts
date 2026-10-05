@@ -169,16 +169,21 @@ describe('Éditeur « Mon site » (e2e)', () => {
     await save(siteA, ownerA, { ...body, content: foreign, revision: 1 }).expect(400);
     await save(siteA, ownerA, { ...body, primaryColor: '#FDE68A', revision: 1 }).expect(400);
     await save(siteA, ownerA, { ...body, style: 'NEON', revision: 1 }).expect(400);
-    // Disposition des sections : pas modifiable depuis l'éditeur (éditeur avancé, étape 23).
+    // Disposition des sections : celle de la version en ligne est recopiée (éditeur avancé,
+    // étape 23).
     const relaid = structuredClone(draft);
     const relaidHero = relaid.sections.find((section) => section.type === 'hero');
     if (relaidHero?.type === 'hero') relaidHero.variant = 'centered';
-    const layout = await save(siteA, ownerA, { ...body, content: relaid, revision: 1 }).expect(400);
-    expect(layout.body.message).toBe('La disposition des sections ne se modifie pas ici.');
+    await save(siteA, ownerA, { ...body, content: relaid, revision: 1 }).expect(200);
+    const kept = (await editor(siteA, ownerA).expect(200)).body as SiteEditorResponse;
+    const keptHero = (kept.draft.content as typeof relaid).sections.find(
+      (section) => section.type === 'hero',
+    );
+    expect(keptHero?.variant).toBe('split');
     await save(siteA, ownerA, { ...body, revision: 1, extra: true }).expect(400);
 
     const reopened = (await editor(siteA, ownerA).expect(200)).body as SiteEditorResponse;
-    expect(reopened.draft.revision).toBe(1);
+    expect(reopened.draft.revision).toBe(2);
     expect(reopened.draft.primaryColor).toBe('#1D4ED8');
   });
 
@@ -217,7 +222,7 @@ describe('Éditeur « Mon site » (e2e)', () => {
     // Révision déjà dépassée (autre onglet) : refusée.
     await post(`/api/sites/${siteA}/content/publish`, ownerA, { revision: 5 }).expect(409);
     const published = await post(`/api/sites/${siteA}/content/publish`, ownerA, {
-      revision: 1,
+      revision: 2,
     }).expect(201);
     expect(published.body.version).toBe(2);
 
