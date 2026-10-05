@@ -135,7 +135,7 @@ describe('Inscription en 6 étapes (e2e)', () => {
 
     // Étapes 3 à 5.
     await put(cookie, siteId, 'style', {
-      style: 'CLASSIC',
+      style: 'NEON',
       primaryColor: '#1D4ED8',
       font: 'ELEGANT',
     }).expect(400);
