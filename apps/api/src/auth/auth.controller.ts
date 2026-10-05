@@ -32,7 +32,7 @@ import {
 
 /**
  * Authentification. Toutes les routes sont limitées par IP (throttler `auth-ip`, stockage
- * Redis), sauf la lecture du profil.
+ * Redis), sauf `GET /auth/me` et `GET /auth/config`.
  */
 @Controller('auth')
 @UseGuards(ThrottlerGuard)
@@ -51,7 +51,7 @@ export class AuthController {
   }
 
   @Public()
-  @SkipThrottle()
+  @SkipThrottle({ 'auth-ip': true })
   @Get('config')
   config(): AuthConfigResponse {
     return { googleEnabled: this.google.enabled };
@@ -88,7 +88,7 @@ export class AuthController {
     clearSessionCookie(res, this.production);
   }
 
-  @SkipThrottle()
+  @SkipThrottle({ 'auth-ip': true })
   @Get('me')
   me(@CurrentUser() user: RequestUser): Promise<MeResponse> {
     return this.auth.me(user.id);
