@@ -8,7 +8,15 @@
   "targets": {
     "e2e": {
       "command": "playwright test --config apps/e2e/playwright.config.ts",
-      "options": { "cwd": "{workspaceRoot}" }
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "demo-video": {
+      "command": "playwright test --config apps/e2e/playwright.demo.config.ts && sh apps/e2e/src/demo/encode.sh",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
     }
   }
 }
