@@ -302,6 +302,9 @@ export function effectiveVariant<T extends SectionType>(section: SectionOf<T>): 
   if (current.type === 'gallery' && chosen === 'featured' && current.items.length < 3) {
     return fallback;
   }
+  if (current.type === 'reviews' && chosen === 'highlight' && current.items.length === 0) {
+    return fallback;
+  }
   if (current.type === 'services' && chosen === 'alternating' && current.items.length > 6) {
     return fallback;
   }

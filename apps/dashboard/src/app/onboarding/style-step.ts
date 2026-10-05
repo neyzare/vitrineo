@@ -4,6 +4,7 @@ import { NgIcon } from '@ng-icons/core';
 import type { Media, StyleStep as StyleAnswers } from '@vitrio/site-schema';
 import {
   AVAILABLE_SITE_STYLES,
+  STYLE_DEFAULT_FONTS,
   MEDIA_UPLOAD_TYPES,
   SITE_COLOR_NAMES,
   SITE_COLOR_PALETTE,
@@ -272,7 +273,7 @@ export class StyleStep {
   }
 
   protected selectStyle(style: SiteStyle): void {
-    if (this.available(style)) this.update({ style });
+    if (this.available(style)) this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
   }
 
   /** Chaque choix est enregistré tout de suite (toujours valide). */
