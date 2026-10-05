@@ -1,6 +1,6 @@
 import type Redis from 'ioredis';
 import { REDIS } from '../src/common/redis.module';
-import { createE2eApp, type E2eApp, ORIGIN, uniqueEmail } from './support';
+import { createE2eApp, createUser, type E2eApp, login, ORIGIN, uniqueEmail } from './support';
 
 describe('Limitation de débit sur /auth (e2e)', () => {
   let e2e: E2eApp;
@@ -19,6 +19,21 @@ describe('Limitation de débit sur /auth (e2e)', () => {
     const keys = await redis.keys('throttle:*');
     if (keys.length) await redis.del(...keys);
     await e2e.app.close();
+  });
+
+  // Le dashboard relit la session à chaque chargement : la limiter déconnectait l'utilisateur.
+  it('ne limite pas GET /auth/me ni /auth/config', async () => {
+    const email = uniqueEmail('rate-me');
+    await createUser(e2e.prisma, email, 'un-mot-de-passe');
+    const cookie = await login(e2e, email, 'un-mot-de-passe');
+    const statuses = new Set<number>();
+    for (let call = 0; call < 5; call++) {
+      statuses.add((await e2e.http().get('/api/auth/me').set('Cookie', cookie)).status);
+      statuses.add((await e2e.http().get('/api/auth/config')).status);
+    }
+
+    expect([...statuses]).toEqual([200]);
+    await e2e.app.get<Redis>(REDIS).flushdb();
   });
 
   it('renvoie 429 au-delà de la limite par IP', async () => {
