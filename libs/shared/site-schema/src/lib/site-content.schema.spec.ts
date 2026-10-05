@@ -1,7 +1,10 @@
 import {
+  effectiveVariant,
   enabledSections,
   findSection,
   parseSiteContent,
+  SECTION_VARIANTS,
+  type SectionOf,
   SITE_CONTENT_VERSION,
   siteContentSchema,
 } from './site-content.schema';
@@ -104,5 +107,38 @@ describe('enabledSections / findSection', () => {
     expect(types[0]).toBe('hero');
     expect(findSection(parsed, 'emergency')).toBeUndefined();
     expect(findSection(parsed, 'services')?.items).toHaveLength(3);
+  });
+});
+
+describe('dispositions des sections', () => {
+  it('donne la disposition d’origine à un contenu enregistré sans disposition', () => {
+    const stored = content();
+    for (const section of stored.sections) expect('variant' in section).toBe(false);
+
+    const result = parseSiteContent(stored, SITE_CONTENT_VERSION);
+    if (!result.success) throw new Error(result.error);
+    for (const section of result.data.sections) {
+      expect(section.variant).toBe(SECTION_VARIANTS[section.type][0]);
+    }
+  });
+
+  it('refuse une disposition qui n’existe pas pour le type', () => {
+    const data = content();
+    const sections = data.sections.map((section) =>
+      section.type === 'hero' ? { ...section, variant: 'grid' } : section,
+    );
+    expect(siteContentSchema.safeParse({ ...data, sections }).success).toBe(false);
+  });
+
+  it('se replie sur la disposition d’origine quand il manque ce qu’il faut', () => {
+    const parsed = siteContentSchema.parse(content());
+    const hero = parsed.sections.find((s) => s.type === 'hero') as SectionOf<'hero'>;
+    const gallery = parsed.sections.find((s) => s.type === 'gallery') as SectionOf<'gallery'>;
+
+    expect(effectiveVariant({ ...hero, variant: 'photo', image: undefined })).toBe('split');
+    expect(effectiveVariant({ ...hero, variant: 'centered' })).toBe('centered');
+    expect(effectiveVariant({ ...gallery, variant: 'featured', items: [] })).toBe('grid');
+    // Valeur inconnue (cache ou déploiement décalé) : disposition d'origine, jamais d'erreur.
+    expect(effectiveVariant({ ...hero, variant: 'inconnue' as 'split' })).toBe('split');
   });
 });

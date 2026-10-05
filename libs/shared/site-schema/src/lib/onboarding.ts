@@ -14,7 +14,7 @@ import {
   type Business,
   businessSchema,
   mediaSchema,
-  type Section,
+  type SectionInput,
   SITE_CONTENT_VERSION,
   type SiteContent,
   siteContentSchema,
@@ -400,7 +400,7 @@ export function buildOnboardingContent(
   const base = defaultCopy(trade, activity, city);
   const written = copy ?? base;
 
-  const sections = tradeSections(trade.trade).flatMap((type): Section[] => {
+  const sections = tradeSections(trade.trade).flatMap((type): SectionInput[] => {
     switch (type) {
       case 'hero':
         return [
