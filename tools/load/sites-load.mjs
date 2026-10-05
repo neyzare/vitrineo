@@ -4,13 +4,13 @@
 // CDN) : serveur des sites → API interne → cache Redis du contenu.
 //
 // Prérequis : services locaux, API lancée, serveur des sites construit et lancé
-// (`PORT=4400 node dist/apps/sites/server/server.mjs`).
+// (`PORT=4410 node dist/apps/sites/server/server.mjs`).
 //   node tools/load/sites-load.mjs [durée en s] [connexions]
 import autocannon from 'autocannon';
 
 const DURATION = Number(process.argv[2] ?? 20);
 const CONNECTIONS = Number(process.argv[3] ?? 50);
-const SITES_URL = process.env.SITES_URL ?? 'http://localhost:4400';
+const SITES_URL = process.env.SITES_URL ?? 'http://localhost:4410';
 const HOST = process.env.LOAD_HOST ?? 'plomberie-martin.localhost';
 const PATHS = (process.env.LOAD_PATHS ?? '/,/confidentialite,/mentions-legales').split(',');
 

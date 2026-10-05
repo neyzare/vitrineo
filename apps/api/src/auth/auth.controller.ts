@@ -32,7 +32,7 @@ import {
 
 /**
  * Authentification. Toutes les routes sont limitées par IP (throttler `auth-ip`, stockage
- * Redis), sauf la lecture du profil.
+ * Redis), sauf `GET /auth/me` et `GET /auth/config`.
  */
 @Controller('auth')
 @UseGuards(ThrottlerGuard)

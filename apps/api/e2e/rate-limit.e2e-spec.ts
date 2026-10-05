@@ -21,6 +21,12 @@ describe('Limitation de débit sur /auth (e2e)', () => {
     await e2e.app.close();
   });
 
+  beforeEach(async () => {
+    const redis = e2e.app.get<Redis>(REDIS);
+    const keys = await redis.keys('throttle:*');
+    if (keys.length) await redis.del(...keys);
+  });
+
   // Le dashboard relit la session à chaque chargement : la limiter déconnectait l'utilisateur.
   it('ne limite pas GET /auth/me ni /auth/config', async () => {
     const email = uniqueEmail('rate-me');
@@ -33,7 +39,6 @@ describe('Limitation de débit sur /auth (e2e)', () => {
     }
 
     expect([...statuses]).toEqual([200]);
-    await e2e.app.get<Redis>(REDIS).flushdb();
   });
 
   it('renvoie 429 au-delà de la limite par IP', async () => {

@@ -35,14 +35,15 @@ Vérifié et correct :
 - **Journaux** : IP, cookies, jetons et en-têtes sensibles retirés (API, sites, dashboard,
   Caddy, Sentry), sauf les exceptions listées plus bas.
 
-Constats (détail et correction proposée dans la liste priorisée) : aucun bloquant, 7
-importants, 11 mineurs.
+Constats : aucun bloquant, 7 importants, 11 mineurs. Ils sont repris, avec les autres points
+de l'audit (RGPD, préproduction, accessibilité), dans la liste priorisée de la section 7.
 
 ## 2. Parcours critique de bout en bout
 
 Projet `apps/e2e` (Playwright, Chromium), lancé par `pnpm nx e2e e2e` (Docker requis ; la
-configuration démarre api, worker, dashboard et sites s'ils ne tournent pas, avec Stripe et
-Claude non configurés : mise en ligne gratuite et textes par défaut, sans coût).
+configuration lance toujours sa propre API et son worker, avec Stripe, Claude, SMS et Sentry
+neutralisés et les e-mails vers Mailpit : mise en ligne gratuite et textes par défaut, sans coût ;
+elle réutilise le dashboard et les sites s'ils tournent déjà).
 
 | Test | Résultat |
 | --- | --- |

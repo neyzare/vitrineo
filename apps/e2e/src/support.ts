@@ -113,10 +113,7 @@ export async function waitForMail(
 
 /**
  * Lien de la navigation principale du tableau de bord, sans recharger la page.
- *
- * Contournement : chaque chargement complet appelle GET /api/auth/me, limité à tort à
- * AUTH_RATE_LIMIT_PER_MINUTE (10) par IP. Au-delà, le 429 est lu comme « pas de session » et
- * renvoie vers /connexion (voir le test fixme de journey.spec.ts).
+
  */
 export async function nav(page: Page, name: string, path: string): Promise<void> {
   await page
