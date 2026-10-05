@@ -56,7 +56,7 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
   { id: 'ROUNDED', label: 'Arrondie' },
 ];
 
-/** Étape 3 : modèle, couleur, typographie et logo (maquette Onb3Style). */
+/** Étape 3 : style, couleur, typographie et logo (maquette Onb3Style). */
 @Component({
   selector: 'vt-style-step',
   imports: [NgIcon, Badge, Button, Chip, OnboardingFooter, OnboardingHeading],
@@ -66,13 +66,13 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
     <div class="flex flex-1 flex-col items-center gap-[26px] px-5 py-8 lg:px-40 lg:py-10">
       <vt-onboarding-heading
         title="Choisissez votre style"
-        subtitle="Vous pourrez changer de modèle et de couleurs à tout moment, sans perdre vos textes."
+        subtitle="Vous pourrez changer de style et de couleurs à tout moment, sans perdre vos textes."
       />
 
       <div
         class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3"
         role="group"
-        aria-label="Modèle"
+        aria-label="Style"
       >
         @for (option of styles; track option.id) {
           <button

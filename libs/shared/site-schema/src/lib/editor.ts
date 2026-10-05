@@ -69,7 +69,7 @@ export function draftChanges(published: SiteDraft | null, draft: SiteDraft): str
   if (published.primaryColor.toLowerCase() !== draft.primaryColor.toLowerCase()) {
     changes.push('Couleur principale');
   }
-  if (published.style !== draft.style) changes.push('Modèle');
+  if (published.style !== draft.style) changes.push('Style');
   return changes;
 }
 

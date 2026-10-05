@@ -33,7 +33,7 @@ export const SITE_STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
   WARM: 'Artisan, chaleureux',
 };
 
-/** Modèles déjà rendus par apps/sites ; les autres sont affichés comme « bientôt ». */
+/** Styles déjà rendus par apps/sites ; les autres sont affichés comme « bientôt ». */
 export const AVAILABLE_SITE_STYLES: readonly SiteStyle[] = ['MODERN'];
 
 /** Versions publiées gardées dans l'historique (les plus anciennes sont supprimées). */

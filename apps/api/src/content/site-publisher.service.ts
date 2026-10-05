@@ -80,7 +80,7 @@ export class SitePublisher {
       );
     }
     if (!AVAILABLE_SITE_STYLES.includes(input.style)) {
-      throw new BadRequestException('Ce modèle n’est pas encore disponible.');
+      throw new BadRequestException('Ce style n’est pas encore disponible.');
     }
     return parsed.data;
   }

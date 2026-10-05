@@ -189,7 +189,7 @@ export type ActivityStep = z.infer<typeof activityStepSchema>;
 
 export const styleStepSchema = z.object({
   style: z.enum(SITE_STYLES).refine((style) => AVAILABLE_SITE_STYLES.includes(style), {
-    message: 'Ce modèle arrive bientôt.',
+    message: 'Ce style arrive bientôt.',
   }),
   primaryColor: z
     .string()

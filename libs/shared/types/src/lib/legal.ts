@@ -143,7 +143,7 @@ export const TERMS_OF_SALE: LegalDocument = {
     {
       title: 'Souscription et mise en ligne',
       paragraphs: [
-        'Le client crée son compte, répond aux questions sur son activité, choisit son modèle, son adresse et sa formule, puis règle le premier paiement par carte bancaire. Le site est mis en ligne dès la confirmation du paiement. Le client relit les textes rédigés par l’intelligence artificielle et reste responsable des informations publiées sur son site (coordonnées, mentions légales, tarifs).',
+        'Le client crée son compte, répond aux questions sur son activité, choisit le style de son site, son adresse et sa formule, puis règle le premier paiement par carte bancaire. Le site est mis en ligne dès la confirmation du paiement. Le client relit les textes rédigés par l’intelligence artificielle et reste responsable des informations publiées sur son site (coordonnées, mentions légales, tarifs).',
       ],
     },
     {

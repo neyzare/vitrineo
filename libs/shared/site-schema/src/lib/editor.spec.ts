@@ -48,7 +48,7 @@ describe('draftChanges', () => {
       'Téléphone',
       'Horaires',
       'Couleur principale',
-      'Modèle',
+      'Style',
     ]);
   });
 
