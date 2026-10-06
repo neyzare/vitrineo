@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { Media, StyleStep as StyleAnswers } from '@vitrio/site-schema';
+import { type Media, siteModel, type StyleStep as StyleAnswers } from '@vitrio/site-schema';
 import {
   AVAILABLE_SITE_STYLES,
   STYLE_DEFAULT_FONTS,
@@ -78,6 +78,23 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
         subtitle="Vous pourrez changer de style et de couleurs à tout moment, sans perdre vos textes."
       />
 
+      @if (model(); as model) {
+        <!-- Modèle choisi sur la landing (étape 21) : sa mise en page sera reprise. -->
+        <div
+          class="flex w-full max-w-[1040px] flex-col gap-3 rounded-card border border-primary-border bg-primary-soft px-5 py-4 sm:flex-row sm:items-center"
+          role="status"
+        >
+          <div class="flex flex-1 flex-col gap-0.5">
+            <p class="text-[15px] font-semibold text-ink">Modèle choisi : {{ model.name }}</p>
+            <p class="text-[13px] text-ink-2">
+              Votre site reprendra sa mise en page ; l’IA rédige vos textes. {{ model.description }}
+            </p>
+          </div>
+          <button vtButton variant="secondary" size="sm" (click)="removeModel()">
+            Retirer le modèle
+          </button>
+        </div>
+      }
       <div
         class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3"
         role="group"
@@ -259,6 +276,8 @@ export class StyleStep {
   protected readonly recommended = computed(
     () => this.store.generation()?.recommendedStyle ?? null,
   );
+  /** Modèle choisi sur la landing, s'il est gardé dans l'inscription. */
+  protected readonly model = computed(() => siteModel(this.store.answers().model?.model));
   /** Le client a déjà choisi (enregistré, ou un clic sur cette page) : plus de présélection. */
   private chosen = !!this.store.answers().style;
   protected readonly uploading = signal(false);
@@ -292,12 +311,30 @@ export class StyleStep {
     // Génération pas encore lue (page rechargée) : le style conseillé arrive avec elle.
     if (!this.store.generation()) void this.store.refreshGeneration().catch(() => undefined);
     effect(() => {
-      const style = this.recommended();
+      // Modèle : son style, sa couleur et sa typographie ; sinon le style conseillé.
+      const model = this.model();
+      const style = model?.composition.style ?? this.recommended();
       if (this.chosen || !style || !this.available(style)) return;
       untracked(() =>
-        this.value.update((value) => ({ ...value, style, font: STYLE_DEFAULT_FONTS[style] })),
+        this.value.update((value) => ({
+          ...value,
+          style,
+          font: model?.font ?? STYLE_DEFAULT_FONTS[style],
+          ...(model ? { primaryColor: model.primaryColor } : {}),
+        })),
       );
     });
+  }
+
+  /** Retire le modèle : l'IA compose de nouveau le site (style conseillé relu). */
+  protected async removeModel(): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.store.save('model', { model: null });
+      await this.store.refreshGeneration();
+    } catch (error: unknown) {
+      this.error.set(apiErrorMessage(error, 'Enregistrement impossible. Réessayez.'));
+    }
   }
 
   protected selectStyle(style: SiteStyle): void {
