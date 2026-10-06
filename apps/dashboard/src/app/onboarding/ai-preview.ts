@@ -13,6 +13,7 @@ import {
   type TradeContactMode,
   tradeDefinition,
 } from '@vitrio/site-schema';
+import type { SiteStyle } from '@vitrio/shared-types';
 import { Badge, Button } from '@vitrio/ui';
 import type { GenerationState } from './onboarding-api';
 
@@ -20,6 +21,30 @@ const CONTACT_LABELS: Readonly<Record<TradeContactMode, string>> = {
   quote: 'Formulaire de devis',
   appointment: 'Demande de rendez-vous',
   contact: 'Formulaire de contact',
+};
+
+/** Dispositions décrites en clair (maquette SiteDispositions). */
+const LAYOUT_LABELS: Readonly<Record<string, string>> = {
+  'hero:split': 'texte et photo côte à côte',
+  'hero:photo': 'photo en plein écran',
+  'hero:centered': 'texte centré',
+  'services:cards': 'en cartes',
+  'services:list': 'en liste',
+  'services:alternating': 'texte et photo en alternance',
+  'gallery:grid': 'en grille',
+  'gallery:featured': 'une photo mise en avant',
+  'reviews:cards': 'en cartes',
+  'reviews:highlight': 'un avis mis en avant',
+  'area:chips': 'communes en pastilles',
+  'area:split': 'communes en colonnes',
+  'contact:split': 'coordonnées et formulaire',
+  'contact:centered': 'formulaire centré',
+};
+
+const STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
+  MODERN: 'Moderne',
+  CLASSIC: 'Classique',
+  WARM: 'Chaleureux',
 };
 
 const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
@@ -82,7 +107,7 @@ const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
           {{ sections().length + 1 }} sections :
         </p>
         <ul class="flex flex-col gap-2.5">
-          @for (label of sections(); track label) {
+          @for (item of sections(); track item.label) {
             <li class="flex items-start gap-2.5 text-sm leading-snug text-ink-2">
               <span
                 class="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"
@@ -90,7 +115,12 @@ const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
               >
                 <ng-icon name="lucideCheck" size="11" />
               </span>
-              {{ label }}
+              <span
+                >{{ item.label }}
+                @if (item.layout) {
+                  <span class="text-muted">, {{ item.layout }}</span>
+                }
+              </span>
             </li>
           }
           <li class="flex items-start gap-2.5 text-sm leading-snug">
@@ -113,6 +143,29 @@ const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
             }
           </li>
         </ul>
+        @if (composition(); as composition) {
+          <!-- Composition choisie (étape 20) : style conseillé, en-tête, pages éventuelles. -->
+          <dl class="mt-1 flex flex-col gap-1.5 border-t border-line-soft pt-3 text-[13px]">
+            @if (composition.style) {
+              <div class="flex gap-1.5">
+                <dt class="text-muted">Style conseillé :</dt>
+                <dd class="font-semibold text-ink-2">{{ composition.style }}</dd>
+              </div>
+            }
+            @if (composition.hero) {
+              <div class="flex gap-1.5">
+                <dt class="text-muted">En-tête :</dt>
+                <dd class="text-ink-2">{{ composition.hero }}</dd>
+              </div>
+            }
+            @if (composition.pages.length) {
+              <div class="flex flex-col gap-0.5">
+                <dt class="text-muted">Pages prévues (formules Pro et Premium) :</dt>
+                <dd class="text-ink-2">Accueil, {{ composition.pages.join(', ') }}</dd>
+              </div>
+            }
+          </dl>
+        }
         @if (notice(); as notice) {
           <p class="mt-1 rounded-field bg-panel px-3 py-2.5 text-[13px] leading-snug text-ink-2">
             {{ notice }}
@@ -171,11 +224,26 @@ export class AiPreview {
     const contactMode = tradeDefinition(this.trade() ?? 'autre').contactMode;
     return content.sections
       .filter((section) => section.enabled && section.type !== 'hero' && section.type !== 'legal')
-      .map((section) =>
-        section.type === 'contact'
-          ? CONTACT_LABELS[contactMode]
-          : (SECTION_PREVIEW_LABELS[section.type] ?? section.type),
-      );
+      .map((section) => ({
+        label:
+          section.type === 'contact'
+            ? CONTACT_LABELS[contactMode]
+            : (SECTION_PREVIEW_LABELS[section.type] ?? section.type),
+        layout: LAYOUT_LABELS[`${section.type}:${section.variant}`] ?? null,
+      }));
+  });
+
+  /** Style conseillé, disposition de l'en-tête et pages de la composition. */
+  protected readonly composition = computed(() => {
+    const content = this.content();
+    const hero = this.hero();
+    if (!content || !hero) return null;
+    const style = this.generation()?.recommendedStyle;
+    return {
+      style: style ? STYLE_LABELS[style] : null,
+      hero: LAYOUT_LABELS[`hero:${hero.variant}`] ?? null,
+      pages: (content.pages ?? []).map((page) => page.title),
+    };
   });
 
   /** Nouvelle rédaction possible : aucune encore, réponses modifiées, ou échec. */
