@@ -112,10 +112,11 @@ Banque de 8 photos par métier (120 en tout), `STOCK_IMAGES`
 - **Provenance** : photos CC0 ou domaine public (StockSnap et rawpixel, trouvées via
   Openverse), usage commercial sans attribution. Chacune a été vérifiée visuellement : sujet
   du métier, aucun visage reconnaissable, aucune marque lisible. Source, auteur et licence de
-  chaque photo : `tools/stock/manifest.json`. Une photo à remplacer : changer l'entrée du
-  manifeste et du catalogue, puis relancer l'import.
-- **Stockage** : `pnpm stock:import` (idempotent) télécharge les originaux, redimensionne à
-  1600 px, convertit en WebP sans métadonnées et dépose sous `stock/<métier>/<n>.webp`, en
+  chaque photo : `tools/stock/manifest.json`. Une photo à remplacer : lui donner un nouveau nom
+  de fichier (`09.webp`), car les objets sont servis `immutable` et l'import saute ceux qui
+  existent ; mettre à jour le manifeste et le catalogue, puis relancer l'import.
+- **Stockage** : `pnpm stock:import` (idempotent) télécharge les originaux (960 à 1024 px de
+  large chez ces sources ; 1600 px au plus), vérifie leurs dimensions contre le manifeste, convertit en WebP sans métadonnées et dépose sous `stock/<métier>/<n>.webp`, en
   lecture publique (`pnpm storage:init`). À lancer une fois par environnement.
 - **Inscription** (étape Style) : « Ajouter des photos d'ambiance ? » Aucune (par défaut), 3
   ou 6 (`style.photos`). `buildOnboardingContent` place la première dans l'en-tête, les

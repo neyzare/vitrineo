@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { placedMedia, stockMediaMatcher, withoutForeignMedia } from './media';
 import {
   type ActivityStep,
@@ -51,6 +53,22 @@ describe('banque de photos d’ambiance', () => {
     for (const trade of TRADE_IDS) {
       expect(STOCK_IMAGES[trade]).toHaveLength(8);
       for (const image of STOCK_IMAGES[trade]) expect(image.alt.length).toBeGreaterThan(5);
+    }
+  });
+
+  it('suit le manifeste de l’import (fichier, texte alternatif, dimensions, licence)', () => {
+    const manifest = JSON.parse(
+      readFileSync(join(__dirname, '../../../../../tools/stock/manifest.json'), 'utf8'),
+    ) as Record<
+      string,
+      { file: string; alt: string; width: number; height: number; license: string }[]
+    >;
+    for (const trade of TRADE_IDS) {
+      const entries = manifest[trade] ?? [];
+      expect(entries.map(({ file, alt, width, height }) => ({ file, alt, width, height }))).toEqual(
+        STOCK_IMAGES[trade],
+      );
+      for (const entry of entries) expect(['CC0', 'PDM']).toContain(entry.license);
     }
   });
 
