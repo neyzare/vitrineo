@@ -33,6 +33,15 @@ const COPY = {
   emergency: { title: 'Urgences 7j/7', text: 'Nous intervenons aussi le week-end.' },
   area: { title: 'Zone d’intervention', text: 'Orléans et 20 km autour.' },
   contact: { title: 'Demander un devis', text: 'Décrivez votre besoin.' },
+  composition: {
+    style: 'MODERN',
+    hero: 'split',
+    sections: [
+      { type: 'services', variant: 'cards' },
+      { type: 'contact', variant: 'split' },
+    ],
+    pages: [],
+  },
 };
 
 const reply = (value: unknown): CopyReply => ({
@@ -149,6 +158,34 @@ describe('AiCopyService', () => {
 });
 
 describe('checkCopy', () => {
+  it('refuse une composition incohérente pour ce métier, avec une erreur à corriger', () => {
+    const incoherent = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        // Page qui cite une section absente de la composition, et section en double.
+        sections: [...COPY.composition.sections, { type: 'contact', variant: 'centered' }],
+        pages: [
+          {
+            slug: 'galerie',
+            title: 'Galerie',
+            description: 'Nos chantiers.',
+            sections: ['gallery'],
+          },
+        ],
+      },
+    };
+    const result = checkCopy(JSON.stringify(incoherent), INPUT);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errors).toMatch(/composition\.sections : chaque type/);
+    expect(!result.ok && result.errors).toMatch(/composition\.pages « galerie »/);
+  });
+
+  it('exige la composition dans la réponse du modèle', () => {
+    const { composition: _omitted, ...withoutComposition } = COPY;
+    expect(checkCopy(JSON.stringify(withoutComposition), INPUT).ok).toBe(false);
+  });
+
   it('accepte des titres reformulés : l’API garde ceux saisis', () => {
     const renamed = {
       ...COPY,

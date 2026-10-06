@@ -6,7 +6,9 @@ import {
   type AiCopy,
   type AiCopyInput,
   aiCopyInputSchema,
-  aiCopySchema,
+  aiCopyOutputSchema,
+  composableSections,
+  compositionIssues,
 } from '@vitrio/site-schema';
 import { z } from 'zod';
 import type { WorkerEnv } from '../config/env';
@@ -178,7 +180,7 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
   } catch {
     return { ok: false, errors: 'La réponse n’est pas un JSON valide.' };
   }
-  const parsed = aiCopySchema.safeParse(json);
+  const parsed = aiCopyOutputSchema.safeParse(json);
   if (!parsed.success) return { ok: false, errors: z.prettifyError(parsed.error) };
 
   const copy = parsed.data;
@@ -191,6 +193,14 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
   }
   // Titres des services exclus : ce sont ceux saisis, repris tels quels par l'API.
   const written = { ...copy, services: copy.services.map((service) => service.description) };
+  // Composition : sections disponibles pour ce métier, pages cohérentes (le schéma ne voit pas
+  // le métier). Sinon le modèle corrige, et en dernier recours la composition par défaut.
+  errors.push(
+    ...compositionIssues(
+      copy.composition,
+      composableSections(input.trade.trade, input.activity.emergency),
+    ),
+  );
   if (CONTACT_PATTERN.test(JSON.stringify(written))) {
     errors.push('Aucune adresse web, adresse e-mail ni numéro de téléphone dans les textes.');
   }

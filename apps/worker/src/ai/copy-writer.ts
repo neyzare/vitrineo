@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { aiCopySchema } from '@vitrio/site-schema';
+import { aiCopyOutputSchema } from '@vitrio/site-schema';
 import type { ZodType } from 'zod';
 
 export interface CopyMessage {
@@ -11,7 +11,7 @@ export interface CopyMessage {
 export interface CopyRequest {
   system: string;
   messages: CopyMessage[];
-  /** Schéma de la sortie structurée (textes du site par défaut). */
+  /** Schéma de la sortie structurée (textes et composition du site par défaut). */
   schema?: ZodType;
   /** Longueur maximale de la réponse, en tokens. */
   maxTokens?: number;
@@ -38,7 +38,7 @@ export abstract class CopyWriter {
 
 /**
  * API Claude (SDK officiel). Sortie structurée : le schéma JSON dérivé du schéma Zod de la
- * demande (`aiCopySchema` par défaut) contraint la réponse ; la validation stricte (longueurs, cohérence) reste faite par le
+ * demande (`aiCopyOutputSchema` par défaut : textes et composition) contraint la réponse ; la validation stricte (longueurs, cohérence) reste faite par le
  * service, qui relance le modèle avec les erreurs.
  */
 export class ClaudeCopyWriter extends CopyWriter {
@@ -58,7 +58,7 @@ export class ClaudeCopyWriter extends CopyWriter {
   }
 
   async write(request: CopyRequest): Promise<CopyReply> {
-    const schema = request.schema ?? aiCopySchema;
+    const schema = request.schema ?? aiCopyOutputSchema;
     let format = this.formats.get(schema);
     if (!format) {
       format = zodOutputFormat(schema);
