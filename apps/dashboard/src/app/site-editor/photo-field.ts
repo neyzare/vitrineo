@@ -2,10 +2,12 @@ import {
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import type { Media } from '@vitrio/site-schema';
@@ -71,6 +73,7 @@ let nextPhotoId = 0;
         </button>
         @if (bank().length) {
           <button
+            #bankToggle
             vtButton
             variant="secondary"
             size="sm"
@@ -165,11 +168,14 @@ export class PhotoField {
   protected readonly altId = `photo-${this.uid}-alt`;
   protected readonly bankId = `photo-${this.uid}-bank`;
   protected readonly browsing = signal(false);
+  private readonly bankToggle = viewChild<ElementRef<HTMLButtonElement>>('bankToggle');
 
   /** Photo de la banque : son texte alternatif est déjà rédigé, modifiable ensuite. */
   protected choose(photo: Media): void {
     this.mediaChange.emit({ ...photo });
     this.browsing.set(false);
+    // La liste disparaît avec le bouton qui avait le focus : il revient sur « Choisir ».
+    this.bankToggle()?.nativeElement.focus();
   }
 
   protected async upload(input: HTMLInputElement): Promise<void> {

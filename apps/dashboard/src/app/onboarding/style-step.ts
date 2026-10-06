@@ -239,32 +239,42 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
           }
         </section>
 
-        <!-- Photos d'ambiance (étape 22) : jamais sans le choix du client, aucune par défaut. -->
-        <section
-          class="flex flex-col gap-3.5 rounded-card border border-line bg-surface p-5 md:col-span-3"
-          aria-labelledby="style-photos"
-        >
-          <div class="flex flex-col gap-1">
-            <h2 id="style-photos" class="text-base font-semibold">
-              Ajouter des photos d’ambiance ?
-            </h2>
-            <p class="text-[13px] text-muted">
-              Des photos libres de droits choisies pour votre métier, placées dans l’en-tête puis
-              vos services. Vous pourrez les remplacer par les vôtres ou les retirer à tout moment.
-            </p>
-          </div>
-          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="style-photos">
-            @for (count of photoCounts; track count) {
-              <button
-                vtChip
-                [selected]="value().photos === count"
-                (click)="update({ photos: count })"
-              >
-                {{ count === 0 ? 'Aucune' : count + ' photos' }}
-              </button>
+        <!-- Photos d'ambiance (étape 22) : jamais sans le choix du client, aucune par défaut ;
+             proposées seulement si le stockage qui les sert est configuré. -->
+        @if (uploadsEnabled()) {
+          <section
+            class="flex flex-col gap-3.5 rounded-card border border-line bg-surface p-5 md:col-span-3"
+            aria-labelledby="style-photos"
+          >
+            <div class="flex flex-col gap-1">
+              <h2 id="style-photos" class="text-base font-semibold">
+                Ajouter des photos d’ambiance ?
+              </h2>
+              <p class="text-[13px] text-muted">
+                Des photos libres de droits choisies pour votre métier, placées dans l’en-tête puis
+                vos services. Vous pourrez les remplacer par les vôtres ou les retirer à tout
+                moment.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2" role="group" aria-labelledby="style-photos">
+              @for (count of photoCounts; track count) {
+                <button
+                  vtChip
+                  [selected]="value().photos === count"
+                  (click)="update({ photos: count })"
+                >
+                  {{ count === 0 ? 'Aucune' : count + ' photos' }}
+                </button>
+              }
+            </div>
+            @if (photoSlots() < maxPhotos) {
+              <p class="text-[13px] text-muted">
+                Avec {{ photoSlots() - 1 }} service(s), votre site accueille {{ photoSlots() }}
+                photos au plus : une dans l’en-tête et une par service.
+              </p>
             }
-          </div>
-        </section>
+          </section>
+        }
       </div>
 
       <div aria-live="polite" class="contents">
@@ -294,6 +304,11 @@ export class StyleStep {
   protected readonly styles = STYLES;
   protected readonly fonts = FONTS;
   protected readonly photoCounts = AMBIANCE_PHOTO_COUNTS;
+  protected readonly maxPhotos = Math.max(...AMBIANCE_PHOTO_COUNTS);
+  /** Emplacements des photos d'ambiance : l'en-tête et chaque service. */
+  protected readonly photoSlots = computed(
+    () => 1 + (this.store.answers().activity?.services.length ?? 0),
+  );
   protected readonly palette = SITE_COLOR_PALETTE;
   protected readonly accept = MEDIA_UPLOAD_TYPES.join(',');
   protected readonly uploadsEnabled = computed(() => this.store.state()?.uploadsEnabled ?? false);
