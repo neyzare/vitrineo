@@ -277,6 +277,8 @@ export const completeOnboardingSchema = z.object({
   style: styleStepSchema,
   domain: domainStepSchema,
   plan: planStepSchema,
+  /** Modèle de la landing, gardé jusqu'à la mise en ligne (sinon Zod retirerait la clé). */
+  model: modelStepSchema.optional().catch(undefined),
 });
 export type CompleteOnboarding = z.infer<typeof completeOnboardingSchema>;
 

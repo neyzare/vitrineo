@@ -224,18 +224,19 @@ describe('Inscription en 6 étapes (e2e)', () => {
     const { siteId } = (await post(first, '/api/onboarding', { trade: 'coiffeur' }).expect(201))
       .body as OnboardingResponse;
     await put(first, siteId, 'model', { model: 'modele-inconnu' }).expect(400);
-    await put(first, siteId, 'model', { model: 'cocon' }).expect(200);
+    await put(first, siteId, 'model', { model: 'atelier' }).expect(200);
 
     // Second appareil (autre session) : le modèle est relu côté serveur.
     const second = await login(e2e, email, PASSWORD);
     const resumed = (await get(second, `/api/sites/${siteId}/onboarding`).expect(200))
       .body as OnboardingResponse<{ model?: { model: string | null } }>;
-    expect(resumed.answers.model).toEqual({ model: 'cocon' });
+    expect(resumed.answers.model).toEqual({ model: 'atelier' });
     await put(second, siteId, 'activity', { ...ACTIVITY, emergency: false }).expect(200);
-    // Style du modèle conseillé à l'étape Style (Cocon : Chaleureux).
+    // Style du modèle conseillé à l'étape Style (Atelier : Moderne, alors qu'un coiffeur sans
+    // modèle aurait Chaleureux).
     const generation = (await get(second, `/api/sites/${siteId}/onboarding/generation`).expect(200))
       .body as AiGenerationResponse;
-    expect(generation.recommendedStyle).toBe('WARM');
+    expect(generation.recommendedStyle).toBe('MODERN');
     await put(second, siteId, 'legal', LEGAL).expect(200);
     await put(second, siteId, 'style', {
       style: 'WARM',
@@ -246,7 +247,6 @@ describe('Inscription en 6 étapes (e2e)', () => {
     await put(second, siteId, 'plan', { plan: 'pro' }).expect(200);
     await post(second, `/api/sites/${siteId}/onboarding/launch`).expect(201);
 
-    // Site construit sur le modèle « Cocon » (en-tête centré, services en liste…).
     const live = (
       await e2e
         .http()
@@ -255,9 +255,16 @@ describe('Inscription en 6 étapes (e2e)', () => {
         .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
         .expect(200)
     ).body as SiteRenderResponse<SiteContent>;
-    expect(live.content.sections.map((section) => `${section.type}:${section.variant}`)).toEqual(
-      expect.arrayContaining(['hero:centered', 'services:list', 'contact:centered']),
-    );
+    // Site construit sur le modèle « Atelier », adapté au coiffeur (ni urgences ni zone) : ordre
+    // et dispositions du modèle, différents de la composition par défaut d'un coiffeur.
+    expect(live.content.sections.map((section) => `${section.type}:${section.variant}`)).toEqual([
+      'hero:split',
+      'services:cards',
+      'reviews:cards',
+      'gallery:grid',
+      'contact:split',
+      'legal:default',
+    ]);
   });
 
   it('sert le site d’exemple d’un modèle, jamais indexé, sans formulaire actif', async () => {
