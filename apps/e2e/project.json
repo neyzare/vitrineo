@@ -3,8 +3,15 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "sourceRoot": "apps/e2e/src",
-  "tags": ["type:e2e"],
-  "implicitDependencies": ["api", "worker", "dashboard", "sites"],
+  "tags": [
+    "type:e2e"
+  ],
+  "implicitDependencies": [
+    "api",
+    "worker",
+    "dashboard",
+    "sites"
+  ],
   "targets": {
     "e2e": {
       "command": "playwright test --config apps/e2e/playwright.config.ts",
@@ -13,7 +20,13 @@
       }
     },
     "demo-video": {
-      "command": "playwright test --config apps/e2e/playwright.demo.config.ts && sh apps/e2e/src/demo/encode.sh",
+      "command": "playwright test --config apps/e2e/playwright.demo.config.ts demo-video && sh apps/e2e/src/demo/encode.sh",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "model-thumbnails": {
+      "command": "playwright test --config apps/e2e/playwright.demo.config.ts model-thumbnails",
       "options": {
         "cwd": "{workspaceRoot}"
       }

@@ -7,7 +7,6 @@ import {
 } from '@vitrio/site-schema';
 import { LANDING_ENV } from '../core/landing-env';
 import { Seo } from '../core/seo';
-import { SectionHeading } from '../sections/section-heading';
 
 const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureux' } as const;
 
@@ -18,7 +17,6 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
  */
 @Component({
   selector: 'vl-models-page',
-  imports: [SectionHeading],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block bg-background' },
   styles: `
@@ -74,11 +72,19 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
       class="mx-auto flex w-full max-w-[1248px] flex-col gap-10 px-6 py-16 lg:py-24"
       aria-labelledby="modeles-titre"
     >
-      <vl-section-heading
-        headingId="modeles-titre"
-        title="Des modèles pour démarrer"
-        subtitle="Choisissez une mise en page qui vous plaît : l’IA rédige vos textes. C’est facultatif, sans modèle l’IA compose votre site selon votre activité."
-      />
+      <!-- Titre principal de la page (h1), centré comme les titres de section de l'accueil. -->
+      <div class="mx-auto flex max-w-[760px] flex-col items-center gap-3.5 text-center">
+        <h1
+          id="modeles-titre"
+          class="font-display text-[34px] leading-[1.1] font-bold tracking-[-0.02em] text-ink sm:text-[44px] lg:text-[52px] lg:leading-[1.05]"
+        >
+          Des modèles pour démarrer
+        </h1>
+        <p class="text-base leading-[1.55] text-muted sm:text-lg">
+          Choisissez une mise en page qui vous plaît : l’IA rédige vos textes. C’est facultatif,
+          sans modèle l’IA compose votre site selon votre activité.
+        </p>
+      </div>
       <div class="flex flex-col gap-8">
         <!-- Boutons radio frères des étiquettes et de la liste (sélecteur ~ du filtre). -->
         <input

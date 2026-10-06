@@ -1,0 +1,21 @@
+import { test } from '@playwright/test';
+import { SITE_MODELS } from '@vitrio/site-schema';
+import { DEMO_SITES_PORT } from '../../playwright.demo.config';
+
+// Miniatures de la page /modeles de la landing : le haut de chaque site d'exemple
+// (`modele-<id>.vitrio.fr`, servi par le build de production des sites).
+// Lancement : `pnpm nx model-thumbnails e2e`, puis commiter apps/landing/public/modeles/.
+
+for (const model of SITE_MODELS) {
+  test(`miniature du modèle ${model.id}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`http://modele-${model.id}.vitrio.fr:${DEMO_SITES_PORT}/`, {
+      waitUntil: 'networkidle',
+    });
+    await page.screenshot({
+      path: `apps/landing/public/modeles/${model.id}.jpg`,
+      type: 'jpeg',
+      quality: 70,
+    });
+  });
+}
