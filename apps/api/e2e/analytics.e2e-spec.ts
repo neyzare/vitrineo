@@ -119,7 +119,9 @@ describe('Statistiques anonymes et écran Visibilité (e2e)', () => {
     });
 
     it('regroupe les chemins inconnus et borne le temps passé', async () => {
-      await collect({ type: 'PAGE_VIEW', path: '/page-inventee-123' }).expect(204);
+      // Pas une adresse de page (sous-dossier) : regroupé. Les adresses au format d'une page
+      // (`/<slug>`, sites multipages) sont gardées, bornées par `pathsPerDay`.
+      await collect({ type: 'PAGE_VIEW', path: '/dossier/page-inventee' }).expect(204);
       await collect({ type: 'ENGAGEMENT', seconds: 42 }).expect(204);
       const [page, engagement] = await queued();
       expect(page?.path).toBe('*');
