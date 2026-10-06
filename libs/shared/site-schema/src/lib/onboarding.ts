@@ -29,6 +29,7 @@ import {
   defaultVariant,
   ONBOARDING_SECTION_IDS,
 } from './composition';
+import { MODEL_HOST_PREFIX, modelComposition, SITE_MODEL_IDS, siteModel } from './models';
 import { TRADE_IDS, type TradeDefinition, tradeDefinition, tradeSections } from './trades';
 
 /**
@@ -97,7 +98,10 @@ export function slugIssue(slug: string): string | null {
   if (!SLUG_PATTERN.test(slug) || slug.includes('--')) {
     return '3 à 63 caractères : lettres minuscules, chiffres et tirets.';
   }
-  if (RESERVED_SLUGS.has(slug) || slug.startsWith('tmp-')) return 'Cette adresse est réservée.';
+  // `modele-` : sites d'exemple des modèles de la landing (`modele-<id>.<domaine>`).
+  if (RESERVED_SLUGS.has(slug) || slug.startsWith('tmp-') || slug.startsWith(MODEL_HOST_PREFIX)) {
+    return 'Cette adresse est réservée.';
+  }
   return null;
 }
 
@@ -244,6 +248,13 @@ export type DomainStep = z.infer<typeof domainStepSchema>;
 export const planStepSchema = z.object({ plan: z.enum(PLAN_IDS) });
 export type PlanStep = z.infer<typeof planStepSchema>;
 
+/**
+ * Modèle choisi sur la landing (étape 21), facultatif : `null` quand le client le retire. Il
+ * impose sa composition (adaptée au métier) ; l'IA ne rédige alors que les textes.
+ */
+export const modelStepSchema = z.object({ model: z.enum(SITE_MODEL_IDS).nullable() });
+export type ModelStep = z.infer<typeof modelStepSchema>;
+
 /** Réponses enregistrées (`Site.onboarding`) : chaque étape une fois validée. */
 export const onboardingAnswersSchema = z.object({
   trade: tradeStepSchema.optional(),
@@ -253,6 +264,8 @@ export const onboardingAnswersSchema = z.object({
   style: styleStepSchema.optional(),
   domain: domainStepSchema.optional(),
   plan: planStepSchema.optional(),
+  /** Modèle de la landing ; une valeur inconnue (modèle retiré du catalogue) est ignorée. */
+  model: modelStepSchema.optional().catch(undefined),
 });
 export type OnboardingAnswers = z.infer<typeof onboardingAnswersSchema>;
 
@@ -275,6 +288,7 @@ export const ONBOARDING_STEP_SCHEMAS = {
   style: styleStepSchema,
   domain: domainStepSchema,
   plan: planStepSchema,
+  model: modelStepSchema,
 } as const;
 export type OnboardingAnswerKey = keyof typeof ONBOARDING_STEP_SCHEMAS;
 
@@ -409,7 +423,10 @@ export function defaultCopy(trade: TradeStep, activity: ActivityStep, city: stri
  * par `siteContentSchema` (lève une erreur Zod sinon).
  */
 export function buildOnboardingContent(
-  answers: Pick<CompleteOnboarding, 'trade' | 'activity' | 'legal'> & { style?: StyleStep },
+  answers: Pick<CompleteOnboarding, 'trade' | 'activity' | 'legal'> & {
+    style?: StyleStep;
+    model?: ModelStep;
+  },
   copy: AiCopy | null,
 ): SiteContent {
   const { trade, activity, legal } = answers;
@@ -499,7 +516,11 @@ export function buildOnboardingContent(
     version: SITE_CONTENT_VERSION,
     business: onboardingBusiness(activity, legal, answers.style?.logo),
     seo: written.seo,
-    ...composeSections(trade.trade, activity.emergency, sections, copy?.composition),
+    ...composeSections(
+      trade.trade,
+      sections,
+      siteComposition(trade.trade, activity.emergency, copy?.composition, answers.model?.model),
+    ),
   });
 }
 
@@ -513,7 +534,11 @@ export function siteComposition(
   trade: string,
   emergency: boolean,
   proposed: Composition | undefined,
+  modelId?: string | null,
 ): Composition {
+  // Modèle choisi sur la landing : sa composition, adaptée au métier, prime sur celle de l'IA.
+  const model = siteModel(modelId);
+  if (model) return modelComposition(model, trade, emergency);
   const allowed = composableSections(trade, emergency);
   return proposed && compositionIssues(proposed, allowed).length === 0
     ? proposed
@@ -522,11 +547,9 @@ export function siteComposition(
 
 function composeSections(
   trade: string,
-  emergency: boolean,
   sections: SectionInput[],
-  proposed: Composition | undefined,
+  composition: Composition,
 ): { sections: SectionInput[]; pages: SitePage[] } {
-  const composition = siteComposition(trade, emergency, proposed);
   const byType = new Map(sections.map((section) => [section.type, section]));
   const chosen = composition.sections.filter((choice) => byType.has(choice.type));
   const rest = sections.filter(

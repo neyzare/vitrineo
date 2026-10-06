@@ -6,3 +6,5 @@ export * from './lib/trades';
 export * from './lib/onboarding';
 export * from './lib/pages';
 export * from './lib/composition';
+export * from './lib/models';
+export * from './lib/model-sample';
