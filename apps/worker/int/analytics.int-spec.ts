@@ -132,7 +132,28 @@ describe('Statistiques : écriture et agrégation (intégration)', () => {
         // Site B, même jour : jamais compté chez A.
         event(siteB, start + 60_000, { device: 'TABLET', city: 'Tours' }),
       ];
-      // 55 chemins et 25 communes : regroupés au-delà de 50 et 20.
+      // 55 pages du site et 25 communes : regroupées au-delà de 50 et 20. Seules les pages de
+      // la version en ligne comptent (le schéma en limite le nombre ; l'agrégation ne lit
+      // que les adresses) ; un chemin inventé est regroupé d'office.
+      const pages = Array.from({ length: 55 }, (_, i) => ({
+        slug: `page-${String(i).padStart(2, '0')}`,
+      }));
+      const published = await prisma.siteContent.create({
+        data: {
+          siteId: siteB,
+          version: 1,
+          status: 'PUBLISHED',
+          data: { pages },
+          schemaVersion: 1,
+          primaryColor: '#0b3b33',
+          style: 'MODERN',
+        },
+      });
+      await prisma.site.update({
+        where: { id: siteB },
+        data: { publishedContentId: published.id },
+      });
+      events.push(event(siteB, start + 3_500_000, { path: '/page-inventee', city: null }));
       for (let i = 0; i < 55; i++) {
         events.push(
           event(siteB, start + 3_600_000 + i * 1000, {
@@ -170,7 +191,7 @@ describe('Statistiques : écriture et agrégation (intégration)', () => {
         visitsByCity: { Orléans: 2, Olivet: 1 },
       });
       const b = await row(siteB, dayA);
-      expect(b?.visits).toBe(56);
+      expect(b?.visits).toBe(57);
       expect(b?.tabletVisits).toBe(1);
     });
 
@@ -179,8 +200,9 @@ describe('Statistiques : écriture et agrégation (intégration)', () => {
       const paths = b?.pageViewsByPath as Record<string, number>;
       const cities = b?.visitsByCity as Record<string, number>;
       expect(Object.keys(paths)).toHaveLength(51);
-      expect(paths['*']).toBe(6);
-      expect(Object.values(paths).reduce((a, n) => a + n, 0)).toBe(56);
+      expect(paths['*']).toBe(7);
+      expect(paths['/page-inventee']).toBeUndefined();
+      expect(Object.values(paths).reduce((a, n) => a + n, 0)).toBe(57);
       expect(Object.keys(cities)).toHaveLength(21);
       expect(Object.values(cities).reduce((a, n) => a + n, 0)).toBe(26);
     });
