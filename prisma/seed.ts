@@ -1249,6 +1249,21 @@ function demoContent(): SiteContentInput {
   });
   return {
     ...content,
+    // Site Pro sur 3 pages (étape 19) : l'accueil (avec le contact), les services et la zone.
+    pages: [
+      {
+        slug: 'services',
+        title: 'Nos services',
+        description: 'Dépannage, chauffe-eau et salle de bain à Orléans : devis gratuit.',
+        sections: ['services'],
+      },
+      {
+        slug: 'zone-intervention',
+        title: 'Zone d’intervention',
+        description: 'Orléans et les communes voisines, intervention en 1 h.',
+        sections: ['zone'],
+      },
+    ],
     sections: content.sections.map((section) =>
       section.type === 'emergency'
         ? // Section proposée mais pas encore activée, comme dans la maquette AppMonSite.
