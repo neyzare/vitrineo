@@ -38,6 +38,7 @@ const RESPONSE: SiteEditorResponse<SiteContent> = {
   },
   status: { siteStatus: 'ACTIVE', online: true, primaryHost: 'a.fr', sslActive: true },
   uploadsEnabled: false,
+  stockPhotos: [],
 };
 
 async function setup() {

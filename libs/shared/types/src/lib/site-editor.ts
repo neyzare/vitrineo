@@ -88,6 +88,11 @@ export interface SiteEditorResponse<TContent = unknown> {
   status: SiteEditorStatus;
   /** Envoi de photos disponible (stockage configuré). */
   uploadsEnabled: boolean;
+  /**
+   * Photos d'ambiance du métier (étape 22), proposées pour l'en-tête et les services, jamais
+   * pour la galerie ; vide sans stockage configuré.
+   */
+  stockPhotos: readonly { url: string; alt: string; width: number; height: number }[];
 }
 
 /** `PUT /sites/:siteId/content/draft` (enregistrement automatique). */

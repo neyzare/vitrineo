@@ -69,6 +69,19 @@ let nextPhotoId = 0;
             {{ media() ? 'Changer la photo' : 'Ajouter une photo' }}
           }
         </button>
+        @if (bank().length) {
+          <button
+            vtButton
+            variant="secondary"
+            size="sm"
+            [attr.aria-expanded]="browsing()"
+            [attr.aria-controls]="bankId"
+            (click)="browsing.set(!browsing())"
+          >
+            <ng-icon name="lucideImages" size="14" aria-hidden="true" />
+            Choisir dans la banque
+          </button>
+        }
         @if (media() && removable()) {
           <button vtButton variant="ghost" size="sm" (click)="mediaChange.emit(undefined)">
             Retirer
@@ -76,6 +89,36 @@ let nextPhotoId = 0;
         }
       </div>
     </div>
+    @if (browsing()) {
+      <!-- Banque d'ambiance du métier (étape 22) : photos libres de droits. -->
+      <ul
+        [id]="bankId"
+        class="grid grid-cols-4 gap-2"
+        aria-label="Photos d’ambiance de votre métier"
+      >
+        @for (photo of bank(); track photo.url) {
+          <li>
+            <button
+              type="button"
+              class="block w-full overflow-hidden rounded-control border-2 focus-visible:outline-2 focus-visible:outline-primary"
+              [class]="photo.url === media()?.url ? 'border-primary' : 'border-transparent'"
+              [attr.aria-pressed]="photo.url === media()?.url"
+              [attr.aria-label]="photo.alt"
+              (click)="choose(photo)"
+            >
+              <img
+                class="aspect-[4/3] w-full object-cover"
+                [src]="photo.url"
+                alt=""
+                width="160"
+                height="120"
+                loading="lazy"
+              />
+            </button>
+          </li>
+        }
+      </ul>
+    }
     <p class="text-xs text-faint" aria-live="polite">
       @if (error()) {
         <span class="text-error">{{ error() }}</span>
@@ -108,6 +151,8 @@ export class PhotoField {
   readonly media = input<Media | undefined>();
   readonly enabled = input(true, { transform: booleanAttribute });
   readonly removable = input(true, { transform: booleanAttribute });
+  /** Banque d'ambiance proposée (en-tête et services seulement, jamais la galerie). */
+  readonly bank = input<readonly Media[]>([]);
   readonly mediaChange = output<Media | undefined>();
 
   private readonly api = inject(SiteEditorApi);
@@ -118,6 +163,14 @@ export class PhotoField {
   protected readonly accept = MEDIA_UPLOAD_TYPES.join(',');
   private readonly uid = nextPhotoId++;
   protected readonly altId = `photo-${this.uid}-alt`;
+  protected readonly bankId = `photo-${this.uid}-bank`;
+  protected readonly browsing = signal(false);
+
+  /** Photo de la banque : son texte alternatif est déjà rédigé, modifiable ensuite. */
+  protected choose(photo: Media): void {
+    this.mediaChange.emit({ ...photo });
+    this.browsing.set(false);
+  }
 
   protected async upload(input: HTMLInputElement): Promise<void> {
     const file = input.files?.[0];

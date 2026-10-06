@@ -9,6 +9,9 @@ import {
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
   parseSiteContent,
+  STOCK_IMAGES,
+  stockMedia,
+  type TradeId,
   SITE_CONTENT_VERSION,
   type SiteContent,
   withStructureOf,
@@ -67,12 +70,17 @@ export class ContentService {
     private readonly publisher: SitePublisher,
   ) {}
 
-  async editor(siteId: string, uploadsEnabled: boolean): Promise<SiteEditorResponse<SiteContent>> {
+  async editor(
+    siteId: string,
+    uploadsEnabled: boolean,
+    mediaPublicUrl?: string,
+  ): Promise<SiteEditorResponse<SiteContent>> {
     const [site, draftRow] = await Promise.all([
       this.prisma.site.findUniqueOrThrow({
         where: { id: siteId },
         select: {
           status: true,
+          trade: true,
           publishedContent: { select: VERSION_SELECT },
           domains: { select: SITE_DOMAIN_SELECT },
         },
@@ -117,6 +125,12 @@ export class ContentService {
         sslActive: !!primaryHost,
       },
       uploadsEnabled,
+      // Banque d'ambiance du métier (étape 22) : en-tête et services seulement.
+      stockPhotos: mediaPublicUrl
+        ? (STOCK_IMAGES[site.trade as TradeId] ?? []).map((image) =>
+            stockMedia(mediaPublicUrl, image),
+          )
+        : [],
     };
   }
 

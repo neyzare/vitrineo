@@ -111,6 +111,7 @@
       <span class="text-[13px] font-semibold text-ink-2">Photo de l’en-tête</span>
       <vt-photo-field
         [media]="hero().image"
+        [bank]="stockPhotos()"
         [enabled]="uploadsEnabled()"
         (mediaChange)="patch({ image: $event })"
       />
@@ -167,6 +168,7 @@
         </vt-field>
         <vt-photo-field
           [media]="item.image"
+          [bank]="stockPhotos()"
           [enabled]="uploadsEnabled()"
           (mediaChange)="setService(i, { image: $event })"
         />

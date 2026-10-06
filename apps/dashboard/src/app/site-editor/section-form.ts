@@ -26,6 +26,7 @@ export class SectionForm {
 
   private readonly store = inject(SiteEditorStore);
   protected readonly uploadsEnabled = computed(() => this.store.server()?.uploadsEnabled ?? false);
+  protected readonly stockPhotos = computed(() => this.store.server()?.stockPhotos ?? []);
   protected readonly max = MAX;
   protected readonly ratings = [5, 4, 3, 2, 1];
   protected readonly decimal = formatDecimal;
