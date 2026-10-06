@@ -302,6 +302,26 @@ describe('Inscription en 6 étapes (e2e)', () => {
       .query({ host: 'modele-inconnu.localhost' })
       .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
       .expect(404);
+    // Hôtes piégés : seul `modele-<id>.<domaine des sites>` exact sert un site d'exemple.
+    for (const host of [
+      'modele-cocon.evil.com',
+      'a.modele-cocon.localhost',
+      'modele-cocon.localhost.evil.com',
+    ]) {
+      await e2e
+        .http()
+        .get('/api/internal/sites/by-host')
+        .query({ host })
+        .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+        .expect(404);
+    }
+    // Majuscules et port : normalisés, même site d'exemple.
+    await e2e
+      .http()
+      .get('/api/internal/sites/by-host')
+      .query({ host: 'Modele-Cocon.localhost:4300' })
+      .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+      .expect(200);
   });
 
   it('isole les inscriptions : un autre utilisateur n’y accède pas (404)', async () => {
