@@ -12,7 +12,11 @@ import { tradeDefinition } from './trades';
  * Contenu du site d'exemple d'un modèle (`modele-<id>.<domaine>`), construit comme un vrai site
  * à l'inscription : textes par défaut du métier, composition du modèle, entreprise fictive.
  */
-export function modelSampleContent(model: SiteModel): SiteContent {
+export function modelSampleContent(
+  model: SiteModel,
+  /** Stockage public : le site d'exemple montre 6 photos de la banque du métier. */
+  stockBaseUrl?: string,
+): SiteContent {
   const { trade, name, city } = model.sample;
   const definition = tradeDefinition(trade);
   const activity = activityStepSchema.parse({
@@ -33,7 +37,19 @@ export function modelSampleContent(model: SiteModel): SiteContent {
     city,
   });
   return buildOnboardingContent(
-    { trade: { trade }, activity, legal, model: { model: model.id as SiteModelId } },
+    {
+      trade: { trade },
+      activity,
+      legal,
+      model: { model: model.id as SiteModelId },
+      style: {
+        style: model.composition.style,
+        primaryColor: model.primaryColor,
+        font: model.font,
+        photos: 6,
+      },
+    },
     defaultCopy({ trade }, activity, city),
+    { stockBaseUrl },
   );
 }

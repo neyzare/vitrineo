@@ -282,7 +282,7 @@ export class InternalSitesService {
     if (!model) return null;
     let content = this.modelContents.get(model.id);
     if (!content) {
-      content = modelSampleContent(model);
+      content = modelSampleContent(model, this.mediaPublicUrl);
       this.modelContents.set(model.id, content);
     }
     return {
