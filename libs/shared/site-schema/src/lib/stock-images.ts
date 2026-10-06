@@ -1,0 +1,593 @@
+import type { TradeId } from './trades';
+
+/**
+ * Banque de photos d'ambiance par métier (étape 22) : photos libres de droits (CC0 ou domaine
+ * public, StockSnap et rawpixel via Openverse), sans visage reconnaissable ni marque, servies
+ * depuis le stockage (`<S3_PUBLIC_URL>/stock/<fichier>`, `pnpm stock:import`). Sources,
+ * auteurs et licences : tools/stock/manifest.json. Jamais dans « Nos réalisations ».
+ * Généré par la sélection de l'étape 22 ; dimensions après redimensionnement (1600 px au plus).
+ */
+export interface StockImage {
+  file: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+export const STOCK_IMAGES: Readonly<Record<TradeId, readonly StockImage[]>> = {
+  plombier: [
+    {
+      file: 'plombier/01.webp',
+      alt: 'Clés à tube serrées sur un tuyau',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'plombier/02.webp',
+      alt: 'Établi avec pièces et raccords de plomberie',
+      width: 1600,
+      height: 1063,
+    },
+    {
+      file: 'plombier/03.webp',
+      alt: 'Lavabo et robinet dans une salle de bain carrelée',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'plombier/04.webp',
+      alt: 'Mitigeur chromé au-dessus d’un lavabo blanc',
+      width: 1600,
+      height: 900,
+    },
+    {
+      file: 'plombier/05.webp',
+      alt: 'Salle de bain lumineuse avec double vasque',
+      width: 1600,
+      height: 1069,
+    },
+    {
+      file: 'plombier/06.webp',
+      alt: 'Lavabo sur colonne dans une salle d’eau bleu canard',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'plombier/07.webp',
+      alt: 'Robinet chromé au-dessus d’une vasque encastrée',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'plombier/08.webp',
+      alt: 'Robinetterie de baignoire avec douchette',
+      width: 1600,
+      height: 977,
+    },
+  ],
+  electricien: [
+    {
+      file: 'electricien/01.webp',
+      alt: 'Électricien de dos devant une armoire électrique',
+      width: 1600,
+      height: 1065,
+    },
+    {
+      file: 'electricien/02.webp',
+      alt: 'Ampoules bleues suspendues à un câble',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'electricien/03.webp',
+      alt: 'Compteur électrique fixé à un mur blanc',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'electricien/04.webp',
+      alt: 'Fils électriques sortant d’un mur avant raccordement',
+      width: 1600,
+      height: 1065,
+    },
+    {
+      file: 'electricien/05.webp',
+      alt: 'Ampoule allumée suspendue dans une pièce sombre',
+      width: 1600,
+      height: 1200,
+    },
+    {
+      file: 'electricien/06.webp',
+      alt: 'Ampoule à filament posée sur une surface sombre',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'electricien/07.webp',
+      alt: 'Suspensions à ampoules à filament allumées',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'electricien/08.webp',
+      alt: 'Ampoule à incandescence sur fond gris',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  chauffagiste: [
+    {
+      file: 'chauffagiste/01.webp',
+      alt: 'Fauteuil devant un radiateur sous de grandes fenêtres',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'chauffagiste/02.webp',
+      alt: 'Feu de bois dans une cheminée',
+      width: 1600,
+      height: 1202,
+    },
+    {
+      file: 'chauffagiste/03.webp',
+      alt: 'Salon avec cheminée et bibliothèques',
+      width: 1600,
+      height: 900,
+    },
+    {
+      file: 'chauffagiste/04.webp',
+      alt: 'Livre ouvert près d’un poêle allumé',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'chauffagiste/05.webp', alt: 'Bûche en flammes', width: 1600, height: 1067 },
+    {
+      file: 'chauffagiste/06.webp',
+      alt: 'Brasure au chalumeau sur un raccord',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'chauffagiste/07.webp',
+      alt: 'Flamme bleue d’un brûleur à gaz',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'chauffagiste/08.webp',
+      alt: 'Couronne de flammes bleues d’un brûleur',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  menuisier: [
+    { file: 'menuisier/01.webp', alt: 'Casier rempli de vis', width: 1600, height: 1067 },
+    {
+      file: 'menuisier/02.webp',
+      alt: 'Dents d’une lame de scie circulaire',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'menuisier/03.webp',
+      alt: 'Planches de bois de récupération',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'menuisier/04.webp',
+      alt: 'Rabot et copeaux sur un plan de travail',
+      width: 1600,
+      height: 972,
+    },
+    { file: 'menuisier/05.webp', alt: 'Scie sauteuse dans la sciure', width: 1600, height: 1067 },
+    {
+      file: 'menuisier/06.webp',
+      alt: 'Atelier de menuiserie éclairé par des lampes',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'menuisier/07.webp',
+      alt: 'Mur d’outils de menuisier bien rangés',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'menuisier/08.webp',
+      alt: 'Plans, perceuse et vis sur un établi',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  peintre: [
+    {
+      file: 'peintre/01.webp',
+      alt: 'Rouleau de peinture sur un mur à moitié peint',
+      width: 1600,
+      height: 1071,
+    },
+    { file: 'peintre/02.webp', alt: 'Pinceaux posés sur une table', width: 1600, height: 1067 },
+    {
+      file: 'peintre/03.webp',
+      alt: 'Brosses de peintre sur une grille',
+      width: 1600,
+      height: 1066,
+    },
+    { file: 'peintre/04.webp', alt: 'Salon blanc fraîchement repeint', width: 1600, height: 1067 },
+    {
+      file: 'peintre/05.webp',
+      alt: 'Peintre en salopette devant un mur jaune',
+      width: 1600,
+      height: 1035,
+    },
+    { file: 'peintre/06.webp', alt: 'Porte blanche dans un mur jaune', width: 1600, height: 1064 },
+    { file: 'peintre/07.webp', alt: 'Brosse plate neuve', width: 1600, height: 1067 },
+    { file: 'peintre/08.webp', alt: 'Pinceaux colorés sur fond jaune', width: 1600, height: 1060 },
+  ],
+  paysagiste: [
+    {
+      file: 'paysagiste/01.webp',
+      alt: 'Pelle à terreau et pots de jardinage',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'paysagiste/02.webp',
+      alt: 'Jardin avec haies taillées et salon de jardin',
+      width: 1600,
+      height: 837,
+    },
+    {
+      file: 'paysagiste/03.webp',
+      alt: 'Pelouse éclairée par un rayon de soleil',
+      width: 1600,
+      height: 1076,
+    },
+    {
+      file: 'paysagiste/04.webp',
+      alt: 'Arrosage au tuyau dans un jardin',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'paysagiste/05.webp', alt: 'Massif d’hortensias bleus', width: 1600, height: 1067 },
+    {
+      file: 'paysagiste/06.webp',
+      alt: 'Jardin à la française vu d’en haut',
+      width: 1600,
+      height: 753,
+    },
+    { file: 'paysagiste/07.webp', alt: 'Fleurs jaunes au soleil', width: 1600, height: 1067 },
+    {
+      file: 'paysagiste/08.webp',
+      alt: 'Herbes hautes dans la lumière du matin',
+      width: 1600,
+      height: 1083,
+    },
+  ],
+  coiffeur: [
+    { file: 'coiffeur/01.webp', alt: 'Ciseaux et peigne de coiffeur', width: 1600, height: 1490 },
+    {
+      file: 'coiffeur/02.webp',
+      alt: 'Blaireau et rasoirs d’un barbier',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'coiffeur/03.webp', alt: 'Ciseaux de coiffure suspendus', width: 1600, height: 1067 },
+    {
+      file: 'coiffeur/04.webp',
+      alt: 'Coupe aux ciseaux d’une mèche de cheveux',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'coiffeur/05.webp',
+      alt: 'Fauteuil et poste de travail d’un barbier',
+      width: 1600,
+      height: 1062,
+    },
+    { file: 'coiffeur/06.webp', alt: 'Chignon vu de dos', width: 1600, height: 1067 },
+    { file: 'coiffeur/07.webp', alt: 'Longs cheveux au vent vus de dos', width: 1600, height: 900 },
+    {
+      file: 'coiffeur/08.webp',
+      alt: 'Pointes de cheveux blonds en gros plan',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  estheticienne: [
+    {
+      file: 'estheticienne/01.webp',
+      alt: 'Serviettes pliées sur une banquette de spa',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'estheticienne/02.webp',
+      alt: 'Flacon d’huile et sels de bain',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'estheticienne/03.webp',
+      alt: 'Coupelles de sels de bain colorés',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'estheticienne/04.webp',
+      alt: 'Galets, orchidées et serviettes roulées',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'estheticienne/05.webp',
+      alt: 'Galets, bougies et serviettes pour un soin',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'estheticienne/06.webp',
+      alt: 'Fleur d’orchidée dans une main, galets noirs',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'estheticienne/07.webp',
+      alt: 'Flacon d’huile entre deux fleurs de souci',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'estheticienne/08.webp',
+      alt: 'Palette de fards et pinceaux de maquillage',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  kinesitherapeute: [
+    {
+      file: 'kinesitherapeute/01.webp',
+      alt: 'Silhouette qui s’étire sur fond clair',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'kinesitherapeute/02.webp',
+      alt: 'Étirement sur le rebord d’une grande fenêtre',
+      width: 1600,
+      height: 1065,
+    },
+    {
+      file: 'kinesitherapeute/03.webp',
+      alt: 'Étirement du bras, vue de dos',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'kinesitherapeute/04.webp',
+      alt: 'Étirement des jambes au bord d’un muret',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'kinesitherapeute/05.webp',
+      alt: 'Tapis de yoga roulé sous le bras',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'kinesitherapeute/06.webp',
+      alt: 'Étirement des pieds sur un tapis',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'kinesitherapeute/07.webp',
+      alt: 'Baskets et haltères légers',
+      width: 1600,
+      height: 870,
+    },
+    {
+      file: 'kinesitherapeute/08.webp',
+      alt: 'Posture d’équilibre sur un toit, vue de dos',
+      width: 1600,
+      height: 1067,
+    },
+  ],
+  osteopathe: [
+    {
+      file: 'osteopathe/01.webp',
+      alt: 'Serviettes pliées sur une banquette',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'osteopathe/02.webp',
+      alt: 'Flacon d’huile et sels de bain',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'osteopathe/03.webp',
+      alt: 'Flacon d’huile et tranche de kiwi',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'osteopathe/04.webp',
+      alt: 'Galets, orchidées et serviettes roulées',
+      width: 1600,
+      height: 1068,
+    },
+    {
+      file: 'osteopathe/05.webp',
+      alt: 'Flacon d’huile entre deux fleurs de souci',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'osteopathe/06.webp',
+      alt: 'Jambes allongées sur un tronc en forêt',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'osteopathe/07.webp', alt: 'Hamac au repos', width: 1600, height: 1067 },
+    { file: 'osteopathe/08.webp', alt: 'Ponton sur un lac calme', width: 1600, height: 1067 },
+  ],
+  coach: [
+    { file: 'coach/01.webp', alt: 'Coureurs sur une route arborée', width: 1600, height: 1067 },
+    {
+      file: 'coach/02.webp',
+      alt: 'Barre de musculation sur un parquet',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'coach/03.webp', alt: 'Course sur un sentier en forêt', width: 1600, height: 1063 },
+    { file: 'coach/04.webp', alt: 'Haltères bleus posés au sol', width: 1600, height: 1067 },
+    {
+      file: 'coach/05.webp',
+      alt: 'Yoga au coucher du soleil au bord de la mer',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'coach/06.webp', alt: 'Posture de yoga sur la plage', width: 1600, height: 1067 },
+    { file: 'coach/07.webp', alt: 'Dos musclé en brassière de sport', width: 1600, height: 1062 },
+    { file: 'coach/08.webp', alt: 'Exercice aux cordes ondulatoires', width: 1600, height: 1068 },
+  ],
+  photographe: [
+    {
+      file: 'photographe/01.webp',
+      alt: 'Appareils et tirages sur une table',
+      width: 1600,
+      height: 1048,
+    },
+    {
+      file: 'photographe/02.webp',
+      alt: 'Appareil compact sur un plancher',
+      width: 1600,
+      height: 1200,
+    },
+    {
+      file: 'photographe/03.webp',
+      alt: 'Bague de mise au point d’un objectif',
+      width: 1600,
+      height: 1060,
+    },
+    {
+      file: 'photographe/04.webp',
+      alt: 'Matériel de photographe étalé au sol',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'photographe/05.webp',
+      alt: 'Prise de vue de nuit avec un téléphone',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'photographe/06.webp',
+      alt: 'Molette d’un appareil photo ancien',
+      width: 1600,
+      height: 901,
+    },
+    {
+      file: 'photographe/07.webp',
+      alt: 'Appareil argentique en gros plan',
+      width: 1600,
+      height: 1063,
+    },
+    {
+      file: 'photographe/08.webp',
+      alt: 'Photographe au coucher du soleil sur la glace',
+      width: 1600,
+      height: 1063,
+    },
+  ],
+  fleuriste: [
+    { file: 'fleuriste/01.webp', alt: 'Fleurs orangées en gros plan', width: 1600, height: 1067 },
+    { file: 'fleuriste/02.webp', alt: 'Dahlia jaune', width: 1600, height: 1089 },
+    {
+      file: 'fleuriste/03.webp',
+      alt: 'Bouquet d’œillets roses et rouges',
+      width: 1600,
+      height: 1064,
+    },
+    { file: 'fleuriste/04.webp', alt: 'Brassée de tulipes colorées', width: 1600, height: 1067 },
+    { file: 'fleuriste/05.webp', alt: 'Bouquet rond de roses', width: 1600, height: 1068 },
+    {
+      file: 'fleuriste/06.webp',
+      alt: 'Bouquet de fleurs bleues dans un vase',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'fleuriste/07.webp', alt: 'Bouquet de marguerites', width: 1600, height: 1067 },
+    { file: 'fleuriste/08.webp', alt: 'Roses rouges', width: 1600, height: 1067 },
+  ],
+  restaurant: [
+    {
+      file: 'restaurant/01.webp',
+      alt: 'Assiette dressée au restaurant',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'restaurant/02.webp', alt: 'Chef de dos dans sa cuisine', width: 1600, height: 1067 },
+    {
+      file: 'restaurant/03.webp',
+      alt: 'Table dressée dans une salle en bois',
+      width: 1600,
+      height: 1063,
+    },
+    {
+      file: 'restaurant/04.webp',
+      alt: 'Terrasse avec tables et chaises',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'restaurant/05.webp',
+      alt: 'Légumes et épices sur une planche',
+      width: 1600,
+      height: 1062,
+    },
+    { file: 'restaurant/06.webp', alt: 'Grains de café torréfiés', width: 1600, height: 1067 },
+    { file: 'restaurant/07.webp', alt: 'Poêle de légumes et de riz', width: 1600, height: 1068 },
+    {
+      file: 'restaurant/08.webp',
+      alt: 'Verres de vin rouge sur un comptoir',
+      width: 1600,
+      height: 1120,
+    },
+  ],
+  autre: [
+    { file: 'autre/01.webp', alt: 'Bureau épuré avec sa chaise', width: 1600, height: 1067 },
+    {
+      file: 'autre/02.webp',
+      alt: 'Tasse et crayon sur un bureau blanc',
+      width: 1600,
+      height: 1067,
+    },
+    {
+      file: 'autre/03.webp',
+      alt: 'Carnet et stylo sur un bureau sombre',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'autre/04.webp', alt: 'Salle de réunion vitrée', width: 1600, height: 1067 },
+    { file: 'autre/05.webp', alt: 'Clavier, carnet et café', width: 1600, height: 1060 },
+    {
+      file: 'autre/06.webp',
+      alt: 'Table de réunion dans un espace en brique',
+      width: 1600,
+      height: 1067,
+    },
+    { file: 'autre/07.webp', alt: 'Bureau lumineux aux murs de brique', width: 1600, height: 1067 },
+    {
+      file: 'autre/08.webp',
+      alt: 'Ordinateur, carnet et café sur du marbre',
+      width: 1600,
+      height: 1068,
+    },
+  ],
+};

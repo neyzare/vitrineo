@@ -1,4 +1,5 @@
 import { isMediaUrl, type Media, type SiteContent } from './site-content.schema';
+import { STOCK_IMAGES, type StockImage } from './stock-images';
 
 /**
  * Retire du contenu les images qui ne viennent pas du stockage de médias Vitrio : une image
@@ -7,8 +8,11 @@ import { isMediaUrl, type Media, type SiteContent } from './site-content.schema'
  */
 export function withoutForeignMedia(
   content: SiteContent,
-  isAllowed: (url: string) => boolean,
+  isOwn: (url: string) => boolean,
+  isStock: (url: string) => boolean = () => false,
 ): SiteContent {
+  // En-tête et services : photos du client ou de la banque ; galerie : photos du client seules.
+  const isAllowed = (url: string) => isOwn(url) || isStock(url);
   return {
     ...content,
     sections: content.sections.map((section) => {
@@ -25,7 +29,7 @@ export function withoutForeignMedia(
             ),
           };
         case 'gallery':
-          return { ...section, items: section.items.filter((item) => isAllowed(item.image.url)) };
+          return { ...section, items: section.items.filter((item) => isOwn(item.image.url)) };
         default:
           return section;
       }
@@ -89,4 +93,48 @@ function isCanonicalUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Préfixe des photos de la banque d'ambiance (`<S3_PUBLIC_URL>/stock/`). */
+export function stockMediaPrefix(publicUrl: string): string {
+  return `${publicUrl.replace(/\/+$/, '')}/stock/`;
+}
+
+/** Photo de la banque prête à placer dans un contenu (adresse absolue, dimensions, texte). */
+export function stockMedia(publicUrl: string, image: StockImage): Media {
+  return {
+    url: `${stockMediaPrefix(publicUrl)}${image.file}`,
+    alt: image.alt,
+    width: image.width,
+    height: image.height,
+  };
+}
+
+/**
+ * Vrai pour une photo de la banque, à l'adresse exacte d'une entrée du catalogue (jamais un
+ * autre fichier du dossier `stock/`). Sans stockage configuré : aucune.
+ */
+export function stockMediaMatcher(publicUrl: string | undefined): (url: string) => boolean {
+  if (!publicUrl) return () => false;
+  const prefix = stockMediaPrefix(publicUrl);
+  const urls = new Set(
+    Object.values(STOCK_IMAGES).flatMap((images) =>
+      images.map((image) => `${prefix}${image.file}`),
+    ),
+  );
+  return (url) => urls.has(url);
+}
+
+/** Images de l'en-tête et des services (où la banque est permise), puis celles de la galerie. */
+export function placedMedia(content: SiteContent): { ambiance: Media[]; gallery: Media[] } {
+  const ambiance: Media[] = [];
+  const gallery: Media[] = [];
+  for (const section of content.sections) {
+    if (section.type === 'hero' && section.image) ambiance.push(section.image);
+    if (section.type === 'services') {
+      for (const item of section.items) if (item.image) ambiance.push(item.image);
+    }
+    if (section.type === 'gallery') gallery.push(...section.items.map((item) => item.image));
+  }
+  return { ambiance, gallery };
 }
