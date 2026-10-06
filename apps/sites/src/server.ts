@@ -346,6 +346,10 @@ app.use((req, res, next) => {
               : ERROR_CACHE_CONTROL,
         );
       }
+      // Site d'exemple d'un modèle : jamais indexé, quel que soit le moteur.
+      if ((res.locals['site'] as RenderedSite).preview) {
+        response.headers.set('x-robots-tag', 'noindex');
+      }
       if (!response.headers.get('content-type')?.includes('text/html')) {
         return writeResponseToNodeResponse(response, res);
       }
