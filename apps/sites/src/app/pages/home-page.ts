@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { sectionsOfPage } from '@vitrio/site-schema';
+import { hasContent, sectionsOfPage } from '@vitrio/site-schema';
 import { Seo } from '../core/seo';
 import { FORM_CONFIG, SITE } from '../core/site';
-import { hasContent } from '../layout/site-header';
 import { SectionList } from './section-list';
 
 /**

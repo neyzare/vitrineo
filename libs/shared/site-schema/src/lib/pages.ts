@@ -17,10 +17,23 @@ function pagesOf(content: SiteContent): readonly SitePage[] {
   return (content as { pages?: readonly SitePage[] }).pages ?? [];
 }
 
-/** Pages affichées : droit multipage, et au moins une section activée. */
+/**
+ * Section qui a de quoi s'afficher (une galerie vide ou des avis pas encore synchronisés ne
+ * le sont pas) : le rendu, le menu, le sitemap et les redirections en dépendent.
+ */
+export function hasContent(section: Section): boolean {
+  if (section.type === 'gallery') return section.items.length > 0;
+  if (section.type === 'reviews') return !!section.googleSummary || section.items.length > 0;
+  if (section.type === 'area') return section.cities.length > 0 || !!section.text;
+  return true;
+}
+
+/** Pages affichées : droit multipage, et au moins une section activée avec du contenu. */
 export function visiblePages(content: SiteContent, multiPage: boolean): SitePage[] {
   if (!multiPage) return [];
-  const enabled = new Set(content.sections.filter((s) => s.enabled).map((s) => s.id));
+  const enabled = new Set(
+    content.sections.filter((s) => s.enabled && hasContent(s)).map((s) => s.id),
+  );
   return pagesOf(content).filter((page) => page.sections.some((id) => enabled.has(id)));
 }
 

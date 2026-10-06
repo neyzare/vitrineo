@@ -1,3 +1,4 @@
+import { PAGE_SLUG_PATTERN } from '@vitrio/shared-types';
 import { z } from 'zod';
 
 /**
@@ -275,7 +276,7 @@ export const sitePageSchema = z
   .object({
     slug: z
       .string()
-      .regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/)
+      .regex(PAGE_SLUG_PATTERN)
       .refine((slug) => !(RESERVED_PAGE_SLUGS as readonly string[]).includes(slug), {
         message: 'Cette adresse est réservée.',
       }),

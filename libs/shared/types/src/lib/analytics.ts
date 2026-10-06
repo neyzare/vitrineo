@@ -36,8 +36,9 @@ export const SITE_PAGE_LABELS: Readonly<Record<string, string>> = {
   '/merci': 'Demande envoyée',
 };
 
-/** Page d'un site multipage (`/<slug>`, étape 19) : même format que les adresses de page. */
-const PAGE_PATH = /^\/[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+/** Adresse d'une page d'un site multipage (`<slug>`, étape 19) : source unique du format. */
+export const PAGE_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
+const PAGE_PATH = new RegExp(`^/${PAGE_SLUG_PATTERN.source.slice(1)}`);
 
 /**
  * Chemin gardé dans les statistiques : page fixe du site ou page d'un site multipage, sinon

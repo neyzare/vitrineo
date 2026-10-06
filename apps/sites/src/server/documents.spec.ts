@@ -1,6 +1,9 @@
+import { siteContentSchema } from '@vitrio/site-schema';
 import { siteFixture } from '../testing/site-fixture';
 import {
   errorPage,
+  formPagePath,
+  hiddenPageRedirect,
   robotsTxt,
   sitemapXml,
   stripClientScripts,
@@ -77,5 +80,33 @@ describe('suspendedPage', () => {
     const html = suspendedPage('Martin & <Fils>');
     expect(html).toContain('Martin &#38; &#60;Fils&#62; : site momentanément indisponible');
     expect(html).toContain('<meta name="robots" content="noindex">');
+  });
+});
+
+describe('pages d’un site multipage côté serveur', () => {
+  const PAGES = [
+    { slug: 'services', title: 'Services', description: 'Nos services.', sections: ['services'] },
+    { slug: 'contact', title: 'Contact', description: 'Nous joindre.', sections: ['contact'] },
+  ];
+  function site(multiPage: boolean, disable: string[] = []) {
+    const base = siteFixture();
+    const content = siteContentSchema.parse({ ...base.content, pages: PAGES });
+    for (const section of content.sections) {
+      if (disable.includes(section.id)) section.enabled = false;
+    }
+    return { ...base, multiPage, content };
+  }
+
+  it('redirige une page masquée vers sa section sur l’accueil, laisse passer les autres', () => {
+    expect(hiddenPageRedirect(site(false), 'services')).toBe('/#services');
+    expect(hiddenPageRedirect(site(true), 'services')).toBeNull();
+    expect(hiddenPageRedirect(site(true, ['services']), 'services')).toBe('/');
+    // Adresse inconnue : 404 d'Angular, pas de redirection.
+    expect(hiddenPageRedirect(site(true), 'inconnue')).toBeNull();
+  });
+
+  it('réaffiche le formulaire refusé sur la page qui le porte', () => {
+    expect(formPagePath(site(true))).toBe('/contact');
+    expect(formPagePath(site(false))).toBe('/');
   });
 });

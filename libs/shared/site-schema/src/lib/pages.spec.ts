@@ -79,6 +79,21 @@ describe('pages : placement', () => {
     }
     expect(visiblePages(content, true).map((p) => p.slug)).toEqual(['contact']);
   });
+
+  it('masque une page dont les sections n’ont rien à afficher (galerie vide)', () => {
+    const content = siteContentSchema.parse({
+      ...input(),
+      pages: [
+        {
+          slug: 'realisations',
+          title: 'Réalisations',
+          description: 'Nos chantiers.',
+          sections: ['realisations'],
+        },
+      ],
+    });
+    expect(visiblePages(content, true)).toEqual([]);
+  });
 });
 
 describe('pages : recopie de la structure', () => {

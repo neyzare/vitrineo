@@ -1,4 +1,4 @@
-import { visiblePages } from '@vitrio/site-schema';
+import { findSection, sectionRoute, visiblePages } from '@vitrio/site-schema';
 import type { RenderedSite } from './site-api';
 
 /**
@@ -16,7 +16,9 @@ export function robotsTxt(site: RenderedSite): string {
 
 export function sitemapXml(site: RenderedSite): string {
   const lastmod = site.publishedAt ? `<lastmod>${site.publishedAt.slice(0, 10)}</lastmod>` : '';
-  const pages = visiblePages(site.content, site.multiPage === true).map((page) => `/${page.slug}`);
+  const pages = visiblePages(site.content, site.multiPage === true).map(
+    (page) => `/${escapeXml(page.slug)}`,
+  );
   const urls = [SITE_PAGES[0], ...pages, ...SITE_PAGES.slice(1)]
     .map(
       (path) => `  <url><loc>https://${escapeXml(site.canonicalHost)}${path}</loc>${lastmod}</url>`,
@@ -118,4 +120,24 @@ export function withBaseHref(html: string, baseHref: string): string {
 
 function escapeXml(value: string): string {
   return value.replace(/[<>&'"]/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+/**
+ * Redirection d'une page d'un site multipage qui n'est plus affichée (formule sans le
+ * multipage, sections désactivées ou vides) vers sa première section sur l'accueil ; `null`
+ * si l'adresse n'est pas une page masquée (page affichée, ou adresse inconnue : 404).
+ */
+export function hiddenPageRedirect(site: RenderedSite, slug: string): string | null {
+  const page = (site.content.pages ?? []).find((candidate) => candidate.slug === slug);
+  if (!page || visiblePages(site.content, site.multiPage === true).includes(page)) return null;
+  const first = site.content.sections.find(
+    (section) => section.enabled && page.sections.includes(section.id),
+  );
+  return first ? `/#${first.id}` : '/';
+}
+
+/** Chemin de la page qui porte le formulaire de demande (accueil ou page Contact). */
+export function formPagePath(site: RenderedSite): string {
+  const contact = findSection(site.content, 'contact');
+  return `/${contact ? sectionRoute(site.content, contact.id, site.multiPage === true) : ''}`;
 }

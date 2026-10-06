@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { type IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { enabledSections, pageOfSection, type Section } from '@vitrio/site-schema';
+import { enabledSections, hasContent, pageOfSection, type Section } from '@vitrio/site-schema';
 import { telHref } from '../core/format';
 import { SITE } from '../core/site';
 
@@ -111,9 +111,11 @@ export class SiteHeader {
     const multiPage = this.site.multiPage === true;
     const seen = new Set<string>();
     return enabledSections(this.site.content)
-      .filter((section) => NAV_LABELS[section.type] && hasContent(section))
+      .filter(hasContent)
       .flatMap((section) => {
         const page = pageOfSection(this.site.content, section.id, multiPage);
+        // Section de l'accueil : un lien si elle a un libellé ; une page est toujours liée.
+        if (!page && !NAV_LABELS[section.type]) return [];
         if (!page) {
           return [
             {
@@ -129,12 +131,4 @@ export class SiteHeader {
         return [{ key: page.slug, route: `/${page.slug}`, fragment: undefined, label: page.title }];
       });
   });
-}
-
-/** Une section sans contenu n'est pas affichée (galerie vide, avis pas encore synchronisés). */
-export function hasContent(section: Section): boolean {
-  if (section.type === 'gallery') return section.items.length > 0;
-  if (section.type === 'reviews') return !!section.googleSummary || section.items.length > 0;
-  if (section.type === 'area') return section.cities.length > 0 || !!section.text;
-  return true;
 }

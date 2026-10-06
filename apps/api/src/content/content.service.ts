@@ -125,9 +125,15 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
+    // Pages retirées avant la validation : elles sont reprises de la version en ligne, une
+    // valeur du navigateur (dashboard périmé) ne doit pas bloquer l'enregistrement.
+    const received =
+      input.content && typeof input.content === 'object'
+        ? { ...input.content, pages: [] }
+        : input.content;
     const content = withStructureOf(
       await this.publishedLayout(siteId),
-      this.publisher.validate(siteId, input),
+      this.publisher.validate(siteId, { ...input, content: received }),
     );
     const data = {
       data: content as Prisma.InputJsonValue,

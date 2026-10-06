@@ -242,15 +242,23 @@ export class StripeSyncService {
         update: { ...data, pastDueSince },
         create: { siteId: site.id, ...data, pastDueSince },
       });
+      // Droits de la formule rendus par le site (multipage, pages par ville) : outbox de purge
+      // posée dans la même transaction, reprise par le balayage si la purge qui suit échoue.
+      const entitlementsChanged =
+        !existing ||
+        existing.plan !== data.plan ||
+        ACCESS_STATUSES.includes(existing.status) !== ACCESS_STATUSES.includes(data.status);
+      if (entitlementsChanged) {
+        await tx.site.updateMany({
+          where: { id: site.id },
+          data: { cachePurgePendingSince: new Date() },
+        });
+      }
       return {
         kind: 'saved' as const,
         replaced: other?.stripeSubscriptionId ?? null,
         wasPastDue: !!existing?.pastDueSince,
-        // Droits de la formule rendus par le site (multipage, pages par ville) : à repurger.
-        entitlementsChanged:
-          !existing ||
-          existing.plan !== data.plan ||
-          ACCESS_STATUSES.includes(existing.status) !== ACCESS_STATUSES.includes(data.status),
+        entitlementsChanged,
       };
     });
 
@@ -418,20 +426,14 @@ export class StripeSyncService {
         ? { status: 'SUSPENDED', suspendedReason: reason, cachePurgePendingSince: now }
         : { status: 'ACTIVE', suspendedReason: null, cachePurgePendingSince: now },
     });
-    if (count) await this.purgeSite(siteId, false);
+    if (count) await this.purgeSite(siteId);
   }
 
   /**
-   * Purge du rendu d'un site : Redis tout de suite (hôtes compris), CDN par le job de purge,
-   * avec l'outbox (`cachePurgePendingSince`) en cas de perte du job.
+   * Purge du rendu d'un site : Redis tout de suite (hôtes compris), CDN par le job de purge.
+   * L'appelant a posé l'outbox (`cachePurgePendingSince`) dans sa transaction.
    */
-  private async purgeSite(siteId: string, markPending = true): Promise<void> {
-    if (markPending) {
-      await this.prisma.site.updateMany({
-        where: { id: siteId },
-        data: { cachePurgePendingSince: new Date() },
-      });
-    }
+  private async purgeSite(siteId: string): Promise<void> {
     const domains = await this.prisma.domain.findMany({
       where: { siteId },
       select: { hostname: true },

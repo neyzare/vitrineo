@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, type CanMatchFn, RouterLink, type UrlSegment } from '@angular/router';
 import {
   findSection,
+  hasContent,
   sectionRoute,
   sectionsOfPage,
   type SitePage as Page,
@@ -9,7 +10,6 @@ import {
 } from '@vitrio/site-schema';
 import { Seo } from '../core/seo';
 import { FORM_CONFIG, type RenderedSite, SITE } from '../core/site';
-import { hasContent } from '../layout/site-header';
 import { SectionList } from './section-list';
 
 /** Page affichée d'un site multipage (droit de la formule, au moins une section activée). */
@@ -88,6 +88,8 @@ export class SitePage {
   /** Une seule section, du même titre que la page : son titre n'est gardé que pour l'accessibilité. */
   protected readonly titleRepeated =
     this.sections.length === 1 &&
+    // Sections dont le titre porte `section-title` (masquable sans casser leur mise en page).
+    ['services', 'gallery', 'reviews', 'area'].includes(this.sections[0].type) &&
     'title' in this.sections[0] &&
     this.sections[0].title === this.page.title;
   /** Lien vers le contact, si le formulaire n'est pas sur cette page. */

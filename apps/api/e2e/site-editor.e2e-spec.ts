@@ -1,3 +1,5 @@
+import type Redis from 'ioredis';
+import { REDIS } from '../src/common/redis.module';
 import {
   plumberModernContent,
   SITE_CONTENT_VERSION,
@@ -381,8 +383,14 @@ describe('Éditeur « Mon site » (e2e)', () => {
     // Pages ajoutées ou retirées par le navigateur : celles de la version en ligne sont gardées.
     const tampered = {
       ...content('Entreprise multipage'),
+      // Adresse réservée : invalide, mais retirée avant la validation (pas de 400).
       pages: [
-        { slug: 'contact', title: 'Contact', description: 'Contact.', sections: ['contact'] },
+        {
+          slug: 'mentions-legales',
+          title: 'Contact',
+          description: 'Contact.',
+          sections: ['contact'],
+        },
       ],
     };
     const body = { content: tampered, primaryColor: '#0b3b33', style: 'MODERN', revision: 0 };
@@ -391,6 +399,18 @@ describe('Éditeur « Mon site » (e2e)', () => {
     expect((opened.draft.content as SiteContent).pages.map((page) => page.slug)).toEqual([
       'services',
     ]);
+
+    // Formule Essentiel : plus de multipage (rendu monopage, pages gardées dans le contenu).
+    await e2e.prisma.site.update({
+      where: { id: siteId },
+      data: { onboarding: { plan: { plan: 'essentiel' } } },
+    });
+    const redis = e2e.app.get<Redis>(REDIS);
+    const keys = await redis.keys('site:*');
+    if (keys.length) await redis.del(...keys);
+    const essential = (await byHost(host).expect(200)).body as SiteRenderResponse<SiteContent>;
+    expect(essential.multiPage).toBe(false);
+    expect(essential.content.pages.map((page) => page.slug)).toEqual(['services']);
   });
 });
 
