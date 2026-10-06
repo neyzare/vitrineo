@@ -7,6 +7,9 @@ import {
   type AiCopyInput,
   aiCopyInputSchema,
   aiCopySchema,
+  compositionSchema,
+  composableSections,
+  compositionIssues,
 } from '@vitrio/site-schema';
 import { z } from 'zod';
 import type { WorkerEnv } from '../config/env';
@@ -19,7 +22,11 @@ export const MAX_CALLS = 3;
 /** Coordonnées dans un texte rédigé : interdites (ajoutées par le site, jamais par l'IA). */
 const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b|\+33/i;
 
-type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string };
+/**
+ * `textsOnly` : les textes sont valides, seule la composition ne l'est pas. Au dernier appel,
+ * ils sont gardés sans composition (celle par défaut du métier s'appliquera).
+ */
+type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string; textsOnly?: AiCopy };
 
 /**
  * Rédaction des textes d'un site (file `ai`) : appelle le modèle, valide strictement la
@@ -95,22 +102,17 @@ export class AiCopyService {
 
       const result = checkCopy(reply.text, input);
       if (result.ok) {
-        // Seulement si la génération est toujours en cours : une génération expirée par l'API
-        // (remplacée depuis) ne redevient pas un succès.
-        await this.prisma.aiGeneration.updateMany({
-          where: { id: generationId, siteId, status: 'RUNNING' },
-          data: {
-            ...this.usageData(usage),
-            status: 'SUCCEEDED',
-            output: result.copy as Prisma.InputJsonValue,
-            error: null,
-            finishedAt: new Date(),
-          },
-        });
-        this.logCost(generationId, usage);
+        await this.succeed(siteId, generationId, usage, result.copy);
         return;
       }
       lastErrors = result.errors;
+      if (result.textsOnly && call === MAX_CALLS - 1) {
+        // Textes valides, composition toujours incohérente : les textes sont gardés, la
+        // composition par défaut du métier s'appliquera (jamais d'échec pour la composition).
+        this.logger.warn(`Génération ${generationId} : composition ignorée (${result.errors}).`);
+        await this.succeed(siteId, generationId, usage, result.textsOnly);
+        return;
+      }
       messages.push(
         { role: 'assistant', content: reply.text },
         { role: 'user', content: correctionPrompt(result.errors) },
@@ -119,6 +121,29 @@ export class AiCopyService {
 
     await this.saveUsage(siteId, generationId, usage);
     await this.markFailed(siteId, generationId, `Réponse invalide : ${lastErrors}`.slice(0, 1_000));
+    this.logCost(generationId, usage);
+  }
+
+  /**
+   * Copie validée enregistrée, seulement si la génération est toujours en cours : une
+   * génération expirée par l'API (remplacée depuis) ne redevient pas un succès.
+   */
+  private async succeed(
+    siteId: string,
+    generationId: string,
+    usage: { attempts: number; inputTokens: number; outputTokens: number },
+    copy: AiCopy,
+  ): Promise<void> {
+    await this.prisma.aiGeneration.updateMany({
+      where: { id: generationId, siteId, status: 'RUNNING' },
+      data: {
+        ...this.usageData(usage),
+        status: 'SUCCEEDED',
+        output: copy as Prisma.InputJsonValue,
+        error: null,
+        finishedAt: new Date(),
+      },
+    });
     this.logCost(generationId, usage);
   }
 
@@ -167,9 +192,11 @@ export class AiCopyService {
 }
 
 /**
- * Validation stricte d'une réponse : JSON, schéma (longueurs), autant de services que saisis
- * (l'API garde les titres saisis), aucune coordonnée dans les textes rédigés. Exportée pour
- * les tests.
+ * Validation stricte d'une réponse : JSON, textes (longueurs, autant de services que saisis :
+ * l'API garde les titres saisis, aucune coordonnée), puis composition (listes fermées, sections
+ * disponibles pour ce métier, pages cohérentes). La sortie structurée d'Anthropic ne garantit
+ * pas les listes fermées (énumérations et motifs ne sont que décrits au modèle) : tout est
+ * revalidé ici. Exportée pour les tests.
  */
 export function checkCopy(text: string, input: AiCopyInput): CheckResult {
   let json: unknown;
@@ -178,7 +205,8 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
   } catch {
     return { ok: false, errors: 'La réponse n’est pas un JSON valide.' };
   }
-  const parsed = aiCopySchema.safeParse(json);
+  const { composition: proposed, ...texts } = (json ?? {}) as Record<string, unknown>;
+  const parsed = aiCopySchema.safeParse(texts);
   if (!parsed.success) return { ok: false, errors: z.prettifyError(parsed.error) };
 
   const copy = parsed.data;
@@ -190,9 +218,24 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
     );
   }
   // Titres des services exclus : ce sont ceux saisis, repris tels quels par l'API.
-  const written = { ...copy, services: copy.services.map((service) => service.description) };
+  const written = {
+    ...copy,
+    services: copy.services.map((service) => service.description),
+    composition: proposed,
+  };
   if (CONTACT_PATTERN.test(JSON.stringify(written))) {
     errors.push('Aucune adresse web, adresse e-mail ni numéro de téléphone dans les textes.');
   }
-  return errors.length ? { ok: false, errors: errors.join('\n') } : { ok: true, copy };
+  if (errors.length) return { ok: false, errors: errors.join('\n') };
+
+  const composition = compositionSchema.safeParse(proposed);
+  const issues = composition.success
+    ? compositionIssues(
+        composition.data,
+        composableSections(input.trade.trade, input.activity.emergency),
+      )
+    : [`composition : ${z.prettifyError(composition.error)}`];
+  return issues.length || !composition.success
+    ? { ok: false, errors: issues.join('\n'), textsOnly: copy }
+    : { ok: true, copy: { ...copy, composition: composition.data } };
 }

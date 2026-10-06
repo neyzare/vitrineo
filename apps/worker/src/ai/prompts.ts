@@ -1,4 +1,32 @@
-import { type AiCopyInput, type TradeId, tradeDefinition } from '@vitrio/site-schema';
+import {
+  type AiCopyInput,
+  composableSections,
+  type TradeId,
+  tradeDefinition,
+} from '@vitrio/site-schema';
+
+/**
+ * Catalogue de composition présenté au modèle (maquettes SiteStyles et SiteDispositions). La
+ * sortie structurée ne fait que lui décrire les valeurs permises : `checkCopy` les vérifie.
+ */
+const COMPOSITION_GUIDE = [
+  'Composition du site (champ « composition ») : choisis ce qui sert le mieux cette activité.',
+  '- style : MODERN (contrasté, direct : artisans, interventions), CLASSIC (sobre, institutionnel :',
+  '  santé, conseil, professions réglementées), WARM (chaleureux, proche : beauté, bien-être,',
+  '  commerce, restauration).',
+  '- hero (en-tête) : split (texte et photo côte à côte), photo (photo en plein fond, pour les',
+  '  métiers très visuels), centered (texte centré, sobre, sans photo).',
+  '- sections : chaque type disponible une seule fois, dans l’ordre d’affichage, avec sa',
+  '  disposition. services : cards (grille), list (liste compacte, beaucoup de services),',
+  '  alternating (texte et photo en alternance, 2 à 4 services mis en avant). gallery : grid,',
+  '  featured. reviews : cards, highlight (un avis en grand). area : chips, split. contact :',
+  '  split (coordonnées et formulaire), centered (formulaire centré). emergency : banner.',
+  '- pages : uniquement si l’activité le justifie (beaucoup de services différents, zone large,',
+  '  besoin d’un contact dédié), 3 au plus, sinon une liste vide. Chaque page regroupe des types',
+  '  déjà présents dans « sections », jamais l’en-tête. slug : minuscules, chiffres et tirets',
+  '  (ex. « nos-services »). Les pages ne s’affichent qu’avec les formules Pro et Premium : le',
+  '  site doit rester complet sur une seule page.',
+].join('\n');
 
 /**
  * Consignes de rédaction par métier : ton, points à valoriser, promesses interdites. Côté
@@ -63,6 +91,9 @@ export function systemPrompt(input: AiCopyInput): string {
     definition.mobile
       ? '- Le professionnel se déplace chez ses clients : rédige le bloc « area » à partir de sa zone.'
       : '- Le professionnel reçoit dans son établissement : ne rédige pas le bloc « area ».',
+    '',
+    COMPOSITION_GUIDE,
+    `Types de section disponibles pour ce site : ${composableSections(trade, input.activity.emergency).join(', ')}.`,
   ].join('\n');
 }
 

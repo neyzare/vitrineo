@@ -21,6 +21,7 @@ const generation = (status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED'): GenerationState
   generation: { id: 'g1', status, createdAt: '2026-09-28T10:00:00.000Z', stale: false },
   content: null,
   usedFallback: status !== 'SUCCEEDED',
+  recommendedStyle: null,
   remaining: 4,
 });
 

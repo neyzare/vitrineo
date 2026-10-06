@@ -33,6 +33,15 @@ const COPY = {
   emergency: { title: 'Urgences 7j/7', text: 'Nous intervenons aussi le week-end.' },
   area: { title: 'Zone d’intervention', text: 'Orléans et 20 km autour.' },
   contact: { title: 'Demander un devis', text: 'Décrivez votre besoin.' },
+  composition: {
+    style: 'MODERN',
+    hero: 'split',
+    sections: [
+      { type: 'services', variant: 'cards' },
+      { type: 'contact', variant: 'split' },
+    ],
+    pages: [],
+  },
 };
 
 const reply = (value: unknown): CopyReply => ({
@@ -108,6 +117,19 @@ describe('AiCopyService', () => {
     expect(updates.at(-1)).toMatchObject({ status: 'FAILED' });
   });
 
+  it('garde les textes sans composition quand elle reste invalide au dernier appel', async () => {
+    const { service, writer, lastUpdate } = setup();
+    // Disposition hors liste : la sortie structurée ne l'empêche pas, Zod la refuse.
+    const bad = { ...COPY, composition: { ...COPY.composition, hero: 'carrousel' } };
+    writer.write.mockResolvedValue(reply(bad));
+    await service.generate(JOB);
+    expect(writer.write).toHaveBeenCalledTimes(MAX_CALLS);
+    const saved = lastUpdate();
+    expect(saved).toMatchObject({ status: 'SUCCEEDED' });
+    expect((saved?.output as { composition?: unknown }).composition).toBeUndefined();
+    expect((saved?.output as { hero: { title: string } }).hero.title).toBe(COPY.hero.title);
+  });
+
   it('échoue tout de suite sans clé d’API (textes par défaut)', async () => {
     const { service, writer, lastUpdate } = setup();
     writer.write.mockRejectedValueOnce(new AiUnavailableError('absente'));
@@ -149,6 +171,68 @@ describe('AiCopyService', () => {
 });
 
 describe('checkCopy', () => {
+  it('refuse une composition incohérente pour ce métier, avec une erreur à corriger', () => {
+    const incoherent = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        // Page qui cite une section absente de la composition, et section en double.
+        sections: [...COPY.composition.sections, { type: 'contact', variant: 'centered' }],
+        pages: [
+          {
+            slug: 'galerie',
+            title: 'Galerie',
+            description: 'Nos chantiers.',
+            sections: ['gallery'],
+          },
+        ],
+      },
+    };
+    const result = checkCopy(JSON.stringify(incoherent), INPUT);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.errors).toMatch(/composition\.sections : chaque type/);
+    expect(!result.ok && result.errors).toMatch(/composition\.pages « galerie »/);
+  });
+
+  it('refuse une adresse de page réservée et une section absente pour ce métier', () => {
+    const reserved = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        pages: [
+          {
+            slug: 'mentions-legales',
+            title: 'Services',
+            description: 'Nos services.',
+            sections: ['services'],
+          },
+        ],
+      },
+    };
+    const reservedResult = checkCopy(JSON.stringify(reserved), INPUT);
+    expect(reservedResult.ok).toBe(false);
+    expect(!reservedResult.ok && reservedResult.textsOnly).toBeTruthy();
+
+    // Coiffeur : reçoit en salon, pas de zone d'intervention.
+    const hairdresser = { ...INPUT, trade: { trade: 'coiffeur' as const } };
+    const withArea = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        sections: [...COPY.composition.sections, { type: 'area', variant: 'chips' }],
+      },
+    };
+    const areaResult = checkCopy(JSON.stringify(withArea), hairdresser);
+    expect(!areaResult.ok && areaResult.errors).toMatch(
+      /types non disponibles pour ce site \(area\)/,
+    );
+  });
+
+  it('exige la composition dans la réponse du modèle', () => {
+    const { composition: _omitted, ...withoutComposition } = COPY;
+    expect(checkCopy(JSON.stringify(withoutComposition), INPUT).ok).toBe(false);
+  });
+
   it('accepte des titres reformulés : l’API garde ceux saisis', () => {
     const renamed = {
       ...COPY,

@@ -115,6 +115,8 @@ describe('Inscription en 6 étapes (e2e)', () => {
       .body as AiGenerationResponse<SiteContent>;
     expect(requested.generation?.status).toBe('QUEUED');
     expect(requested.usedFallback).toBe(true);
+    // Style du métier (plombier : Moderne) tant que l'IA n'a rien proposé.
+    expect(requested.recommendedStyle).toBe('MODERN');
     const twice = (await post(cookie, `/api/sites/${siteId}/onboarding/generation`).expect(201))
       .body as AiGenerationResponse;
     expect(twice.generation?.id).toBe(requested.generation?.id);
@@ -122,11 +124,32 @@ describe('Inscription en 6 étapes (e2e)', () => {
     // Le worker écrit la copie ; l'aperçu la reprend, coordonnées toujours issues de la saisie.
     await e2e.prisma.aiGeneration.update({
       where: { id: requested.generation?.id ?? '' },
-      data: { status: 'SUCCEEDED', output: COPY, inputTokens: 900, outputTokens: 400 },
+      data: {
+        status: 'SUCCEEDED',
+        // Composition de l'IA : style Classique, contact centré, services en liste.
+        output: {
+          ...COPY,
+          composition: {
+            style: 'CLASSIC',
+            hero: 'centered',
+            sections: [
+              { type: 'services', variant: 'list' },
+              { type: 'contact', variant: 'centered' },
+            ],
+            pages: [],
+          },
+        },
+        inputTokens: 900,
+        outputTokens: 400,
+      },
     });
     const written = (await get(cookie, `/api/sites/${siteId}/onboarding/generation`).expect(200))
       .body as AiGenerationResponse<SiteContent>;
     expect(written.usedFallback).toBe(false);
+    expect(written.recommendedStyle).toBe('CLASSIC');
+    expect(
+      written.content?.sections.map((section) => `${section.type}:${section.variant}`),
+    ).toEqual(expect.arrayContaining(['hero:centered', 'services:list', 'contact:centered']));
     expect(written.content?.sections[0]).toMatchObject({ title: COPY.hero.title });
     expect(written.content?.business).toMatchObject({
       phone: ACTIVITY.phone,
