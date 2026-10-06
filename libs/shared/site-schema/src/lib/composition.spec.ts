@@ -69,16 +69,16 @@ describe('composition du site', () => {
       ],
     };
     const content = build('plombier', composition);
-    // L'en-tête en tête, les sections choisies dans l'ordre, puis celles oubliées (ordre du
-    // métier, disposition par défaut), les mentions légales à la fin.
+    // L'en-tête en tête, les sections oubliées (ordre du métier, disposition par défaut)
+    // juste avant le contact, les sections choisies dans l'ordre, les mentions légales à la fin.
     expect(layout('plombier', composition)).toEqual([
       'hero:centered',
-      'contact:centered',
-      'services:list',
-      'area:split',
       'emergency:banner',
       'gallery:grid',
       'reviews:cards',
+      'contact:centered',
+      'services:list',
+      'area:split',
       'legal:default',
     ]);
     expect(content.pages).toEqual([

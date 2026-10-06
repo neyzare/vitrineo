@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { LoginRequest, MeResponse, SignupRequest, SiteSummary } from '@vitrio/shared-types';
 import { firstValueFrom } from 'rxjs';
+import { forgetPendingModel } from '../../onboarding/pending-model';
 import { AuthApi } from './auth-api';
 
 const ACTIVE_SITE_KEY = 'vitrio.activeSite';
@@ -50,6 +51,8 @@ export class AuthStore {
   }
 
   async logout(): Promise<void> {
+    // Modèle de la landing en attente : jamais transmis au compte suivant de ce navigateur.
+    forgetPendingModel();
     try {
       await firstValueFrom(this.api.logout());
     } finally {

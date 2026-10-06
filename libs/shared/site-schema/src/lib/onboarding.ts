@@ -568,12 +568,17 @@ function composeSections(
       defaultVariant(trade, section.type)
     );
   };
-  const ordered = [
-    byType.get('hero'),
-    ...chosen.map((choice) => byType.get(choice.type)),
-    ...rest,
-    byType.get('legal'),
-  ].filter((section): section is SectionInput => !!section);
+  // Sections du métier oubliées par la composition : avant le contact (qui reste l'appel
+  // final de la page), sinon à la fin.
+  const chosenSections = chosen.map((choice) => byType.get(choice.type));
+  const contactAt = chosen.findIndex((choice) => choice.type === 'contact');
+  const body =
+    contactAt < 0
+      ? [...chosenSections, ...rest]
+      : [...chosenSections.slice(0, contactAt), ...rest, ...chosenSections.slice(contactAt)];
+  const ordered = [byType.get('hero'), ...body, byType.get('legal')].filter(
+    (section): section is SectionInput => !!section,
+  );
   const ids = new Set(ordered.map((section) => section.id));
   return {
     sections: ordered.map(

@@ -80,9 +80,9 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
 
       @if (model(); as model) {
         <!-- Modèle choisi sur la landing (étape 21) : sa mise en page sera reprise. -->
-        <div
+        <section
           class="flex w-full max-w-[1040px] flex-col gap-3 rounded-card border border-primary-border bg-primary-soft px-5 py-4 sm:flex-row sm:items-center"
-          role="status"
+          aria-label="Modèle choisi"
         >
           <div class="flex flex-1 flex-col gap-0.5">
             <p class="text-[15px] font-semibold text-ink">Modèle choisi : {{ model.name }}</p>
@@ -93,7 +93,7 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
           <button vtButton variant="secondary" size="sm" (click)="removeModel()">
             Retirer le modèle
           </button>
-        </div>
+        </section>
       }
       <div
         class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3"
@@ -331,6 +331,10 @@ export class StyleStep {
     this.error.set(null);
     try {
       await this.store.save('model', { model: null });
+      // Couleur du modèle retirée avec lui (la présélection reprend le style conseillé).
+      if (!this.chosen) {
+        this.value.update((value) => ({ ...value, primaryColor: SITE_COLOR_PALETTE[0] }));
+      }
       await this.store.refreshGeneration();
     } catch (error: unknown) {
       this.error.set(apiErrorMessage(error, 'Enregistrement impossible. Réessayez.'));

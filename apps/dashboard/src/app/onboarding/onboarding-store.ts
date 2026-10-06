@@ -63,15 +63,25 @@ export class OnboardingStore {
   }
 
   /**
-   * Modèle choisi sur la landing avant la création du site : enregistré côté serveur (reprise
-   * depuis un autre appareil), sauf si l'inscription en a déjà un (ou l'a retiré).
+   * Modèle choisi sur la landing : enregistré côté serveur (reprise depuis un autre appareil).
+   * Un nouveau choix remplace l'ancien, mais seulement tant que le style n'est pas choisi : au
+   * delà, la mise en page changerait sans que le client le voie. Ne bloque jamais
+   * l'inscription : en cas d'échec, le choix reste en attente pour le prochain chargement.
    */
   private async applyPendingModel(): Promise<void> {
     const model = pendingModel();
     const state = this.state();
     if (!model || !state) return;
-    forgetPendingModel();
-    if (state.answers.model === undefined) await this.save('model', { model });
+    if (state.answers.style || state.answers.model?.model === model) {
+      forgetPendingModel();
+      return;
+    }
+    try {
+      await this.save('model', { model });
+      forgetPendingModel();
+    } catch {
+      // Réseau ou inscription déjà lancée : rien à bloquer, nouvel essai au prochain chargement.
+    }
   }
 
   /** Étape Métier : crée le site (ou reprend celui en cours). */

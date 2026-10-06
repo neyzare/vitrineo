@@ -23,7 +23,8 @@ export function modelSampleContent(model: SiteModel): SiteContent {
     emergency: definition.emergency,
   });
   const legal = legalAnswersSchema.parse({
-    siret: '732 829 320 00074',
+    // SIRET fictif (clé de Luhn valide, numéro jamais attribué : que des zéros).
+    siret: '000 000 000 00000',
     legalName: `${name} (entreprise fictive)`,
     legalForm: 'EI',
     director: 'Exemple',

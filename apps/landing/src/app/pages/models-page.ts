@@ -127,9 +127,9 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
               />
               <div class="flex flex-1 flex-col gap-3 p-6">
                 <div class="flex items-center justify-between gap-3">
-                  <h3 class="font-display text-2xl font-bold tracking-[-0.02em]">
+                  <h2 class="font-display text-2xl font-bold tracking-[-0.02em]">
                     {{ model.name }}
-                  </h3>
+                  </h2>
                   <span class="text-[13px] font-semibold text-muted">{{ model.style }}</span>
                 </div>
                 <p class="text-[15px] leading-[1.55] text-muted">{{ model.description }}</p>
