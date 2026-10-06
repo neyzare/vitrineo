@@ -30,7 +30,15 @@ import {
   ONBOARDING_SECTION_IDS,
 } from './composition';
 import { MODEL_HOST_PREFIX, modelComposition, SITE_MODEL_IDS, siteModel } from './models';
-import { TRADE_IDS, type TradeDefinition, tradeDefinition, tradeSections } from './trades';
+import { stockMedia } from './media';
+import { STOCK_IMAGES } from './stock-images';
+import {
+  TRADE_IDS,
+  type TradeDefinition,
+  type TradeId,
+  tradeDefinition,
+  tradeSections,
+} from './trades';
 
 /**
  * Inscription en 6 étapes (maquettes Onb1Metier à Onb6Succes) : réponses enregistrées étape
@@ -213,8 +221,16 @@ export const styleStepSchema = z.object({
     ),
   font: z.enum(SITE_FONTS),
   logo: mediaSchema.optional(),
+  /**
+   * Photos d'ambiance de la banque (étape 22), au choix du client : aucune par défaut, jamais
+   * ajoutées sans lui. Placées dans l'en-tête puis les services.
+   */
+  photos: z.union([z.literal(0), z.literal(3), z.literal(6)]).default(0),
 });
 export type StyleStep = z.infer<typeof styleStepSchema>;
+
+/** Nombres de photos d'ambiance proposés à l'étape Style. */
+export const AMBIANCE_PHOTO_COUNTS = [0, 3, 6] as const;
 
 /** Domaine saisi (acheté ou relié), normalisé ; contrôles complets côté serveur. */
 export const customHostnameSchema = z
@@ -430,6 +446,8 @@ export function buildOnboardingContent(
     model?: ModelStep;
   },
   copy: AiCopy | null,
+  /** Adresse publique du stockage (`S3_PUBLIC_URL`) : sans elle, pas de photo d'ambiance. */
+  options: { stockBaseUrl?: string } = {},
 ): SiteContent {
   const { trade, activity, legal } = answers;
   const definition = tradeDefinition(trade.trade);
@@ -513,6 +531,8 @@ export function buildOnboardingContent(
         return [{ id: ONBOARDING_SECTION_IDS.legal, type, enabled: true }];
     }
   });
+
+  placeAmbiancePhotos(sections, trade.trade, answers.style?.photos ?? 0, options.stockBaseUrl);
 
   return siteContentSchema.parse({
     version: SITE_CONTENT_VERSION,
@@ -626,4 +646,28 @@ export function sitePlan(
   if (billingEnabled) return effectivePlan(site.subscription, null);
   const chosen = planStepSchema.safeParse((site.onboarding as { plan?: unknown } | null)?.plan);
   return effectivePlan(site.subscription, chosen.success ? chosen.data.plan : null);
+}
+
+/**
+ * Photos d'ambiance choisies à l'étape Style : la première dans l'en-tête, les suivantes sur
+ * les services, dans l'ordre de la banque du métier. Exactement `count` photos quand il y a
+ * assez d'emplacements (en-tête et services), jamais dans la galerie.
+ */
+function placeAmbiancePhotos(
+  sections: SectionInput[],
+  trade: string,
+  count: number,
+  stockBaseUrl: string | undefined,
+): void {
+  if (!count || !stockBaseUrl) return;
+  const bank = (STOCK_IMAGES[trade as TradeId] ?? []).slice(0, count);
+  const photos = bank.map((image) => stockMedia(stockBaseUrl, image));
+  let next = 0;
+  for (const section of sections) {
+    if (section.type === 'hero' && photos[next]) section.image = photos[next++];
+  }
+  for (const section of sections) {
+    if (section.type !== 'services') continue;
+    for (const item of section.items) if (photos[next]) item.image = photos[next++];
+  }
 }
