@@ -71,6 +71,10 @@ export class InternalSitesService {
    * page d'indisponibilité, jamais une 404). 404 pour un hôte inconnu.
    */
   async hostResponse(rawHost: string): Promise<SiteHostResponse> {
+    // Site d'exemple d'un modèle : rendu seulement. Jamais dans `byHost` (formulaire de
+    // demande) : aucun prospect ne peut être créé pour un site qui n'existe pas en base.
+    const model = this.modelSite(rawHost);
+    if (model) return model;
     const host = await this.hostSite(rawHost);
     if (!host) throw new NotFoundException();
     if (host.suspended) return { suspended: true, siteId: host.siteId, name: host.name };
@@ -79,8 +83,6 @@ export class InternalSitesService {
 
   /** Site publié et en ligne pour ce Host (formulaire de demande, vérifications) ; 404 sinon. */
   async byHost(rawHost: string): Promise<SiteRenderResponse> {
-    const model = this.modelSite(rawHost);
-    if (model) return model;
     const host = await this.hostSite(rawHost);
     if (!host || host.suspended) throw new NotFoundException();
     return this.renderSite(host.siteId);
