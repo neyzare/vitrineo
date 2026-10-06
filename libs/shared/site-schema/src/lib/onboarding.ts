@@ -18,7 +18,17 @@ import {
   SITE_CONTENT_VERSION,
   type SiteContent,
   siteContentSchema,
+  type SitePage,
 } from './site-content.schema';
+import {
+  composableSections,
+  type Composition,
+  compositionIssues,
+  compositionSchema,
+  defaultComposition,
+  defaultVariant,
+  ONBOARDING_SECTION_IDS,
+} from './composition';
 import { TRADE_IDS, type TradeDefinition, tradeDefinition, tradeSections } from './trades';
 
 /**
@@ -304,8 +314,13 @@ export const aiCopySchema = z.object({
   emergency: z.object({ title: text(80), text: text(300) }).optional(),
   area: z.object({ title: text(60), text: text(300) }).optional(),
   contact: z.object({ title: text(60), text: text(300) }),
+  /** Composition proposée (étape 20) ; absente des générations antérieures. */
+  composition: compositionSchema.optional(),
 });
 export type AiCopy = z.infer<typeof aiCopySchema>;
+
+/** Sortie demandée au modèle : les textes et, obligatoirement, la composition. */
+export const aiCopyOutputSchema = aiCopySchema.extend({ composition: compositionSchema });
 
 // --- Construction du contenu -------------------------------------------------------
 
@@ -456,8 +471,70 @@ export function buildOnboardingContent(
     version: SITE_CONTENT_VERSION,
     business: onboardingBusiness(activity, legal, answers.style?.logo),
     seo: written.seo,
-    sections,
+    ...composeSections(trade.trade, activity.emergency, sections, copy?.composition),
   });
+}
+
+/**
+ * Composition du site : celle de l'IA si elle est cohérente pour ce métier, sinon celle par
+ * défaut de la catégorie. Ordre (l'en-tête en tête, les mentions légales à la fin, les
+ * sections oubliées par l'IA dans l'ordre du métier), dispositions et pages. Les pages sont
+ * gardées quelle que soit la formule : le rendu les ignore sans le droit multipage.
+ */
+export function siteComposition(
+  trade: string,
+  emergency: boolean,
+  proposed: Composition | undefined,
+): Composition {
+  const allowed = composableSections(trade, emergency);
+  return proposed && compositionIssues(proposed, allowed).length === 0
+    ? proposed
+    : defaultComposition(trade, emergency);
+}
+
+function composeSections(
+  trade: string,
+  emergency: boolean,
+  sections: SectionInput[],
+  proposed: Composition | undefined,
+): { sections: SectionInput[]; pages: SitePage[] } {
+  const composition = siteComposition(trade, emergency, proposed);
+  const byType = new Map(sections.map((section) => [section.type, section]));
+  const chosen = composition.sections.filter((choice) => byType.has(choice.type));
+  const rest = sections.filter(
+    (section) =>
+      section.type !== 'hero' &&
+      section.type !== 'legal' &&
+      !chosen.some((choice) => choice.type === section.type),
+  );
+  const variantOf = (section: SectionInput): string | undefined => {
+    if (section.type === 'hero') return composition.hero;
+    if (section.type === 'legal') return undefined;
+    return (
+      chosen.find((choice) => choice.type === section.type)?.variant ??
+      defaultVariant(trade, section.type)
+    );
+  };
+  const ordered = [
+    byType.get('hero'),
+    ...chosen.map((choice) => byType.get(choice.type)),
+    ...rest,
+    byType.get('legal'),
+  ].filter((section): section is SectionInput => !!section);
+  const ids = new Set(ordered.map((section) => section.id));
+  return {
+    sections: ordered.map(
+      (section) => ({ ...section, variant: variantOf(section) }) as SectionInput,
+    ),
+    pages: composition.pages
+      .map((page) => ({
+        ...page,
+        sections: page.sections
+          .map((type) => ONBOARDING_SECTION_IDS[type])
+          .filter((id) => ids.has(id)),
+      }))
+      .filter((page) => page.sections.length > 0),
+  };
 }
 
 function capitalize(value: string): string {
