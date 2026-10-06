@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { type IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { enabledSections, pageOfSection, type Section } from '@vitrio/site-schema';
 import { telHref } from '../core/format';
@@ -20,7 +20,7 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
  */
 @Component({
   selector: 'vs-site-header',
-  imports: [RouterLink, NgIcon],
+  imports: [RouterLink, RouterLinkActive, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', role: 'banner' },
   template: `
@@ -49,6 +49,9 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
             <a
               [routerLink]="link.route"
               [fragment]="link.fragment"
+              routerLinkActive
+              [routerLinkActiveOptions]="activeOptions"
+              ariaCurrentWhenActive="page"
               class="py-2 text-sm font-medium text-ink-2 hover:text-ink"
               >{{ link.label }}</a
             >
@@ -77,6 +80,9 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
           <a
             [routerLink]="link.route"
             [fragment]="link.fragment"
+            routerLinkActive
+            [routerLinkActiveOptions]="activeOptions"
+            ariaCurrentWhenActive="page"
             class="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-medium text-ink-2"
             >{{ link.label }}</a
           >
@@ -89,6 +95,13 @@ export class SiteHeader {
   protected readonly site = inject(SITE);
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly logo = this.site.content.business.logo;
+  /** Lien de la page courante (aria-current) ; une ancre de l'accueil ne l'est jamais seule. */
+  protected readonly activeOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    fragment: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+  };
 
   /**
    * Liens de la navigation, dans l'ordre des sections : une section de l'accueil mène à son
