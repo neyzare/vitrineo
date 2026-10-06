@@ -1,9 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   effectiveVariant,
   findSection,
+  sectionRoute,
   type SectionOf,
   type SiteContent,
 } from '@vitrio/site-schema';
@@ -16,7 +18,7 @@ import { SITE } from '../core/site';
  */
 @Component({
   selector: 'vs-hero-section',
-  imports: [NgIcon, NgTemplateOutlet],
+  imports: [NgIcon, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'on-dark band block bg-(--band-bg)',
@@ -44,11 +46,21 @@ import { SITE } from '../core/site';
           {{ section().subtitle }}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row">
-          <a
-            [href]="contactAnchor"
-            class="style-button inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
-            >{{ section().primaryCta }}</a
-          >
+          @if (contact; as target) {
+            <!-- routerLink + fragment : relatif à la base (site, aperçu), page du contact comprise. -->
+            <a
+              [routerLink]="target.route"
+              [fragment]="target.fragment"
+              class="style-button inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+              >{{ section().primaryCta }}</a
+            >
+          } @else {
+            <a
+              [href]="tel"
+              class="style-button inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+              >{{ section().primaryCta }}</a
+            >
+          }
           @if (section().secondaryCta) {
             <a
               [href]="tel"
@@ -148,7 +160,7 @@ export class HeroSection {
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly rating = ratingLabel(findSection(this.site.content, 'reviews'));
   /** Le bouton principal mène au formulaire de contact s'il est affiché, sinon appelle. */
-  protected readonly contactAnchor = contactHref(this.site.content, this.tel);
+  protected readonly contact = contactLink(this.site.content, this.site.multiPage === true);
 }
 
 /** Note Google, seulement si elle vient de la synchronisation (jamais saisie à la main). */
@@ -157,7 +169,12 @@ function ratingLabel(reviews: SectionOf<'reviews'> | undefined): string | null {
   return summary ? `${formatRating(summary.rating)} sur Google (${summary.count} avis)` : null;
 }
 
-function contactHref(content: SiteContent, tel: string): string {
+function contactLink(
+  content: SiteContent,
+  multiPage: boolean,
+): { route: string; fragment: string } | null {
   const contact = findSection(content, 'contact');
-  return contact ? `#${contact.id}` : tel;
+  return contact
+    ? { route: `/${sectionRoute(content, contact.id, multiPage)}`, fragment: contact.id }
+    : null;
 }

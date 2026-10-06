@@ -1,3 +1,5 @@
+import type Redis from 'ioredis';
+import { REDIS } from '../src/common/redis.module';
 import {
   plumberModernContent,
   SITE_CONTENT_VERSION,
@@ -352,6 +354,63 @@ describe('Éditeur « Mon site » (e2e)', () => {
     await post(`/api/sites/${siteA}/media`, ownerA, { contentType: 'image/gif', size: 10 }).expect(
       400,
     );
+  });
+
+  it('site multipage : droit transmis au rendu, pages recopiées depuis la version en ligne', async () => {
+    const { siteId, cookie, host } = await seedSite('multipage');
+    const published = await e2e.prisma.site.findUniqueOrThrow({
+      where: { id: siteId },
+      select: { publishedContentId: true },
+    });
+    const pages = [
+      {
+        slug: 'services',
+        title: 'Nos services',
+        description: 'Nos services.',
+        sections: ['services'],
+      },
+    ];
+    await e2e.prisma.siteContent.update({
+      where: { id: published.publishedContentId ?? '' },
+      data: { data: { ...content('Entreprise multipage'), pages } as object },
+    });
+
+    // Formule Premium sans abonnement (createSite, Stripe non configuré) : multipage.
+    const live = (await byHost(host).expect(200)).body as SiteRenderResponse<SiteContent>;
+    expect(live.multiPage).toBe(true);
+    expect(live.content.pages.map((page) => page.slug)).toEqual(['services']);
+
+    // Pages ajoutées ou retirées par le navigateur : celles de la version en ligne sont gardées.
+    const tampered = {
+      ...content('Entreprise multipage'),
+      // Adresse réservée : invalide, mais retirée avant la validation (pas de 400).
+      pages: [
+        {
+          slug: 'mentions-legales',
+          title: 'Contact',
+          description: 'Contact.',
+          sections: ['contact'],
+        },
+      ],
+    };
+    const body = { content: tampered, primaryColor: '#0b3b33', style: 'MODERN', revision: 0 };
+    await save(siteId, cookie, body).expect(200);
+    const opened = (await editor(siteId, cookie).expect(200)).body as SiteEditorResponse;
+    expect((opened.draft.content as SiteContent).pages.map((page) => page.slug)).toEqual([
+      'services',
+    ]);
+
+    // Formule Essentiel : plus de multipage (rendu monopage, pages gardées dans le contenu).
+    await e2e.prisma.site.update({
+      where: { id: siteId },
+      data: { onboarding: { plan: { plan: 'essentiel' } } },
+    });
+    const redis = e2e.app.get<Redis>(REDIS);
+    const keys = await redis.keys('site:*');
+    if (keys.length) await redis.del(...keys);
+    const essential = (await byHost(host).expect(200)).body as SiteRenderResponse<SiteContent>;
+    expect(essential.multiPage).toBe(false);
+    expect(essential.content.pages.map((page) => page.slug)).toEqual(['services']);
   });
 });
 

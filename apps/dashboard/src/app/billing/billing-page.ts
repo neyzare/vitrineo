@@ -41,6 +41,7 @@ const FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = {
   smsAlerts: 'Les alertes SMS',
   cityPages: 'Les pages par ville',
   appointments: 'La prise de rendez-vous',
+  multiPage: 'Le site sur plusieurs pages',
 };
 
 const INVOICE_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {

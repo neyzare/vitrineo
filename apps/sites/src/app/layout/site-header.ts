@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { type IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { enabledSections, type Section } from '@vitrio/site-schema';
+import { enabledSections, hasContent, pageOfSection, type Section } from '@vitrio/site-schema';
 import { telHref } from '../core/format';
 import { SITE } from '../core/site';
 
@@ -20,7 +20,7 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
  */
 @Component({
   selector: 'vs-site-header',
-  imports: [RouterLink, NgIcon],
+  imports: [RouterLink, RouterLinkActive, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', role: 'banner' },
   template: `
@@ -45,10 +45,13 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
         </a>
         <span class="flex-1"></span>
         <nav class="hidden items-center gap-6 lg:flex" aria-label="Navigation principale">
-          @for (link of links(); track link.id) {
+          @for (link of links(); track link.key) {
             <a
-              routerLink="/"
-              [fragment]="link.id"
+              [routerLink]="link.route"
+              [fragment]="link.fragment"
+              routerLinkActive
+              [routerLinkActiveOptions]="activeOptions"
+              ariaCurrentWhenActive="page"
               class="py-2 text-sm font-medium text-ink-2 hover:text-ink"
               >{{ link.label }}</a
             >
@@ -73,10 +76,13 @@ const NAV_LABELS: Partial<Record<Section['type'], string>> = {
         class="flex [scrollbar-width:none] gap-2 overflow-x-auto border-b border-line bg-surface px-5 py-2 sm:px-8 lg:hidden"
         aria-label="Navigation principale"
       >
-        @for (link of links(); track link.id) {
+        @for (link of links(); track link.key) {
           <a
-            routerLink="/"
-            [fragment]="link.id"
+            [routerLink]="link.route"
+            [fragment]="link.fragment"
+            routerLinkActive
+            [routerLinkActiveOptions]="activeOptions"
+            ariaCurrentWhenActive="page"
             class="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line px-4 text-sm font-medium text-ink-2"
             >{{ link.label }}</a
           >
@@ -89,18 +95,40 @@ export class SiteHeader {
   protected readonly site = inject(SITE);
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly logo = this.site.content.business.logo;
+  /** Lien de la page courante (aria-current) ; une ancre de l'accueil ne l'est jamais seule. */
+  protected readonly activeOptions: IsActiveMatchOptions = {
+    paths: 'exact',
+    fragment: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+  };
 
-  protected readonly links = computed(() =>
-    enabledSections(this.site.content)
-      .filter((section) => NAV_LABELS[section.type] && hasContent(section))
-      .map((section) => ({ id: section.id, label: NAV_LABELS[section.type] ?? '' })),
-  );
-}
-
-/** Une section sans contenu n'est pas affichée (galerie vide, avis pas encore synchronisés). */
-export function hasContent(section: Section): boolean {
-  if (section.type === 'gallery') return section.items.length > 0;
-  if (section.type === 'reviews') return !!section.googleSummary || section.items.length > 0;
-  if (section.type === 'area') return section.cities.length > 0 || !!section.text;
-  return true;
+  /**
+   * Liens de la navigation, dans l'ordre des sections : une section de l'accueil mène à son
+   * ancre, une page (site multipage) apparaît une fois, à la place de sa première section.
+   */
+  protected readonly links = computed(() => {
+    const multiPage = this.site.multiPage === true;
+    const seen = new Set<string>();
+    return enabledSections(this.site.content)
+      .filter(hasContent)
+      .flatMap((section) => {
+        const page = pageOfSection(this.site.content, section.id, multiPage);
+        // Section de l'accueil : un lien si elle a un libellé ; une page est toujours liée.
+        if (!page && !NAV_LABELS[section.type]) return [];
+        if (!page) {
+          return [
+            {
+              key: section.id,
+              route: '/',
+              fragment: section.id as string | undefined,
+              label: NAV_LABELS[section.type] ?? '',
+            },
+          ];
+        }
+        if (seen.has(page.slug)) return [];
+        seen.add(page.slug);
+        return [{ key: page.slug, route: `/${page.slug}`, fragment: undefined, label: page.title }];
+      });
+  });
 }

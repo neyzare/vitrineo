@@ -103,6 +103,34 @@ Maquettes `SiteDispositions` et `SiteStyles`.
 - **Ajouter une disposition** est compatible ; en retirer ou en renommer une impose une montée
   de `SITE_CONTENT_VERSION` avec migration. Déployer api, worker et sites ensemble.
 
+## Sites multipages (étape 19)
+
+- **Contenu** : `pages[]` (slug, titre, description, identifiants de sections) **référence**
+  des sections de `sections[]`, qui reste la seule liste (une section par type, un seul ordre).
+  L'accueil affiche les sections qui ne sont sur aucune page ; l'en-tête et les mentions
+  légales y restent toujours. Adresses réservées : `RESERVED_PAGE_SLUGS` (pages fixes, routes
+  du serveur des sites, `ville` pour les futures pages par ville), confrontées aux routes par
+  un test.
+- **Droit `multiPage`** (Pro, Premium) : calculé par l'API interne (`sitePlan` + `hasFeature`)
+  et transmis au rendu et à l'aperçu. Sans lui (Essentiel), le rendu ignore les pages : tout
+  s'affiche sur l'accueil, sans transformer les données, et les pages reviennent si la formule
+  le permet de nouveau. Une page qui n'est plus affichée répond 301 vers sa première section
+  sur l'accueil. Un changement de formule purge le cache du site (worker, `stripe-sync`).
+- **Placement** (`libs/shared/site-schema/src/lib/pages.ts`) : `visiblePages`,
+  `pageOfSection`, `sectionsOfPage`, `sectionRoute`, partagés par le rendu, le formulaire
+  `/demande` (qui réaffiche la page du contact), le sitemap et l'aperçu du dashboard.
+- **Liens** : toujours `routerLink` + `fragment`, relatifs à la base du document (site ou
+  aperçu), jamais `href="#id"`, que `<base href>` résoudrait sur l'accueil.
+- **Rendu d'une page** : fil d'Ariane (et JSON-LD `BreadcrumbList`), titre et description de
+  la page, ses sections dans l'ordre du contenu, puis un appel à l'action vers le contact si
+  le formulaire est sur une autre page. Canonical et sitemap par page ; le menu affiche une
+  page une fois, à la place de sa première section.
+- **Structure** : comme les dispositions, les pages de la version en ligne sont recopiées
+  dans chaque brouillon (`withStructureOf`) ; l'IA (étape 20) et l'éditeur avancé (étape 23)
+  les créeront. Le site de démo du seed est un site Pro sur 3 pages.
+- **Statistiques** : les chemins au format d'une page (`/<slug>`) sont comptés, bornés par
+  `pathsPerDay`, sans lecture du contenu à la collecte.
+
 ## Hors de cette étape
 
 - « Réécrire avec l'IA » et sections suggérées : étapes 10 et 13.

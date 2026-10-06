@@ -11,7 +11,7 @@ import {
   parseSiteContent,
   SITE_CONTENT_VERSION,
   type SiteContent,
-  withLayoutOf,
+  withStructureOf,
 } from '@vitrio/site-schema';
 import {
   type EditorDraft,
@@ -125,9 +125,15 @@ export class ContentService {
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
   async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    const content = withLayoutOf(
+    // Pages retirées avant la validation : elles sont reprises de la version en ligne, une
+    // valeur du navigateur (dashboard périmé) ne doit pas bloquer l'enregistrement.
+    const received =
+      input.content && typeof input.content === 'object'
+        ? { ...input.content, pages: [] }
+        : input.content;
+    const content = withStructureOf(
       await this.publishedLayout(siteId),
-      this.publisher.validate(siteId, input),
+      this.publisher.validate(siteId, { ...input, content: received }),
     );
     const data = {
       data: content as Prisma.InputJsonValue,
@@ -263,7 +269,7 @@ export class ContentService {
 
   /**
    * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
-   * dispositions d'origine (`withLayoutOf`), jamais celles envoyées par le navigateur.
+   * dispositions d'origine (`withStructureOf`), jamais celles envoyées par le navigateur.
    */
   private async publishedLayout(siteId: string): Promise<SiteContent | null> {
     const site = await this.prisma.site.findUnique({

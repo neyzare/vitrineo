@@ -24,7 +24,11 @@ import {
   stripeId,
   subscriptionData,
 } from '@vitrio/server-stripe';
-import type { SubscriptionStatus, SuspensionReason } from '@vitrio/shared-types';
+import {
+  ACCESS_STATUSES,
+  type SubscriptionStatus,
+  type SuspensionReason,
+} from '@vitrio/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
@@ -215,7 +219,7 @@ export class StripeSyncService {
       await tx.$queryRaw`SELECT 1 FROM "Site" WHERE "id" = ${site.id}::uuid FOR UPDATE`;
       const existing = await tx.subscription.findUnique({
         where: { siteId: site.id },
-        select: { stripeSubscriptionId: true, status: true, pastDueSince: true },
+        select: { stripeSubscriptionId: true, status: true, pastDueSince: true, plan: true },
       });
       const other =
         existing?.stripeSubscriptionId && existing.stripeSubscriptionId !== subscription.id
@@ -238,10 +242,23 @@ export class StripeSyncService {
         update: { ...data, pastDueSince },
         create: { siteId: site.id, ...data, pastDueSince },
       });
+      // Droits de la formule rendus par le site (multipage, pages par ville) : outbox de purge
+      // posée dans la même transaction, reprise par le balayage si la purge qui suit échoue.
+      const entitlementsChanged =
+        !existing ||
+        existing.plan !== data.plan ||
+        ACCESS_STATUSES.includes(existing.status) !== ACCESS_STATUSES.includes(data.status);
+      if (entitlementsChanged) {
+        await tx.site.updateMany({
+          where: { id: site.id },
+          data: { cachePurgePendingSince: new Date() },
+        });
+      }
       return {
         kind: 'saved' as const,
         replaced: other?.stripeSubscriptionId ?? null,
         wasPastDue: !!existing?.pastDueSince,
+        entitlementsChanged,
       };
     });
 
@@ -259,6 +276,7 @@ export class StripeSyncService {
     const unpaid =
       data.status === 'UNPAID' || canceledForNonPayment(subscription) || outcome.wasPastDue;
     await this.applySiteStatus(site, data.status, subscription.id, unpaid);
+    if (outcome.entitlementsChanged) await this.purgeSite(site.id);
   }
 
   /**
@@ -408,7 +426,14 @@ export class StripeSyncService {
         ? { status: 'SUSPENDED', suspendedReason: reason, cachePurgePendingSince: now }
         : { status: 'ACTIVE', suspendedReason: null, cachePurgePendingSince: now },
     });
-    if (!count) return;
+    if (count) await this.purgeSite(siteId);
+  }
+
+  /**
+   * Purge du rendu d'un site : Redis tout de suite (hôtes compris), CDN par le job de purge.
+   * L'appelant a posé l'outbox (`cachePurgePendingSince`) dans sa transaction.
+   */
+  private async purgeSite(siteId: string): Promise<void> {
     const domains = await this.prisma.domain.findMany({
       where: { siteId },
       select: { hostname: true },

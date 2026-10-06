@@ -20,6 +20,8 @@ import { fileURLToPath } from 'node:url';
 import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './server/collect';
 import {
   FORBIDDEN_PAGE,
+  formPagePath,
+  hiddenPageRedirect,
   NOT_FOUND_PAGE,
   PREVIEW_EXPIRED_PAGE,
   robotsTxt,
@@ -269,8 +271,10 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
     .then(async (outcome) => {
       if (outcome.kind === 'sent') return res.redirect(303, '/merci');
       if (outcome.kind === 'unknown-site') return res.status(404).type('html').send(NOT_FOUND_PAGE);
+      // Page qui contient le formulaire (accueil, ou page Contact d'un site multipage) :
+      // calculée depuis le contenu, jamais depuis la requête.
       const page = await angularApp.handle(
-        new Request(`http://${req.headers.host ?? 'localhost'}/`, {
+        new Request(`http://${req.headers.host ?? 'localhost'}${formPagePath(site)}`, {
           headers: { host: req.headers.host ?? '', accept: 'text/html' },
         }),
         {
@@ -290,6 +294,22 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
       return undefined;
     })
     .catch(next);
+});
+
+// Page d'un site multipage qui n'est plus affichée (formule sans le multipage, sections
+// désactivées) : redirection temporaire (302, l'état peut s'inverser) vers sa première
+// section sur l'accueil, plutôt qu'une 404 pour une adresse déjà indexée.
+app.get(/^\/([a-z0-9-]{1,40})\/?$/, (req, res, next) => {
+  const target = hiddenPageRedirect(
+    res.locals['site'] as RenderedSite,
+    req.path.replace(/^\/|\/$/g, ''),
+  );
+  if (!target) {
+    next();
+    return;
+  }
+  res.setHeader('cache-control', PAGE_CACHE_CONTROL);
+  res.redirect(302, target);
 });
 
 app.get('/robots.txt', (_req, res) => {

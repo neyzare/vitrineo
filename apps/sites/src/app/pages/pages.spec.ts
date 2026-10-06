@@ -40,7 +40,7 @@ describe('Pages d’un site', () => {
     const page = render(HomePage, siteFixture());
     // Aucune promesse par défaut (7j/7, RGE…) : le titre reste neutre.
     expect(page.querySelector('h1')?.textContent).toContain('Votre plombier à Orléans');
-    const ids = [...page.children].map((element) => element.id);
+    const ids = [...page.querySelectorAll('[role="region"]')].map((element) => element.id);
     // Urgences désactivées, réalisations et avis vides : absents.
     expect(ids).toEqual(['accueil', 'services', 'zone', 'contact']);
   });

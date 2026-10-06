@@ -172,3 +172,14 @@
   background: #fff;
   box-shadow: 0 10px 30px rgb(59 42 26 / 0.08);
 }
+
+/* Page d'un site multipage à une seule section du même titre : titre de section masqué à
+   l'écran (gardé pour les lecteurs d'écran), le titre de la page suffit. */
+.single-section-page .section-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

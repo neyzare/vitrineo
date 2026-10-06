@@ -4,6 +4,7 @@ import {
   addDays,
   ANALYTICS_LIMITS,
   OTHER_KEY,
+  SITE_PAGE_LABELS,
   parisDay,
   startOfParisDay,
 } from '@vitrio/shared-types';
@@ -17,6 +18,9 @@ import {
  * regroupée et clé par son propre `siteId` : aucune donnée ne passe d'un site à l'autre.
  * Un verrou consultatif sérialise les recalculs (agrégation horaire et consolidation de nuit).
  */
+/** Pages fixes de tous les sites (accueil, mentions légales…). */
+const FIXED_PATHS = Object.keys(SITE_PAGE_LABELS);
+
 @Injectable()
 export class DailyStatsService {
   private readonly logger = new Logger(DailyStatsService.name);
@@ -32,11 +36,22 @@ export class DailyStatsService {
     const [, count] = await this.prisma.$transaction([
       this.prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('analytics:daily-stats'))`,
       this.prisma.$executeRaw(Prisma.sql`
-        WITH ev AS (
-          SELECT "siteId", "type", "path", "trafficSource", "device", "isEntry", "city",
-                 "engagedSeconds"
-          FROM "AnalyticsEvent"
-          WHERE "createdAt" >= ${start}::timestamp AND "createdAt" < ${end}::timestamp
+        WITH site_pages AS (
+          -- Pages des sites multipages (version en ligne) : seuls chemins gardés en plus des
+          -- pages fixes. Un chemin inventé (robot, envoi forgé à /collect) est regroupé.
+          SELECT s."id" AS "siteId", '/' || (p->>'slug') AS "path"
+          FROM "Site" s
+          JOIN "SiteContent" c ON c."id" = s."publishedContentId"
+          CROSS JOIN LATERAL jsonb_array_elements(COALESCE(c."data"->'pages', '[]'::jsonb)) p
+        ),
+        ev AS (
+          SELECT e."siteId", e."type",
+                 CASE WHEN e."path" = ANY(${FIXED_PATHS}::text[]) OR sp."path" IS NOT NULL
+                      THEN e."path" ELSE ${OTHER_KEY} END AS "path",
+                 e."trafficSource", e."device", e."isEntry", e."city", e."engagedSeconds"
+          FROM "AnalyticsEvent" e
+          LEFT JOIN site_pages sp ON sp."siteId" = e."siteId" AND sp."path" = e."path"
+          WHERE e."createdAt" >= ${start}::timestamp AND e."createdAt" < ${end}::timestamp
         ),
         base AS (
           SELECT "siteId",
@@ -68,8 +83,11 @@ export class DailyStatsService {
                    CASE WHEN "rank" <= ${ANALYTICS_LIMITS.pathsPerDay} THEN "path" ELSE ${OTHER_KEY} END AS "key",
                    SUM("n")::int AS "n"
             FROM (
+              -- Chemins déjà regroupés (« * ») classés en dernier : les places sont aux pages.
               SELECT "siteId", "path", COUNT(*) AS "n",
-                     ROW_NUMBER() OVER (PARTITION BY "siteId" ORDER BY COUNT(*) DESC, "path") AS "rank"
+                     ROW_NUMBER() OVER (
+                       PARTITION BY "siteId" ORDER BY ("path" = ${OTHER_KEY}), COUNT(*) DESC, "path"
+                     ) AS "rank"
               FROM ev WHERE "type" = 'PAGE_VIEW'
               GROUP BY 1, 2
             ) ranked

@@ -1,3 +1,4 @@
+import { PAGE_SLUG_PATTERN } from '@vitrio/shared-types';
 import { z } from 'zod';
 
 /**
@@ -243,25 +244,91 @@ export type SectionInput = z.input<typeof sectionSchema>;
 export type SectionType = Section['type'];
 export type SectionOf<T extends SectionType> = Extract<Section, { type: T }>;
 
-export const siteContentSchema = z.object({
-  version: z.literal(SITE_CONTENT_VERSION),
-  business: businessSchema,
-  seo: z.object({ title: text(70), description: text(170) }),
-  /** Sections dans l'ordre d'affichage : une seule par type, identifiants uniques. */
-  sections: z
-    .array(sectionSchema)
-    .min(1)
-    .max(12)
-    .refine((sections) => unique(sections.map((section) => section.type)), {
-      message: 'Une seule section par type.',
-    })
-    .refine((sections) => unique(sections.map((section) => section.id)), {
-      message: 'Identifiants de section en double.',
-    })
-    .refine((sections) => sections.some((section) => section.type === 'legal'), {
-      message: 'La section des mentions légales est obligatoire.',
-    }),
-});
+/**
+ * Chemins des sites qui ne peuvent pas devenir des pages : pages fixes, routes du serveur des
+ * sites (formulaire, statistiques, aperçu, santé), fichiers, et `ville` (futures pages par
+ * ville, Premium). Confrontés aux routes réelles par un test (apps/sites).
+ */
+export const RESERVED_PAGE_SLUGS = [
+  'mentions-legales',
+  'confidentialite',
+  'merci',
+  'demande',
+  'collect',
+  'e',
+  'healthz',
+  'apercu',
+  'ville',
+  'media',
+  'assets',
+  'api',
+] as const;
+
+/** Types de section qui restent toujours sur l'accueil. */
+export const HOME_ONLY_SECTIONS: readonly SectionType[] = ['hero', 'legal'];
+
+/**
+ * Page d'un site multipage (formules Pro et Premium) : elle référence des sections du contenu
+ * par identifiant. L'accueil affiche les sections qui ne sont sur aucune page. Objet strict :
+ * une future page de service détaillé ajoutera un champ avec une valeur par défaut.
+ */
+export const sitePageSchema = z
+  .object({
+    slug: z
+      .string()
+      .regex(PAGE_SLUG_PATTERN)
+      .refine((slug) => !(RESERVED_PAGE_SLUGS as readonly string[]).includes(slug), {
+        message: 'Cette adresse est réservée.',
+      }),
+    title: text(60),
+    description: text(170),
+    sections: z.array(sectionBase.id).min(1).max(8),
+  })
+  .strict();
+export type SitePage = z.infer<typeof sitePageSchema>;
+
+export const siteContentSchema = z
+  .object({
+    version: z.literal(SITE_CONTENT_VERSION),
+    business: businessSchema,
+    seo: z.object({ title: text(70), description: text(170) }),
+    /** Sections dans l'ordre d'affichage : une seule par type, identifiants uniques. */
+    sections: z
+      .array(sectionSchema)
+      .min(1)
+      .max(12)
+      .refine((sections) => unique(sections.map((section) => section.type)), {
+        message: 'Une seule section par type.',
+      })
+      .refine((sections) => unique(sections.map((section) => section.id)), {
+        message: 'Identifiants de section en double.',
+      })
+      .refine((sections) => sections.some((section) => section.type === 'legal'), {
+        message: 'La section des mentions légales est obligatoire.',
+      }),
+    /** Pages en plus de l'accueil (sans effet en Essentiel : tout reste sur l'accueil). */
+    pages: z.array(sitePageSchema).max(6).default([]),
+  })
+  .superRefine((content, ctx) => {
+    const types = new Map(content.sections.map((section) => [section.id, section.type]));
+    const placed = new Set<string>();
+    content.pages.forEach((page, index) => {
+      for (const id of page.sections) {
+        const type = types.get(id);
+        if (!type || HOME_ONLY_SECTIONS.includes(type) || placed.has(id)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['pages', index, 'sections'],
+            message: 'Section inconnue, réservée à l’accueil ou déjà sur une autre page.',
+          });
+        }
+        placed.add(id);
+      }
+    });
+    if (!unique(content.pages.map((page) => page.slug))) {
+      ctx.addIssue({ code: 'custom', path: ['pages'], message: 'Adresses de page en double.' });
+    }
+  });
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
 /** Contenu avant validation (entrée de `siteContentSchema.parse`). */
