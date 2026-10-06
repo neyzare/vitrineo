@@ -57,6 +57,30 @@ et interdit d'inventer labels, prix, années d'expérience ou avis (publicité t
 `AI_DAILY_GENERATION_LIMIT` par jour (500), un seul site en création par utilisateur, une
 génération à la fois. Une génération sans nouvelles depuis 3 minutes passe en échec à la lecture.
 
+## Composition du site (étape 20)
+
+En plus des textes, l'IA propose la **composition** du site (`compositionSchema`,
+`libs/shared/site-schema/src/lib/composition.ts`) : style, disposition de l'en-tête, sections
+dans l'ordre avec leur disposition, et pages si c'est utile (3 au plus). Tout est choisi dans
+des listes fermées (styles, `SECTION_VARIANTS`), le schéma de sortie l'impose.
+
+- **Contrôle** (`checkCopy`) : sections disponibles pour ce métier (urgences seulement si elles
+  sont proposées, zone seulement si le professionnel se déplace), chacune une fois, pages qui
+  ne citent que des sections présentes. Une incohérence est renvoyée au modèle comme une
+  erreur de texte.
+- **Composition par défaut** de la catégorie du métier (Bâtiment : Moderne, Beauté :
+  Chaleureux avec en-tête centré, Santé : Classique…) quand la clé manque, que la génération
+  échoue ou qu'une composition ancienne est incohérente : deux métiers différents n'ont pas le
+  même site, même sans IA.
+- **Application** (`buildOnboardingContent`) : l'en-tête en tête, les sections dans l'ordre
+  choisi, celles oubliées dans l'ordre du métier, les mentions légales à la fin. Les pages sont
+  gardées quelle que soit la formule (connue seulement à l'étape 5) : le rendu les ignore sans
+  le droit multipage, elles apparaissent si le client passe en Pro.
+- **Style** : la réponse de génération porte `recommendedStyle` ; l'étape Style le présélectionne
+  (avec sa typographie) tant que le client n'a pas choisi. L'aperçu en direct montre les
+  dispositions, le style conseillé et les pages prévues.
+- Les générations antérieures (sans composition) restent lisibles : composition par défaut.
+
 ## Mentions légales depuis le SIRET
 
 `GET /api/onboarding/siret/:siret` : clé de Luhn vérifiée d'abord, puis annuaire public
