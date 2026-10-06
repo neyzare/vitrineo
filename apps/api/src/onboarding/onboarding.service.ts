@@ -15,6 +15,7 @@ import {
   aiCopyInput,
   aiCopySchema,
   buildOnboardingContent,
+  siteComposition,
   type CompleteOnboarding,
   completeOnboardingSchema,
   deepEqual,
@@ -375,6 +376,11 @@ export class OnboardingService {
         : null,
       content,
       usedFallback: !copy,
+      recommendedStyle:
+        answers.trade && answers.activity
+          ? siteComposition(answers.trade.trade, answers.activity.emergency, copy?.composition)
+              .style
+          : null,
       remaining: Math.max(0, this.generationsPerSite - count),
     };
   }

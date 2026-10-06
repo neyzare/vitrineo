@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import type { Media, StyleStep as StyleAnswers } from '@vitrio/site-schema';
@@ -111,6 +119,8 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
               <span class="text-[15px] font-semibold">{{ option.label }}</span>
               @if (value().style === option.id) {
                 <vt-badge tone="green">Choisi</vt-badge>
+              } @else if (recommended() === option.id) {
+                <vt-badge tone="violet">Conseillé pour votre activité</vt-badge>
               } @else if (!available(option.id)) {
                 <vt-badge tone="neutral">Bientôt</vt-badge>
               }
@@ -245,6 +255,12 @@ export class StyleStep {
       font: 'MODERN',
     },
   );
+  /** Style conseillé par la composition (IA, sinon métier), proposé tant que rien n'est choisi. */
+  protected readonly recommended = computed(
+    () => this.store.generation()?.recommendedStyle ?? null,
+  );
+  /** Le client a déjà choisi (enregistré, ou un clic sur cette page) : plus de présélection. */
+  private chosen = !!this.store.answers().style;
   protected readonly uploading = signal(false);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -272,7 +288,20 @@ export class StyleStep {
     );
   }
 
+  constructor() {
+    // Génération pas encore lue (page rechargée) : le style conseillé arrive avec elle.
+    if (!this.store.generation()) void this.store.refreshGeneration().catch(() => undefined);
+    effect(() => {
+      const style = this.recommended();
+      if (this.chosen || !style || !this.available(style)) return;
+      untracked(() =>
+        this.value.update((value) => ({ ...value, style, font: STYLE_DEFAULT_FONTS[style] })),
+      );
+    });
+  }
+
   protected selectStyle(style: SiteStyle): void {
+    this.chosen = true;
     if (!this.available(style) || style === this.value().style) return;
     this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
   }

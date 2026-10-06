@@ -3,7 +3,7 @@
  * Les réponses sont typées par `TAnswers` (`OnboardingAnswers` de `@vitrio/site-schema` côté
  * dashboard) et le contenu par `TContent` (`SiteContent`) ; validés par Zod côté API.
  */
-import type { AiGenerationStatus, SiteStatus } from './enums';
+import type { AiGenerationStatus, SiteStatus, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /** Codes d'erreur métier (409) que le dashboard traite à part. */
@@ -80,6 +80,11 @@ export interface AiGenerationResponse<TContent = unknown> {
   content: TContent | null;
   /** Textes par défaut (sans IA) dans l'aperçu. */
   usedFallback: boolean;
+  /**
+   * Style conseillé pour l'activité (composition de l'IA, sinon celui du métier), proposé à
+   * l'étape Style tant que le client n'a pas choisi ; `null` avant l'étape Activité.
+   */
+  recommendedStyle: SiteStyle | null;
   /** Générations encore possibles pour ce site. */
   remaining: number;
 }
