@@ -116,11 +116,9 @@ const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
                 <ng-icon name="lucideCheck" size="11" />
               </span>
               <span
-                >{{ item.label }}
-                @if (item.layout) {
-                  <span class="text-muted">, {{ item.layout }}</span>
-                }
-              </span>
+                >{{ item.label
+                }}<span class="text-muted">{{ item.layout ? ', ' + item.layout : '' }}</span></span
+              >
             </li>
           }
           <li class="flex items-start gap-2.5 text-sm leading-snug">
