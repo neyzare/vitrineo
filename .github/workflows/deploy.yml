@@ -99,6 +99,7 @@ jobs:
           build-args: |
             LANDING_SITE_URL=${{ matrix.flavor == 'production' && vars.LANDING_SITE_URL_PRODUCTION || vars.LANDING_SITE_URL_PREPRODUCTION }}
             LANDING_APP_URL=${{ matrix.flavor == 'production' && vars.LANDING_APP_URL_PRODUCTION || vars.LANDING_APP_URL_PREPRODUCTION }}
+            LANDING_SITES_URL=${{ matrix.flavor == 'production' && vars.LANDING_SITES_URL_PRODUCTION || vars.LANDING_SITES_URL_PREPRODUCTION }}
           cache-from: type=gha,scope=vitrio-landing
           cache-to: type=gha,scope=vitrio-landing,mode=max
 

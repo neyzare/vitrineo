@@ -27,7 +27,8 @@ RUN pnpm nx run-many -t build -p api worker sites dashboard --configuration=prod
 FROM deps AS build-landing
 ARG LANDING_SITE_URL
 ARG LANDING_APP_URL
-RUN LANDING_SITE_URL=${LANDING_SITE_URL} LANDING_APP_URL=${LANDING_APP_URL} \
+ARG LANDING_SITES_URL
+RUN LANDING_SITE_URL=${LANDING_SITE_URL} LANDING_APP_URL=${LANDING_APP_URL} LANDING_SITES_URL=${LANDING_SITES_URL} \
       pnpm nx run landing:build:production --skip-nx-cache
 
 # --- Base Node de production ---------------------------------------------------------------

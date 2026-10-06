@@ -6,6 +6,11 @@ export interface LandingEnv {
   siteUrl: string;
   /** Tableau de bord : inscription et connexion. */
   appUrl: string;
+  /**
+   * Domaine des sites des clients (`https://vitrio.fr`) : sites d'exemple des modèles,
+   * `https://modele-<id>.vitrio.fr`.
+   */
+  sitesUrl: string;
 }
 
 export const LANDING_ENV = new InjectionToken<LandingEnv>('LANDING_ENV');
@@ -13,12 +18,13 @@ export const LANDING_ENV = new InjectionToken<LandingEnv>('LANDING_ENV');
 const DEFAULTS: LandingEnv = {
   siteUrl: 'http://localhost:4400',
   appUrl: 'http://localhost:4200',
+  sitesUrl: 'http://localhost:4300',
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
- * `LANDING_SITE_URL` et `LANDING_APP_URL` (voir .env.example). Build de production
+ * `LANDING_SITE_URL`, `LANDING_APP_URL` et `LANDING_SITES_URL` (voir .env.example). Build de production
  * (`nx run landing:build:production`, qui pose `LANDING_STRICT=1`) : toutes deux obligatoires,
  * en https et hors localhost, sinon le build échoue. Une landing pré-rendue avec des liens vers
  * localhost ne doit jamais pouvoir être publiée.
@@ -45,5 +51,6 @@ export function readLandingEnv(env: Record<string, string | undefined>): Landing
   return {
     siteUrl: read('LANDING_SITE_URL', DEFAULTS.siteUrl),
     appUrl: read('LANDING_APP_URL', DEFAULTS.appUrl),
+    sitesUrl: read('LANDING_SITES_URL', DEFAULTS.sitesUrl),
   };
 }

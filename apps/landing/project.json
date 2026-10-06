@@ -84,6 +84,9 @@
           "env": "LANDING_APP_URL"
         },
         {
+          "env": "LANDING_SITES_URL"
+        },
+        {
           "env": "LANDING_STRICT"
         }
       ]
