@@ -93,6 +93,15 @@ describe('banque de photos d’ambiance', () => {
     expect(stock(`${S3}/stock/plombier/01.webp`)).toBe(true);
     expect(stock(`${S3}/stock/plombier/99.webp`)).toBe(false);
     expect(stock(`${S3}/stock/../sites/x/a.webp`)).toBe(false);
+    for (const variant of [
+      `${S3}/stock/plombier/01.webp?v=1`,
+      `${S3}/stock//plombier/01.webp`,
+      `${S3}/stock/%2e%2e/plombier/01.webp`,
+      `${S3}/stock/Plombier/01.webp`,
+      'https://MEDIA.vitrio.fr/stock/plombier/01.webp',
+      `${S3}/stock/plombier/01.webp/../../sites/autre/x.webp`,
+    ])
+      expect(stock(variant)).toBe(false);
     expect(stockMediaMatcher(undefined)(`${S3}/stock/plombier/01.webp`)).toBe(false);
 
     const content = build(3);

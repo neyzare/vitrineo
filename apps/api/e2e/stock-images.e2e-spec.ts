@@ -142,5 +142,12 @@ describe('Photos d’ambiance (e2e)', () => {
       content: forged,
       revision: 1,
     }).expect(400);
+
+    // Une photo de la banque comme logo : refusée.
+    await put(cookie, `/api/sites/${siteId}/content/draft`, {
+      ...body,
+      content: { ...draft, business: { ...draft.business, logo: { ...other } } },
+      revision: 1,
+    }).expect(400);
   });
 });
