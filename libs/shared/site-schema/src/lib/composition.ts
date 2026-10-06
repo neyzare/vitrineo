@@ -10,8 +10,9 @@ import { type TradeCategory, tradeDefinition, tradeSections } from './trades';
 
 /**
  * Composition d'un site (étape 20) : style, disposition de chaque section, ordre et pages.
- * Proposée par l'IA à partir de l'activité, choisie uniquement dans des listes fermées ; sinon
- * composition par défaut de la catégorie du métier. Appliquée par `buildOnboardingContent`.
+ * Proposée par l'IA à partir de l'activité, dans des listes fermées vérifiées par ce schéma
+ * (la sortie structurée du modèle ne fait que les décrire) ; sinon composition par défaut de la
+ * catégorie du métier. Appliquée par `buildOnboardingContent`.
  */
 
 /** Sections dont l'IA choisit l'ordre et la disposition (l'en-tête reste en tête, les
@@ -113,6 +114,9 @@ export function compositionIssues(
       }
       placed.add(type);
     }
+  }
+  if (types.length && types.every((type) => placed.has(type))) {
+    issues.push('composition.pages : au moins une section doit rester sur l’accueil.');
   }
   const slugs = composition.pages.map((page) => page.slug);
   if (new Set(slugs).size !== slugs.length) {

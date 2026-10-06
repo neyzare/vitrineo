@@ -308,6 +308,8 @@ export class StyleStep {
 
   /** Chaque choix est enregistré tout de suite (toujours valide). */
   protected update(change: Partial<StyleAnswers>): void {
+    // Tout réglage (couleur, police, logo) vaut choix : la présélection ne l'écrase plus.
+    this.chosen = true;
     this.value.update((value) => ({ ...value, ...change }));
     this.error.set(null);
     this.persist().catch((error: unknown) => {

@@ -62,12 +62,15 @@ génération à la fois. Une génération sans nouvelles depuis 3 minutes passe 
 En plus des textes, l'IA propose la **composition** du site (`compositionSchema`,
 `libs/shared/site-schema/src/lib/composition.ts`) : style, disposition de l'en-tête, sections
 dans l'ordre avec leur disposition, et pages si c'est utile (3 au plus). Tout est choisi dans
-des listes fermées (styles, `SECTION_VARIANTS`), le schéma de sortie l'impose.
+des listes fermées (styles, `SECTION_VARIANTS`). La sortie structurée d'Anthropic ne fait que
+décrire ces listes au modèle (énumérations, motifs et `refine` ne sont pas imposés) : `checkCopy`
+revalide tout avec Zod.
 
 - **Contrôle** (`checkCopy`) : sections disponibles pour ce métier (urgences seulement si elles
   sont proposées, zone seulement si le professionnel se déplace), chacune une fois, pages qui
-  ne citent que des sections présentes. Une incohérence est renvoyée au modèle comme une
-  erreur de texte.
+  ne citent que des sections présentes, au moins une section sur l'accueil. Une incohérence est
+  renvoyée au modèle comme une erreur de texte ; si elle persiste au dernier appel, les textes
+  sont gardés sans composition (la génération réussit, la composition par défaut s'applique).
 - **Composition par défaut** de la catégorie du métier (Bâtiment : Moderne, Beauté :
   Chaleureux avec en-tête centré, Santé : Classique…) quand la clé manque, que la génération
   échoue ou qu'une composition ancienne est incohérente : deux métiers différents n'ont pas le

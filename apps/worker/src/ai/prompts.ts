@@ -6,8 +6,8 @@ import {
 } from '@vitrio/site-schema';
 
 /**
- * Catalogue de composition présenté au modèle (maquettes SiteStyles et SiteDispositions) :
- * il choisit uniquement parmi ces valeurs, le schéma de sortie l'impose.
+ * Catalogue de composition présenté au modèle (maquettes SiteStyles et SiteDispositions). La
+ * sortie structurée ne fait que lui décrire les valeurs permises : `checkCopy` les vérifie.
  */
 const COMPOSITION_GUIDE = [
   'Composition du site (champ « composition ») : choisis ce qui sert le mieux cette activité.',

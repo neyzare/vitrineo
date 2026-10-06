@@ -107,6 +107,25 @@ describe('composition du site', () => {
     expect(build('coiffeur', invalid).pages).toEqual([]);
   });
 
+  it('garde au moins une section sur l’accueil', () => {
+    const allOnPages: Composition = {
+      style: 'MODERN',
+      hero: 'split',
+      sections: [{ type: 'contact', variant: 'split' }],
+      pages: [
+        { slug: 'contact', title: 'Contact', description: 'Nous joindre.', sections: ['contact'] },
+      ],
+    };
+    expect(compositionIssues(allOnPages, ['contact']).join()).toMatch(/au moins une section/);
+  });
+
+  it('ignore une composition stockée devenue invalide, sans perdre les textes', () => {
+    const base = defaultCopy({ trade: 'plombier' }, activity, 'Orléans');
+    const stored = aiCopySchema.parse({ ...base, composition: { style: 'NEON' } });
+    expect(stored.composition).toBeUndefined();
+    expect(stored.hero.title).toBe(base.hero.title);
+  });
+
   it('lit une génération antérieure, sans composition', () => {
     expect(
       aiCopySchema.parse(defaultCopy({ trade: 'plombier' }, activity, 'Orléans')).composition,

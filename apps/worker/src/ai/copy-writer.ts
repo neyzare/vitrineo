@@ -38,7 +38,8 @@ export abstract class CopyWriter {
 
 /**
  * API Claude (SDK officiel). Sortie structurée : le schéma JSON dérivé du schéma Zod de la
- * demande (`aiCopyOutputSchema` par défaut : textes et composition) contraint la réponse ; la validation stricte (longueurs, cohérence) reste faite par le
+ * demande (`aiCopyOutputSchema` par défaut : textes et composition) guide la réponse (les
+ * énumérations et motifs ne sont que décrits au modèle) ; la validation stricte (longueurs, cohérence) reste faite par le
  * service, qui relance le modèle avec les erreurs.
  */
 export class ClaudeCopyWriter extends CopyWriter {

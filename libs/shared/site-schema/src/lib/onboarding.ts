@@ -314,8 +314,11 @@ export const aiCopySchema = z.object({
   emergency: z.object({ title: text(80), text: text(300) }).optional(),
   area: z.object({ title: text(60), text: text(300) }).optional(),
   contact: z.object({ title: text(60), text: text(300) }),
-  /** Composition proposée (étape 20) ; absente des générations antérieures. */
-  composition: compositionSchema.optional(),
+  /**
+   * Composition proposée (étape 20) ; absente des générations antérieures. Une composition
+   * devenue invalide (schéma qui évolue) est ignorée sans perdre les textes.
+   */
+  composition: compositionSchema.optional().catch(undefined),
 });
 export type AiCopy = z.infer<typeof aiCopySchema>;
 
@@ -420,7 +423,7 @@ export function buildOnboardingContent(
       case 'hero':
         return [
           {
-            id: 'accueil',
+            id: ONBOARDING_SECTION_IDS.hero,
             type,
             enabled: true,
             badge: written.hero.badge,
@@ -434,7 +437,7 @@ export function buildOnboardingContent(
       case 'services':
         return [
           {
-            id: 'services',
+            id: ONBOARDING_SECTION_IDS.services,
             type,
             enabled: true,
             title: 'Nos services',
@@ -448,22 +451,47 @@ export function buildOnboardingContent(
       case 'emergency': {
         const emergency = written.emergency ?? base.emergency;
         return emergency
-          ? [{ id: 'urgences', type, enabled: activity.emergency, ...emergency }]
+          ? [
+              {
+                id: ONBOARDING_SECTION_IDS.emergency,
+                type,
+                enabled: activity.emergency,
+                ...emergency,
+              },
+            ]
           : [];
       }
       case 'gallery':
-        return [{ id: 'realisations', type, enabled: true, title: 'Nos réalisations', items: [] }];
+        return [
+          {
+            id: ONBOARDING_SECTION_IDS.gallery,
+            type,
+            enabled: true,
+            title: 'Nos réalisations',
+            items: [],
+          },
+        ];
       case 'reviews':
         // Affichés par les sites seulement une fois des avis reliés (fiche Google, étape 13).
-        return [{ id: 'avis', type, enabled: true, title: 'Ils nous font confiance', items: [] }];
+        return [
+          {
+            id: ONBOARDING_SECTION_IDS.reviews,
+            type,
+            enabled: true,
+            title: 'Ils nous font confiance',
+            items: [],
+          },
+        ];
       case 'area': {
         const area = written.area ?? base.area;
-        return area ? [{ id: 'zone', type, enabled: true, ...area, cities: [city] }] : [];
+        return area
+          ? [{ id: ONBOARDING_SECTION_IDS.area, type, enabled: true, ...area, cities: [city] }]
+          : [];
       }
       case 'contact':
-        return [{ id: 'contact', type, enabled: true, ...written.contact }];
+        return [{ id: ONBOARDING_SECTION_IDS.contact, type, enabled: true, ...written.contact }];
       case 'legal':
-        return [{ id: 'mentions-legales', type, enabled: true }];
+        return [{ id: ONBOARDING_SECTION_IDS.legal, type, enabled: true }];
     }
   });
 

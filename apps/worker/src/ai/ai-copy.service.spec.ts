@@ -117,6 +117,19 @@ describe('AiCopyService', () => {
     expect(updates.at(-1)).toMatchObject({ status: 'FAILED' });
   });
 
+  it('garde les textes sans composition quand elle reste invalide au dernier appel', async () => {
+    const { service, writer, lastUpdate } = setup();
+    // Disposition hors liste : la sortie structurée ne l'empêche pas, Zod la refuse.
+    const bad = { ...COPY, composition: { ...COPY.composition, hero: 'carrousel' } };
+    writer.write.mockResolvedValue(reply(bad));
+    await service.generate(JOB);
+    expect(writer.write).toHaveBeenCalledTimes(MAX_CALLS);
+    const saved = lastUpdate();
+    expect(saved).toMatchObject({ status: 'SUCCEEDED' });
+    expect((saved?.output as { composition?: unknown }).composition).toBeUndefined();
+    expect((saved?.output as { hero: { title: string } }).hero.title).toBe(COPY.hero.title);
+  });
+
   it('échoue tout de suite sans clé d’API (textes par défaut)', async () => {
     const { service, writer, lastUpdate } = setup();
     writer.write.mockRejectedValueOnce(new AiUnavailableError('absente'));
@@ -179,6 +192,40 @@ describe('checkCopy', () => {
     expect(result.ok).toBe(false);
     expect(!result.ok && result.errors).toMatch(/composition\.sections : chaque type/);
     expect(!result.ok && result.errors).toMatch(/composition\.pages « galerie »/);
+  });
+
+  it('refuse une adresse de page réservée et une section absente pour ce métier', () => {
+    const reserved = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        pages: [
+          {
+            slug: 'mentions-legales',
+            title: 'Services',
+            description: 'Nos services.',
+            sections: ['services'],
+          },
+        ],
+      },
+    };
+    const reservedResult = checkCopy(JSON.stringify(reserved), INPUT);
+    expect(reservedResult.ok).toBe(false);
+    expect(!reservedResult.ok && reservedResult.textsOnly).toBeTruthy();
+
+    // Coiffeur : reçoit en salon, pas de zone d'intervention.
+    const hairdresser = { ...INPUT, trade: { trade: 'coiffeur' as const } };
+    const withArea = {
+      ...COPY,
+      composition: {
+        ...COPY.composition,
+        sections: [...COPY.composition.sections, { type: 'area', variant: 'chips' }],
+      },
+    };
+    const areaResult = checkCopy(JSON.stringify(withArea), hairdresser);
+    expect(!areaResult.ok && areaResult.errors).toMatch(
+      /types non disponibles pour ce site \(area\)/,
+    );
   });
 
   it('exige la composition dans la réponse du modèle', () => {

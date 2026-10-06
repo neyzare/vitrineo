@@ -12,6 +12,7 @@ import {
   type SiteContent,
   type TradeContactMode,
   tradeDefinition,
+  visiblePages,
 } from '@vitrio/site-schema';
 import type { SiteStyle } from '@vitrio/shared-types';
 import { Badge, Button } from '@vitrio/ui';
@@ -240,7 +241,8 @@ export class AiPreview {
     return {
       style: style ? STYLE_LABELS[style] : null,
       hero: LAYOUT_LABELS[`hero:${hero.variant}`] ?? null,
-      pages: (content.pages ?? []).map((page) => page.title),
+      // Pages qui seront affichées en Pro et Premium (une page sans contenu ne l'est pas).
+      pages: visiblePages(content, true).map((page) => page.title),
     };
   });
 
