@@ -3,8 +3,8 @@
  * Idempotent : peut être relancé après un changement d'origine du dashboard.
  *
  * - bucket créé s'il n'existe pas ;
- * - lecture publique limitée à `sites/*` (images traitées) : les originaux (`uploads/*`)
- *   restent privés ;
+ * - lecture publique limitée à `sites/*` (images traitées) et `stock/*` (banque de photos
+ *   d'ambiance, `pnpm stock:import`) : les originaux (`uploads/*`) restent privés ;
  * - CORS : envoi (POST présigné) autorisé depuis le dashboard (APP_URL) uniquement ;
  * - originaux supprimés au bout d'un jour (traités ou abandonnés).
  */
@@ -49,13 +49,13 @@ async function main(): Promise<void> {
             Effect: 'Allow',
             Principal: '*',
             Action: ['s3:GetObject'],
-            Resource: [`arn:aws:s3:::${Bucket}/sites/*`],
+            Resource: [`arn:aws:s3:::${Bucket}/sites/*`, `arn:aws:s3:::${Bucket}/stock/*`],
           },
         ],
       }),
     }),
   );
-  console.log('Lecture publique : sites/* uniquement.');
+  console.log('Lecture publique : sites/* et stock/* uniquement.');
 
   const origin = new URL(env.APP_URL).origin;
   await s3.send(
