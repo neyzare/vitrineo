@@ -10,7 +10,11 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
   mediaHostMatcher,
+  MODEL_HOST_PREFIX,
+  modelSampleContent,
   parseSiteContent,
+  type SiteContent,
+  siteModel,
   sitePlan,
   withoutForeignMedia,
 } from '@vitrio/site-schema';
@@ -45,6 +49,10 @@ export class InternalSitesService {
   private readonly mediaPublicUrl: string | undefined;
   /** Hôte de l'aperçu : domaine des URL absolues d'un site encore sans domaine actif. */
   private readonly previewHost: string;
+  /** Domaine des sous-domaines (`<slug>.vitrio.fr`) : sites d'exemple des modèles. */
+  private readonly baseDomain: string;
+  /** Contenu des sites d'exemple, construit une fois par processus. */
+  private readonly modelContents = new Map<string, SiteContent>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -55,6 +63,7 @@ export class InternalSitesService {
   ) {
     this.mediaPublicUrl = config.get('S3_PUBLIC_URL', { infer: true });
     this.previewHost = new URL(config.get('SITES_PREVIEW_URL', { infer: true })).host;
+    this.baseDomain = config.get('SITES_BASE_DOMAIN', { infer: true });
   }
 
   /**
@@ -62,6 +71,10 @@ export class InternalSitesService {
    * page d'indisponibilité, jamais une 404). 404 pour un hôte inconnu.
    */
   async hostResponse(rawHost: string): Promise<SiteHostResponse> {
+    // Site d'exemple d'un modèle : rendu seulement. Jamais dans `byHost` (formulaire de
+    // demande) : aucun prospect ne peut être créé pour un site qui n'existe pas en base.
+    const model = this.modelSite(rawHost);
+    if (model) return model;
     const host = await this.hostSite(rawHost);
     if (!host) throw new NotFoundException();
     if (host.suspended) return { suspended: true, siteId: host.siteId, name: host.name };
@@ -244,6 +257,38 @@ export class InternalSitesService {
       retentionMonths: site.leadRetentionMonths,
       content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
       multiPage: this.multiPage(site),
+    };
+  }
+
+  /**
+   * Site d'exemple d'un modèle de la landing (`modele-<id>.<SITES_BASE_DOMAIN>`), construit
+   * depuis le catalogue (aucune base, toujours à jour du code). Rendu comme un aperçu : jamais
+   * indexé, formulaire désactivé, aucune statistique (aucun site en base pour cet hôte).
+   */
+  private modelSite(rawHost: string): SiteRenderResponse | null {
+    const host = normalizeHostname(rawHost);
+    const suffix = `.${this.baseDomain}`;
+    if (!host?.startsWith(MODEL_HOST_PREFIX) || !host.endsWith(suffix)) return null;
+    const model = siteModel(host.slice(MODEL_HOST_PREFIX.length, -suffix.length));
+    if (!model) return null;
+    let content = this.modelContents.get(model.id);
+    if (!content) {
+      content = modelSampleContent(model);
+      this.modelContents.set(model.id, content);
+    }
+    return {
+      siteId: `${MODEL_HOST_PREFIX}${model.id}`,
+      name: model.sample.name,
+      trade: model.sample.trade,
+      style: model.composition.style,
+      font: model.font,
+      primaryColor: siteColor(model.primaryColor),
+      canonicalHost: host,
+      publishedAt: null,
+      retentionMonths: 36,
+      content,
+      multiPage: true,
+      preview: true,
     };
   }
 

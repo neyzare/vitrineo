@@ -5,6 +5,7 @@ import {
   aiCopySchema,
   buildOnboardingContent,
   isValidSiret,
+  onboardingAnswersSchema,
   type LegalAnswers,
   legalAnswersSchema,
   reachedStep,
@@ -56,6 +57,8 @@ describe('slugify et slugIssue', () => {
 
   it('accepte un sous-domaine valide', () => {
     expect(slugIssue('plomberie-martin')).toBeNull();
+    // Sous-domaines des sites d'exemple des modèles (étape 21).
+    expect(slugIssue('modele-cocon')).toBe('Cette adresse est réservée.');
   });
 });
 
@@ -155,5 +158,16 @@ describe('reachedStep', () => {
     expect(reachedStep({})).toBe(1);
     expect(reachedStep({ trade: { trade: 'plombier' }, activity })).toBe(2);
     expect(reachedStep({ trade: { trade: 'plombier' }, activity, legal })).toBe(3);
+  });
+});
+
+describe('modèle de la landing dans les réponses', () => {
+  it('ignore un modèle retiré du catalogue sans perdre les autres réponses', () => {
+    const answers = onboardingAnswersSchema.parse({
+      trade: { trade: 'plombier' },
+      model: { model: 'modele-retire' },
+    });
+    expect(answers.model).toBeUndefined();
+    expect(answers.trade).toEqual({ trade: 'plombier' });
   });
 });

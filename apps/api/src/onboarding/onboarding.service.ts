@@ -361,6 +361,7 @@ export class OnboardingService {
             city: zoneCity(answers.activity.zone),
           },
           style: answers.style,
+          model: answers.model,
         },
         copy,
       );
@@ -378,8 +379,12 @@ export class OnboardingService {
       usedFallback: !copy,
       recommendedStyle:
         answers.trade && answers.activity
-          ? siteComposition(answers.trade.trade, answers.activity.emergency, copy?.composition)
-              .style
+          ? siteComposition(
+              answers.trade.trade,
+              answers.activity.emergency,
+              copy?.composition,
+              answers.model?.model,
+            ).style
           : null,
       remaining: Math.max(0, this.generationsPerSite - count),
     };

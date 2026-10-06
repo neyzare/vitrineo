@@ -110,3 +110,10 @@ describe('pages d’un site multipage côté serveur', () => {
     expect(formPagePath(site(false))).toBe('/');
   });
 });
+
+describe('robots.txt d’un site d’exemple', () => {
+  it('interdit toute indexation quand le site est rendu comme un aperçu', () => {
+    expect(robotsTxt({ ...siteFixture(), preview: true })).toBe('User-agent: *\nDisallow: /\n');
+    expect(robotsTxt(siteFixture())).toContain('Allow: /');
+  });
+});

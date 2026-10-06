@@ -13,7 +13,13 @@
       }
     },
     "demo-video": {
-      "command": "playwright test --config apps/e2e/playwright.demo.config.ts && sh apps/e2e/src/demo/encode.sh",
+      "command": "playwright test --config apps/e2e/playwright.demo.config.ts demo-video && sh apps/e2e/src/demo/encode.sh",
+      "options": {
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "model-thumbnails": {
+      "command": "playwright test --config apps/e2e/playwright.demo.config.ts model-thumbnails",
       "options": {
         "cwd": "{workspaceRoot}"
       }

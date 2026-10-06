@@ -214,6 +214,116 @@ describe('Inscription en 6 étapes (e2e)', () => {
     await post(cookie, `/api/sites/${siteId}/onboarding/generation`).expect(409);
   });
 
+  it('garde le modèle de la landing jusqu’à la mise en ligne, depuis un autre appareil', async () => {
+    const email = uniqueEmail('onb-modele');
+    await createUser(e2e.prisma, email, PASSWORD);
+    const first = await login(e2e, email, PASSWORD);
+    const slug = `salon-modele-${Date.now()}`;
+
+    // Premier appareil : métier, puis le modèle choisi sur la landing.
+    const { siteId } = (await post(first, '/api/onboarding', { trade: 'coiffeur' }).expect(201))
+      .body as OnboardingResponse;
+    await put(first, siteId, 'model', { model: 'modele-inconnu' }).expect(400);
+    await put(first, siteId, 'model', { model: 'atelier' }).expect(200);
+
+    // Second appareil (autre session) : le modèle est relu côté serveur.
+    const second = await login(e2e, email, PASSWORD);
+    const resumed = (await get(second, `/api/sites/${siteId}/onboarding`).expect(200))
+      .body as OnboardingResponse<{ model?: { model: string | null } }>;
+    expect(resumed.answers.model).toEqual({ model: 'atelier' });
+    await put(second, siteId, 'activity', { ...ACTIVITY, emergency: false }).expect(200);
+    // Style du modèle conseillé à l'étape Style (Atelier : Moderne, alors qu'un coiffeur sans
+    // modèle aurait Chaleureux).
+    const generation = (await get(second, `/api/sites/${siteId}/onboarding/generation`).expect(200))
+      .body as AiGenerationResponse;
+    expect(generation.recommendedStyle).toBe('MODERN');
+    await put(second, siteId, 'legal', LEGAL).expect(200);
+    await put(second, siteId, 'style', {
+      style: 'WARM',
+      primaryColor: '#BE123C',
+      font: 'ROUNDED',
+    }).expect(200);
+    await put(second, siteId, 'domain', { slug }).expect(200);
+    await put(second, siteId, 'plan', { plan: 'pro' }).expect(200);
+    await post(second, `/api/sites/${siteId}/onboarding/launch`).expect(201);
+
+    const live = (
+      await e2e
+        .http()
+        .get('/api/internal/sites/by-host')
+        .query({ host: `${slug}.localhost` })
+        .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+        .expect(200)
+    ).body as SiteRenderResponse<SiteContent>;
+    // Site construit sur le modèle « Atelier », adapté au coiffeur (ni urgences ni zone) : ordre
+    // et dispositions du modèle, différents de la composition par défaut d'un coiffeur.
+    expect(live.content.sections.map((section) => `${section.type}:${section.variant}`)).toEqual([
+      'hero:split',
+      'services:cards',
+      'reviews:cards',
+      'gallery:grid',
+      'contact:split',
+      'legal:default',
+    ]);
+  });
+
+  it('sert le site d’exemple d’un modèle, jamais indexé, sans formulaire actif', async () => {
+    const sample = (
+      await e2e
+        .http()
+        .get('/api/internal/sites/by-host')
+        .query({ host: 'modele-cocon.localhost' })
+        .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+        .expect(200)
+    ).body as SiteRenderResponse<SiteContent>;
+    expect(sample).toMatchObject({ style: 'WARM', preview: true });
+    // Aucun prospect possible pour un site d'exemple (aucun site en base).
+    await e2e
+      .http()
+      .post('/api/internal/sites/leads')
+      .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+      .send({
+        host: 'modele-cocon.localhost',
+        clientIp: '203.0.113.9',
+        name: 'Visiteur',
+        phone: '06 45 78 12 90',
+        email: 'visiteur@example.fr',
+        city: 'Nantes',
+        subject: 'Coupe',
+        message: 'Bonjour, un rendez-vous samedi ?',
+        isUrgent: false,
+        landingPath: '/',
+        pagesViewed: ['/'],
+      })
+      .expect(404);
+    await e2e
+      .http()
+      .get('/api/internal/sites/by-host')
+      .query({ host: 'modele-inconnu.localhost' })
+      .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+      .expect(404);
+    // Hôtes piégés : seul `modele-<id>.<domaine des sites>` exact sert un site d'exemple.
+    for (const host of [
+      'modele-cocon.evil.com',
+      'a.modele-cocon.localhost',
+      'modele-cocon.localhost.evil.com',
+    ]) {
+      await e2e
+        .http()
+        .get('/api/internal/sites/by-host')
+        .query({ host })
+        .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+        .expect(404);
+    }
+    // Majuscules et port : normalisés, même site d'exemple.
+    await e2e
+      .http()
+      .get('/api/internal/sites/by-host')
+      .query({ host: 'Modele-Cocon.localhost:4300' })
+      .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
+      .expect(200);
+  });
+
   it('isole les inscriptions : un autre utilisateur n’y accède pas (404)', async () => {
     const owner = await newUser('onb-owner');
     const other = await newUser('onb-other');

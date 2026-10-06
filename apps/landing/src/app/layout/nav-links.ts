@@ -12,6 +12,7 @@ export interface NavLink {
 export const NAV_LINKS: readonly NavLink[] = [
   { label: 'Fonctionnalités', href: '/#fonctionnalites' },
   { label: 'Métiers', href: '/#metiers' },
+  { label: 'Modèles', href: '/modeles/' },
   { label: 'Tarifs', href: '/#tarifs' },
   ...(LANDING_CONTENT.links.examples
     ? [{ label: 'Exemples', href: LANDING_CONTENT.links.examples }]

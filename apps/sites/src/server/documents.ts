@@ -11,6 +11,8 @@ import type { RenderedSite } from './site-api';
 export const SITE_PAGES = ['/', '/mentions-legales', '/confidentialite'] as const;
 
 export function robotsTxt(site: RenderedSite): string {
+  // Site d'exemple d'un modèle (rendu comme un aperçu) : jamais indexé.
+  if (site.preview) return 'User-agent: *\nDisallow: /\n';
   return `User-agent: *\nAllow: /\n\nSitemap: https://${site.canonicalHost}/sitemap.xml\n`;
 }
 

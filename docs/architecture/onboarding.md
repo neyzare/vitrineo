@@ -84,6 +84,26 @@ revalide tout avec Zod.
   dispositions, le style conseillé et les pages prévues.
 - Les générations antérieures (sans composition) restent lisibles : composition par défaut.
 
+## Modèles de la landing (étape 21)
+
+Catalogue `SITE_MODELS` (`libs/shared/site-schema/src/lib/models.ts`) : 6 compositions prêtes
+(style, sections, ordre, dispositions, couleur, typographie), avec les métiers conseillés.
+
+- **Landing** `/modeles/` (statique, sans JavaScript, filtre par métier en CSS) : miniatures
+  capturées par `pnpm nx model-thumbnails e2e` (`apps/landing/public/modeles/`), « Voir le
+  modèle » vers le site d'exemple, « Utiliser ce modèle » vers `/creer-mon-site?modele=<id>`.
+- **Sites d'exemple** `modele-<id>.<SITES_BASE_DOMAIN>` : construits depuis le catalogue par
+  l'API interne (`hostResponse`, aucune base), rendus comme un aperçu (noindex, `robots.txt`
+  qui interdit tout, formulaire désactivé). Jamais résolus par `byHost` : aucun prospect ni
+  statistique pour un site d'exemple. Le préfixe `modele-` est réservé aux sous-domaines.
+- **Mémoire du choix** : le dashboard lit `?modele=` à l'arrivée (`pending-model.ts`, stockage
+  local), puis l'enregistre côté serveur dès que le site existe (réponse `model`, route
+  `PUT …/onboarding/model`) : la reprise sur un autre appareil le retrouve. L'étape Style le
+  présente (style, couleur et typographie du modèle présélectionnés) et permet de le retirer.
+- **Composition** : un modèle prime sur la composition de l'IA, adapté au métier
+  (`modelComposition` : sections que ce métier n'a pas retirées, pages sans elles). L'IA ne
+  rédige alors que les textes. Pas de changement de modèle après la mise en ligne.
+
 ## Mentions légales depuis le SIRET
 
 `GET /api/onboarding/siret/:siret` : clé de Luhn vérifiée d'abord, puis annuaire public

@@ -45,6 +45,8 @@ import { lookupPreview, lookupSite, type RenderedSite } from './server/site-api'
 if (process.env['NODE_ENV'] !== 'production' && existsSync('.env')) {
   process.loadEnvFile('.env');
 }
+/** Sites d'exemple des modèles : une heure au CDN, aucune purge (contenu issu du code). */
+const PREVIEW_SAMPLE_CACHE_CONTROL = 'public, max-age=0, s-maxage=3600';
 const env = readSitesEnv(process.env);
 
 // Journaux JSON (pino) sans IP ni cookie ; Sentry côté serveur seulement (jamais dans les pages
@@ -317,19 +319,27 @@ app.get('/robots.txt', (_req, res) => {
   res.send(robotsTxt(res.locals['site'] as RenderedSite));
 });
 
-app.get('/sitemap.xml', (_req, res) => {
+app.get('/sitemap.xml', (_req, res, next) => {
+  const site = res.locals['site'] as RenderedSite;
+  // Site d'exemple : jamais indexé, pas de plan du site (404 d'Angular).
+  if (site.preview) {
+    next();
+    return;
+  }
   res.setHeader('cache-control', PAGE_CACHE_CONTROL).type('application/xml');
-  res.send(sitemapXml(res.locals['site'] as RenderedSite));
+  res.send(sitemapXml(site));
 });
 
 // Rendu Angular : le site passe par le contexte de la requête (REQUEST_CONTEXT), jamais par
 // un état global du serveur.
 app.use((req, res, next) => {
+  const site = res.locals['site'] as RenderedSite;
   angularApp
     .handle(req, {
-      site: res.locals['site'] as RenderedSite,
+      site,
       hosting: env.hosting,
-      form: env.turnstileSiteKey ? { turnstileSiteKey: env.turnstileSiteKey } : {},
+      // Site d'exemple (formulaire désactivé) : pas de Turnstile, script tiers inutile.
+      form: env.turnstileSiteKey && !site.preview ? { turnstileSiteKey: env.turnstileSiteKey } : {},
     })
     .then(async (response) => {
       if (!response) {
@@ -340,16 +350,24 @@ app.use((req, res, next) => {
         response.headers.set(
           'cache-control',
           response.ok
-            ? PAGE_CACHE_CONTROL
+            ? // Site d'exemple : aucune purge à la publication, cache court (catalogue du code).
+              site.preview
+              ? PREVIEW_SAMPLE_CACHE_CONTROL
+              : PAGE_CACHE_CONTROL
             : response.status === 404
               ? NOT_FOUND_CACHE_CONTROL
               : ERROR_CACHE_CONTROL,
         );
       }
+      // Site d'exemple d'un modèle : jamais indexé, quel que soit le moteur.
+      if (site.preview) {
+        response.headers.set('x-robots-tag', 'noindex');
+      }
       if (!response.headers.get('content-type')?.includes('text/html')) {
         return writeResponseToNodeResponse(response, res);
       }
-      const html = stripClientScripts(await response.text());
+      // Site d'exemple : sans le script de statistiques (rien à mesurer).
+      const html = stripClientScripts(await response.text(), { preview: site.preview === true });
       const headers = new Headers(response.headers);
       headers.delete('content-length');
       return writeResponseToNodeResponse(

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { OnboardingAnswerKey, OnboardingAnswers } from '@vitrio/site-schema';
 import { AuthStore } from '../core/auth/auth-store';
+import { forgetPendingModel, pendingModel } from './pending-model';
 import { type GenerationState, OnboardingApi, type OnboardingState } from './onboarding-api';
 
 /** Chemins des étapes, dans l'ordre (`step` = index + 1). */
@@ -57,7 +58,30 @@ export class OnboardingStore {
     const loaded = await this.api.get(site.id);
     this.state.set(loaded);
     this.generation.set(null);
-    return loaded;
+    await this.applyPendingModel();
+    return this.state();
+  }
+
+  /**
+   * Modèle choisi sur la landing : enregistré côté serveur (reprise depuis un autre appareil).
+   * Un nouveau choix remplace l'ancien, mais seulement tant que le style n'est pas choisi : au
+   * delà, la mise en page changerait sans que le client le voie. Ne bloque jamais
+   * l'inscription : en cas d'échec, le choix reste en attente pour le prochain chargement.
+   */
+  private async applyPendingModel(): Promise<void> {
+    const model = pendingModel();
+    const state = this.state();
+    if (!model || !state) return;
+    if (state.answers.style || state.answers.model?.model === model) {
+      forgetPendingModel();
+      return;
+    }
+    try {
+      await this.save('model', { model });
+      forgetPendingModel();
+    } catch {
+      // Réseau ou inscription déjà lancée : rien à bloquer, nouvel essai au prochain chargement.
+    }
   }
 
   /** Étape Métier : crée le site (ou reprend celui en cours). */
@@ -68,6 +92,7 @@ export class OnboardingStore {
     try {
       this.state.set(await this.api.start(trade));
       this.saveStatus.set('saved');
+      await this.applyPendingModel();
       // Le site en création apparaît dans la session : la reprise se fait depuis n'importe où.
       await this.auth.refresh();
     } catch (error) {

@@ -10,10 +10,15 @@ import { homeJsonLd } from './core/structured-data';
 import { SiteHeader } from './layout/site-header';
 import { HomePage } from './pages/home-page';
 import { LegalPage } from './pages/legal-page';
+import { modelSiteUrl } from './pages/models-page';
 import { NotFoundPage } from './pages/not-found-page';
 import { OTHER_TRADES_COUNT } from './sections/trades';
 
-const ENV = { siteUrl: 'https://vitrio.fr', appUrl: 'https://app.vitrio.fr' };
+const ENV = {
+  siteUrl: 'https://vitrio.fr',
+  appUrl: 'https://app.vitrio.fr',
+  sitesUrl: 'https://vitrio.fr',
+};
 
 function render<T>(
   component: Type<T>,
@@ -38,6 +43,7 @@ describe('readLandingEnv', () => {
     expect(readLandingEnv({})).toEqual({
       siteUrl: 'http://localhost:4400',
       appUrl: 'http://localhost:4200',
+      sitesUrl: 'http://localhost:4300',
     });
   });
 
@@ -48,6 +54,7 @@ describe('readLandingEnv', () => {
         ...strict,
         LANDING_SITE_URL: 'https://vitrio.fr/',
         LANDING_APP_URL: 'https://app.vitrio.fr',
+        LANDING_SITES_URL: 'https://vitrio.fr',
       }),
     ).toEqual(ENV);
     expect(() => readLandingEnv(strict)).toThrow(/LANDING_SITE_URL/);
@@ -63,6 +70,7 @@ describe('readLandingEnv', () => {
         ...strict,
         LANDING_SITE_URL: 'https://localhost',
         LANDING_APP_URL: 'https://app.vitrio.fr',
+        LANDING_SITES_URL: 'https://vitrio.fr',
       }),
     ).toThrow(/publique/);
     expect(() => readLandingEnv({ LANDING_SITE_URL: 'pas une adresse' })).toThrow(
@@ -189,5 +197,14 @@ describe('Données structurées', () => {
     });
     expect(offers[2]?.description).not.toMatch(/ville|rendez-vous/);
     expect(serializeJsonLd({ text: '</script><b>' })).not.toContain('<');
+  });
+});
+
+describe('Modèles', () => {
+  it('mène au site d’exemple du modèle, port compris en local', () => {
+    expect(modelSiteUrl('https://vitrio.fr', 'atelier')).toBe('https://modele-atelier.vitrio.fr');
+    expect(modelSiteUrl('http://localhost:4300', 'cocon')).toBe(
+      'http://modele-cocon.localhost:4300',
+    );
   });
 });
