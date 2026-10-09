@@ -35,6 +35,12 @@ défaut (urgences, galerie, zone d'intervention selon le métier), mode de conta
 rendez-vous, contact) et services proposés. « Autre métier » accepte une description libre.
 Les consignes de rédaction par métier restent côté serveur (`apps/worker/src/ai/prompts.ts`).
 
+45 métiers (étape 24), plus « Autre métier », répartis en 7 catégories ; l'étape « Métier » les filtre par catégorie et
+par recherche. Ajouter un métier : son entrée dans `TRADES`, ses consignes dans
+`TRADE_BRIEFS` (le typage les exige), son icône dans `libs/ui` (un test le vérifie) et ses 8
+photos d'ambiance (manifeste et `STOCK_IMAGES`, voir plus bas). Professions réglementées
+(santé, expertise comptable) : consignes sobres, sans promesse ni superlatif.
+
 ## Rédaction par l'IA
 
 1. L'API crée l'`AiGeneration` (entrée : métier et activité, **jamais** SIRET, dirigeant,
@@ -106,7 +112,7 @@ Catalogue `SITE_MODELS` (`libs/shared/site-schema/src/lib/models.ts`) : 6 compos
 
 ## Photos d'ambiance (étape 22)
 
-Banque de 8 photos par métier (120 en tout), `STOCK_IMAGES`
+Banque de 8 photos par métier (45 métiers et « Autre métier », 368 photos), `STOCK_IMAGES`
 (`libs/shared/site-schema/src/lib/stock-images.ts`), jamais ajoutée sans le choix du client.
 
 - **Provenance** : photos CC0 ou domaine public (StockSnap et rawpixel, trouvées via
