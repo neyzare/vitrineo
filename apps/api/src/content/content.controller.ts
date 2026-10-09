@@ -59,7 +59,7 @@ export class ContentController {
     @Body() body: SaveDraftDto,
   ): Promise<SaveDraftResponse> {
     const { revision, ...draft } = body;
-    return this.content.saveDraft(site.id, draft, revision);
+    return this.content.saveDraft(site.id, draft, revision, site.plan);
   }
 
   @Post('publish')

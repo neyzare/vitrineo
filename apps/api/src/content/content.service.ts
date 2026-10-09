@@ -14,9 +14,12 @@ import {
   type TradeId,
   SITE_CONTENT_VERSION,
   type SiteContent,
-  withStructureOf,
+  structureChanged,
+  structureIssues,
 } from '@vitrio/site-schema';
 import {
+  hasFeature,
+  type PlanId,
   type EditorDraft,
   type EditorPublished,
   type PublishResponse,
@@ -28,6 +31,7 @@ import {
   type SiteVersionsResponse,
 } from '@vitrio/shared-types';
 import { isUniqueViolation } from '../common/prisma-errors';
+import { planRequired } from '../sites/feature.guard';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 import { type DraftInput, lockSite, nextVersion, SitePublisher } from './site-publisher.service';
 
@@ -138,17 +142,25 @@ export class ContentService {
    * Enregistre le brouillon (enregistrement automatique). `revision` est celle que l'éditeur a
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
-  async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    // Pages retirées avant la validation : elles sont reprises de la version en ligne, une
-    // valeur du navigateur (dashboard périmé) ne doit pas bloquer l'enregistrement.
-    const received =
-      input.content && typeof input.content === 'object'
-        ? { ...input.content, pages: [] }
-        : input.content;
-    const content = withStructureOf(
-      await this.publishedLayout(siteId),
-      this.publisher.validate(siteId, { ...input, content: received }),
-    );
+  async saveDraft(
+    siteId: string,
+    input: DraftInput,
+    revision: number,
+    plan: PlanId | null,
+  ): Promise<SaveDraftResponse> {
+    const content = this.publisher.validate(siteId, input);
+    // Structure (sections, ordre, dispositions, pages) : éditeur avancé, Premium (étape 23).
+    // Sans ce droit, elle reste celle du brouillon, sinon de la version en ligne : un retour
+    // en Pro garde la structure choisie en Premium, sans pouvoir la modifier.
+    const reference = await this.structureReference(siteId);
+    if (
+      !hasFeature(plan, 'advancedEditor') &&
+      (!reference || structureChanged(reference, content))
+    ) {
+      throw planRequired('advancedEditor');
+    }
+    const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
+    if (issues.length) throw new BadRequestException(issues[0]);
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -282,19 +294,25 @@ export class ContentService {
   }
 
   /**
-   * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
-   * dispositions d'origine (`withStructureOf`), jamais celles envoyées par le navigateur.
+   * Structure de référence : le brouillon, sinon la version en ligne. Illisible ou absente :
+   * `null`, et seul l'éditeur avancé peut enregistrer.
    */
-  private async publishedLayout(siteId: string): Promise<SiteContent | null> {
-    const site = await this.prisma.site.findUnique({
-      where: { id: siteId },
-      select: { publishedContent: { select: { data: true, schemaVersion: true } } },
-    });
-    const published = site?.publishedContent;
-    if (!published) return null;
-    const parsed = parseSiteContent(published.data, published.schemaVersion);
+  private async structureReference(siteId: string): Promise<SiteContent | null> {
+    const row =
+      (await this.prisma.siteContent.findFirst({
+        where: { siteId, status: 'DRAFT' },
+        select: { data: true, schemaVersion: true },
+      })) ??
+      (
+        await this.prisma.site.findUnique({
+          where: { id: siteId },
+          select: { publishedContent: { select: { data: true, schemaVersion: true } } },
+        })
+      )?.publishedContent;
+    if (!row) return null;
+    const parsed = parseSiteContent(row.data, row.schemaVersion);
     if (!parsed.success) {
-      this.logger.error(`Version en ligne du site ${siteId} illisible : ${parsed.error}`);
+      this.logger.error(`Contenu de référence du site ${siteId} illisible : ${parsed.error}`);
       return null;
     }
     return parsed.data;
