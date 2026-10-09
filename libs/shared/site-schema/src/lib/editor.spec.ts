@@ -1,4 +1,14 @@
-import { contentIssues, deepEqual, draftChanges, type SiteDraft, withStructureOf } from './editor';
+import {
+  addableSections,
+  addSection,
+  contentIssues,
+  deepEqual,
+  draftChanges,
+  removeSection,
+  type SiteDraft,
+  structureChanged,
+  structureIssues,
+} from './editor';
 import { type SiteContent, siteContentSchema } from './site-content.schema';
 import { plumberModernContent } from './templates';
 
@@ -104,37 +114,54 @@ describe('deepEqual', () => {
   });
 });
 
-describe('withStructureOf', () => {
-  it('garde la disposition de la référence, et rien d’autre ne change', () => {
-    const reference = content();
-    for (const section of reference.sections) {
-      if (section.type === 'hero') section.variant = 'centered';
+describe('structure (éditeur avancé)', () => {
+  it('textes, photos et masquage ne changent pas la structure', () => {
+    const before = content();
+    const after = structuredClone(before);
+    for (const section of after.sections) {
+      if (section.type === 'hero') section.title = 'Autre titre';
+      if (section.type === 'gallery') section.enabled = false;
     }
-    const edited = structuredClone(reference);
-    for (const section of edited.sections) {
-      if (section.type === 'hero') {
-        section.variant = 'photo';
-        section.title = 'Autre titre';
-      }
-    }
-    const result = withStructureOf(reference, edited);
-    const hero = result.sections.find((section) => section.type === 'hero');
-    expect(hero?.variant).toBe('centered');
-    expect(hero?.type === 'hero' && hero.title).toBe('Autre titre');
+    expect(structureChanged(before, after)).toBe(false);
   });
 
-  it('impose la disposition d’origine sans référence ou pour une section ajoutée', () => {
-    const edited = content();
-    for (const section of edited.sections) {
-      if (section.type === 'gallery') section.variant = 'featured';
+  it('ordre, suppression, ajout et disposition changent la structure', () => {
+    const before = content();
+    const reordered = { ...before, sections: [...before.sections].reverse() };
+    expect(structureChanged(before, reordered)).toBe(true);
+    const gallery = before.sections.find((s) => s.type === 'gallery');
+    if (!gallery) throw new Error('pas de galerie');
+    const removed = removeSection(before, gallery.id);
+    expect(structureChanged(before, removed)).toBe(true);
+    expect(structureChanged(removed, addSection(removed, 'gallery'))).toBe(true);
+    const variant = structuredClone(before);
+    for (const section of variant.sections) {
+      if (section.type === 'hero') section.variant = 'photo';
     }
-    const withoutGallery = {
-      ...edited,
-      sections: edited.sections.filter((s) => s.type !== 'gallery'),
-    };
-    for (const reference of [null, withoutGallery]) {
-      const gallery = withStructureOf(reference, edited).sections.find((s) => s.type === 'gallery');
-      expect(gallery?.variant).toBe('grid');
-    }
+    expect(structureChanged(before, variant)).toBe(true);
+  });
+
+  it('ajoute une section valide avant les mentions légales, une seule par type', () => {
+    const base = content();
+    const contact = base.sections.find((s) => s.type === 'contact');
+    if (!contact) throw new Error('pas de contact');
+    const without = removeSection(base, contact.id);
+    expect(addableSections(without)).toContain('contact');
+    const added = addSection(without, 'contact');
+    expect(siteContentSchema.safeParse(added).success).toBe(true);
+    expect(added.sections.at(-1)?.type).toBe('legal');
+    expect(added.sections.at(-2)?.type).toBe('contact');
+    expect(addableSections(added)).not.toContain('contact');
+  });
+
+  it('garde-fous : en-tête toujours là, contact obligatoire avec les prospects', () => {
+    const base = content();
+    const contact = base.sections.find((s) => s.type === 'contact');
+    const hero = base.sections.find((s) => s.type === 'hero');
+    if (!contact || !hero) throw new Error('sections manquantes');
+    expect(structureIssues(base, { leads: true })).toEqual([]);
+    expect(structureIssues(removeSection(base, contact.id), { leads: true })).toHaveLength(1);
+    expect(structureIssues(removeSection(base, contact.id), { leads: false })).toEqual([]);
+    expect(structureIssues(removeSection(base, hero.id), { leads: false })).toHaveLength(1);
   });
 });

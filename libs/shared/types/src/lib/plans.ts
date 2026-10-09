@@ -65,7 +65,7 @@ export const PLAN_DETAILS: Readonly<Record<PlanId, PlanDetails>> = {
       'Alertes SMS pour les urgences',
       'Adresse e-mail pro',
     ],
-    excludes: ['Pages par ville'],
+    excludes: ['Pages par ville', 'Éditeur avancé'],
   },
   premium: {
     label: 'Premium',
@@ -75,6 +75,7 @@ export const PLAN_DETAILS: Readonly<Record<PlanId, PlanDetails>> = {
       'Tout Pro, et en plus :',
       'Pages par ville pour le référencement local',
       'Prise de rendez-vous en ligne',
+      'Éditeur avancé : sections et pages à votre main',
       'Réponses aux avis assistées',
       '2 modifications par mois faites pour vous',
       'Support prioritaire par téléphone',
@@ -92,6 +93,7 @@ export const PLAN_FEATURES = [
   'cityPages',
   'appointments',
   'multiPage',
+  'advancedEditor',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
@@ -106,6 +108,7 @@ const ENTITLEMENTS: Readonly<Record<PlanId, readonly PlanFeature[]>> = {
     'cityPages',
     'appointments',
     'multiPage',
+    'advancedEditor',
   ],
 };
 

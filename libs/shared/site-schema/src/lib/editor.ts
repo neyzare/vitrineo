@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import {
-  SECTION_VARIANTS,
+  sectionSchema,
   type SectionType,
-  type SectionVariant,
   type SiteContent,
   siteContentSchema,
 } from './site-content.schema';
+import { COMPOSABLE_SECTIONS, type ComposableSection, ONBOARDING_SECTION_IDS } from './composition';
 import { pagesFor } from './pages';
 
 /**
@@ -144,25 +144,79 @@ function definedEntries(value: Record<string, unknown>): [string, unknown][] {
 }
 
 /**
- * Contenu qui reprend la structure de la référence (la version en ligne) : disposition de
- * chaque section (celle d'origine si la référence n'a pas ce type ou s'il n'y a pas de
- * référence) et pages (`pagesFor`). L'éditeur ne change pas la structure : l'inscription et
- * l'IA la choisissent, l'éditeur avancé (Premium, étape 23) le fera. Appliqué par l'API à
- * chaque enregistrement.
+ * Structure d'un site (éditeur avancé, Premium, étape 23) : sections présentes, leur ordre et
+ * leur disposition, et les pages. Le reste (textes, photos, affichage ou masquage d'une
+ * section) se modifie avec toutes les formules.
  */
-export function withStructureOf(reference: SiteContent | null, content: SiteContent): SiteContent {
-  const layout = new Map<SectionType, SectionVariant>(
-    (reference?.sections ?? []).map((section) => [section.type, section.variant]),
-  );
+export function siteStructure(content: SiteContent) {
   return {
-    ...content,
-    pages: pagesFor(reference, content),
-    sections: content.sections.map(
-      (section) =>
-        ({
-          ...section,
-          variant: layout.get(section.type) ?? SECTION_VARIANTS[section.type][0],
-        }) as typeof section,
-    ),
+    sections: content.sections.map(({ id, type, variant }) => ({ id, type, variant })),
+    pages: content.pages,
   };
 }
+
+export function structureChanged(before: SiteContent, after: SiteContent): boolean {
+  return !deepEqual(siteStructure(before), siteStructure(after));
+}
+
+/** Sections jamais supprimables : l'en-tête (appel principal) et les mentions légales. */
+export const FIXED_SECTIONS: readonly SectionType[] = ['hero', 'legal'];
+
+/**
+ * Garde-fous d'une structure, au-delà du schéma (qui impose déjà les mentions légales) :
+ * l'en-tête toujours là, et le formulaire de contact quand la formule inclut les prospects.
+ */
+export function structureIssues(content: SiteContent, options: { leads: boolean }): string[] {
+  const types = new Set(content.sections.map((section) => section.type));
+  const issues: string[] = [];
+  if (!types.has('hero')) issues.push('L’en-tête ne peut pas être supprimé.');
+  if (options.leads && !types.has('contact')) {
+    issues.push('Le formulaire de contact est obligatoire : il reçoit vos demandes de devis.');
+  }
+  return issues;
+}
+
+/** Retire une section, et des pages qui l'affichaient (une page vide disparaît). */
+export function removeSection(content: SiteContent, id: string): SiteContent {
+  const without = { ...content, sections: content.sections.filter((s) => s.id !== id) };
+  return { ...without, pages: pagesFor(content, without) };
+}
+
+/** Sections qu'on peut encore ajouter à ce contenu (une seule par type). */
+export function addableSections(content: SiteContent): ComposableSection[] {
+  return COMPOSABLE_SECTIONS.filter((type) => !content.sections.some((s) => s.type === type));
+}
+
+/**
+ * Ajoute une section avec des textes de départ, à modifier ensuite, juste avant les mentions
+ * légales (toujours en dernier), dans sa disposition par défaut.
+ */
+export function addSection(content: SiteContent, type: ComposableSection): SiteContent {
+  const section = sectionSchema.parse({
+    id: ONBOARDING_SECTION_IDS[type],
+    enabled: true,
+    ...NEW_SECTIONS[type],
+    type,
+  });
+  const legal = content.sections.findIndex((s) => s.type === 'legal');
+  const at = legal < 0 ? content.sections.length : legal;
+  return {
+    ...content,
+    sections: [...content.sections.slice(0, at), section, ...content.sections.slice(at)],
+  };
+}
+
+const NEW_SECTIONS: Readonly<Record<ComposableSection, Record<string, unknown>>> = {
+  services: {
+    title: 'Nos services',
+    items: [{ title: 'Votre service', description: 'Décrivez ce service en une ou deux phrases.' }],
+  },
+  emergency: {
+    title: 'Une urgence ?',
+    text: 'Appelez-nous : nous intervenons rapidement.',
+  },
+  gallery: { title: 'Nos réalisations', items: [] },
+  reviews: { title: 'Ils nous font confiance', items: [] },
+  area: { title: 'Zone d’intervention', cities: [] },
+  contact: { title: 'Contactez-nous' },
+};
