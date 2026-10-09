@@ -116,9 +116,6 @@
         (removed)="remove($event)"
         (added)="add($event)"
       />
-      @if (advanced() && multiPage()) {
-        <vt-pages-card />
-      }
       @if (selected(); as current) {
         <vt-card class="border-selection-ring">
           <div class="flex items-center justify-between gap-2">
@@ -134,6 +131,9 @@
             [multiPage]="multiPage()"
           />
         </vt-card>
+      }
+      @if (advanced() && multiPage()) {
+        <vt-pages-card />
       }
       <vt-identity-card />
     </div>

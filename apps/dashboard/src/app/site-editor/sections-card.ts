@@ -1,5 +1,16 @@
 import { CdkDrag, type CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  afterNextRender,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
@@ -74,7 +85,7 @@ function plural(count: number, word: string): string {
             cdkDrag
             [cdkDragDisabled]="!movable(section)"
             cdkDragLockAxis="y"
-            class="group flex items-center gap-2 rounded-control border-b border-line-soft px-2 py-[11px] last:border-b-0"
+            class="group relative flex flex-wrap items-center gap-2.5 rounded-control lg:flex-nowrap border-b border-line-soft px-2 py-[11px] last:border-b-0"
             [class.bg-selection]="section.id === selectedId()"
             [class.bg-surface]="section.id !== selectedId()"
           >
@@ -111,15 +122,16 @@ function plural(count: number, word: string): string {
             </button>
             @if (advanced() && movable(section)) {
               <span
-                class="flex gap-0.5 opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+                class="flex basis-full justify-end gap-0.5 max-lg:order-last lg:pointer-events-none lg:basis-auto lg:absolute lg:top-1/2 lg:right-14 lg:-translate-y-1/2 lg:rounded-control lg:bg-surface lg:opacity-0 lg:shadow-sm lg:group-focus-within:pointer-events-auto lg:group-focus-within:opacity-100 lg:group-hover:pointer-events-auto lg:group-hover:opacity-100"
               >
                 <button
                   vtButton
                   variant="ghost"
                   size="icon-sm"
+                  class="size-11 lg:size-8"
                   [attr.aria-label]="'Monter ' + label(section)"
                   [disabled]="i <= 1"
-                  (click)="moved.emit({ from: i, to: i - 1 })"
+                  (click)="move(section, i, i - 1)"
                 >
                   <ng-icon name="lucideArrowUp" size="14" aria-hidden="true" />
                 </button>
@@ -127,9 +139,10 @@ function plural(count: number, word: string): string {
                   vtButton
                   variant="ghost"
                   size="icon-sm"
+                  class="size-11 lg:size-8"
                   [attr.aria-label]="'Descendre ' + label(section)"
                   [disabled]="i >= count - 2"
-                  (click)="moved.emit({ from: i, to: i + 1 })"
+                  (click)="move(section, i, i + 1)"
                 >
                   <ng-icon name="lucideArrowDown" size="14" aria-hidden="true" />
                 </button>
@@ -138,11 +151,15 @@ function plural(count: number, word: string): string {
                     vtButton
                     variant="ghost"
                     size="icon-sm"
+                    class="size-11 lg:size-8"
                     [attr.aria-label]="'Supprimer ' + label(section)"
                     (click)="remove(section)"
                   >
                     <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />
                   </button>
+                } @else {
+                  <!-- Colonne de la corbeille réservée : les flèches restent alignées. -->
+                  <span class="size-11 lg:size-8" aria-hidden="true"></span>
                 }
               </span>
             }
@@ -155,6 +172,7 @@ function plural(count: number, word: string): string {
           </li>
         }
       </ol>
+      <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
       @if (advanced()) {
         @if (addable().length) {
           <div class="mt-2 flex items-center gap-2 border-t border-line-soft pt-3">
@@ -168,17 +186,24 @@ function plural(count: number, word: string): string {
               vtButton
               variant="secondary"
               size="sm"
+              class="h-11 lg:h-[34px]"
               (click)="added.emit($any(addSelect.value))"
             >
               <ng-icon name="lucidePlus" size="14" aria-hidden="true" />
               Ajouter
             </button>
           </div>
+        } @else {
+          <p class="mt-2 border-t border-line-soft pt-3 text-xs text-muted">
+            Toutes les sections sont déjà sur votre site : supprimez-en une pour la remplacer.
+          </p>
         }
       } @else {
         <p class="mt-2 border-t border-line-soft pt-3 text-xs text-muted">
           Réorganiser, ajouter ou supprimer des sections :
-          <a routerLink="/abonnement" class="font-semibold text-primary hover:text-primary-dark"
+          <a
+            routerLink="/abonnement"
+            class="inline-flex min-h-11 items-center font-semibold text-primary hover:text-primary-dark lg:inline lg:min-h-0"
             >formule Premium</a
           >.
         </p>
@@ -202,6 +227,9 @@ export class SectionsCard {
   readonly added = output<ComposableSection>();
 
   protected readonly labels = SECTION_LABELS;
+  protected readonly announcement = signal('');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** L'en-tête reste en haut et les mentions légales en bas (vérifié aussi par l'API). */
   protected movable(section: Section): boolean {
@@ -218,7 +246,23 @@ export class SectionsCard {
 
   protected remove(section: Section): void {
     const message = `Supprimer « ${this.label(section)} » ? Ses textes et photos seront retirés du brouillon (les versions publiées restent dans l’historique).`;
-    if (window.confirm(message)) this.removed.emit(section.id);
+    if (!window.confirm(message)) return;
+    this.removed.emit(section.id);
+    this.announcement.set(`${this.label(section)} supprimée.`);
+    // Le bouton disparaît avec sa ligne : le focus va sur l'ajout de section.
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('#section-add')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
+  }
+
+  protected move(section: Section, from: number, to: number): void {
+    this.moved.emit({ from, to });
+    this.announcement.set(
+      `${this.label(section)} déplacée en position ${to + 1} sur ${this.sections().length}.`,
+    );
   }
 
   protected label(section: Section): string {
@@ -230,8 +274,9 @@ export class SectionsCard {
   }
 
   protected drop(event: CdkDragDrop<unknown>): void {
-    if (event.previousIndex !== event.currentIndex) {
-      this.moved.emit({ from: event.previousIndex, to: event.currentIndex });
+    const section = this.sections()[event.previousIndex];
+    if (section && event.previousIndex !== event.currentIndex) {
+      this.move(section, event.previousIndex, event.currentIndex);
     }
   }
 }

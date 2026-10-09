@@ -52,7 +52,7 @@ export class SectionForm {
   protected readonly variants = computed(() =>
     SECTION_VARIANTS[this.section().type].map((variant) => ({
       variant,
-      label: VARIANT_LABELS[`${this.section().type}:${variant}`] ?? variant,
+      label: capitalize(VARIANT_LABELS[`${this.section().type}:${variant}`] ?? variant),
     })),
   );
   /** Pages où placer la section (jamais l'en-tête ni les mentions légales). */
@@ -191,4 +191,8 @@ function replaceAt<T>(items: readonly T[], index: number, value: T): T[] {
 
 function removeAt<T>(items: readonly T[], index: number): T[] {
   return items.filter((_item, position) => position !== index);
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }

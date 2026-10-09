@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { HOME_ONLY_SECTIONS, SECTION_LABELS, type SitePage, slugify } from '@vitrio/site-schema';
 import { Button, Card, Field, Select, TextInput } from '@vitrio/ui';
@@ -17,7 +25,8 @@ import { SiteEditorStore } from './site-editor-store';
     <vt-card title="Pages du site" class="gap-3">
       <p class="text-xs text-muted">
         L’accueil affiche les sections placées sur aucune page. Une page sans section visible
-        n’apparaît pas sur le site.
+        n’apparaît pas sur le site. Pour placer une section sur une page, ouvrez-la : « Afficher sur
+        ».
       </p>
       @for (message of globalErrors(); track message) {
         <p class="text-[13px] font-medium text-error" role="alert">{{ message }}</p>
@@ -38,7 +47,7 @@ import { SiteEditorStore } from './site-editor-store';
           </vt-field>
           <vt-field
             label="Adresse"
-            hint="Après le nom de domaine, par exemple /nos-services."
+            hint="Après le nom de domaine, par exemple : nos-services"
             [controlId]="'page-' + i + '-slug'"
             [error]="error(i, 'slug')"
           >
@@ -63,7 +72,13 @@ import { SiteEditorStore } from './site-editor-store';
               (input)="patch(i, { description: value($event) })"
             />
           </vt-field>
-          <button vtButton variant="ghost" size="sm" class="self-start" (click)="remove(i)">
+          <button
+            vtButton
+            variant="ghost"
+            size="sm"
+            class="h-11 self-start lg:h-[34px]"
+            (click)="remove(i)"
+          >
             <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />
             Supprimer la page<span class="sr-only"> {{ page.title }}</span>
           </button>
@@ -77,7 +92,13 @@ import { SiteEditorStore } from './site-editor-store';
               <option [value]="option.id">{{ option.label }}</option>
             }
           </select>
-          <button vtButton variant="secondary" size="sm" (click)="add(section.value)">
+          <button
+            vtButton
+            variant="secondary"
+            size="sm"
+            class="h-11 lg:h-[34px]"
+            (click)="add(section.value)"
+          >
             <ng-icon name="lucidePlus" size="14" aria-hidden="true" />
             Nouvelle page
           </button>
@@ -88,6 +109,8 @@ import { SiteEditorStore } from './site-editor-store';
 })
 export class PagesCard {
   private readonly store = inject(SiteEditorStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /** Limite du schéma partagé (`pages`, 6 au plus). */
   protected readonly maxPages = 6;
@@ -162,5 +185,12 @@ export class PagesCard {
       ...content,
       pages: content.pages.filter((_page, i) => i !== index),
     }));
+    // Le bouton disparaît avec la page : le focus va sur « Nouvelle page ».
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('#page-add')?.focus(),
+      {
+        injector: this.injector,
+      },
+    );
   }
 }

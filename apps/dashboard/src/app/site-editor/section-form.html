@@ -1,6 +1,10 @@
 @if (advanced()) {
   @if (variants().length > 1) {
-    <vt-field label="Disposition" [controlId]="id('variant')">
+    <vt-field
+      label="Disposition"
+      hint="Sans ce qu’il lui faut (une photo, 5 photos pour la galerie), la disposition d’origine s’affiche."
+      [controlId]="id('variant')"
+    >
       <select vtSelect [id]="id('variant')" (change)="patch($any({ variant: value($event) }))">
         @for (option of variants(); track option.variant) {
           <option [value]="option.variant" [selected]="option.variant === section().variant">
