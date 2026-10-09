@@ -43,6 +43,8 @@ const FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = {
   appointments: 'La prise de rendez-vous',
   multiPage: 'Le site sur plusieurs pages',
   advancedEditor: 'L’éditeur avancé',
+  proModels: 'Les modèles Pro',
+  premiumModels: 'Les modèles Premium',
 };
 
 const INVOICE_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {

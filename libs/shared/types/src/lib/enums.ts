@@ -7,11 +7,37 @@
 export const SITE_STATUSES = ['ONBOARDING', 'ACTIVE', 'SUSPENDED', 'CLOSED'] as const;
 export type SiteStatus = (typeof SITE_STATUSES)[number];
 
-export const SITE_STYLES = ['MODERN', 'CLASSIC', 'WARM'] as const;
+/**
+ * Styles des sites (identité visuelle, apps/sites/src/styles.css). Les trois premiers sont
+ * ceux d'avant les modèles par formule (étape 25) : toujours rendus, plus proposés.
+ */
+export const SITE_STYLES = [
+  'MODERN',
+  'CLASSIC',
+  'WARM',
+  'SOCLE',
+  'ECLAT',
+  'CLAIR',
+  'EDITORIAL',
+  'NOIR',
+  'BISTROT',
+  'PRESTIGE',
+  'GALERIE',
+  'HORIZON',
+] as const;
 export type SiteStyle = (typeof SITE_STYLES)[number];
 
 /** Typographie du site (paire de polices auto-hébergées par apps/sites). */
-export const SITE_FONTS = ['MODERN', 'ELEGANT', 'ROUNDED'] as const;
+export const SITE_FONTS = [
+  'MODERN',
+  'ELEGANT',
+  'ROUNDED',
+  'CONDENSED',
+  'EDITORIAL',
+  'GROTESK',
+  'LUXE',
+  'DISPLAY',
+] as const;
 export type SiteFont = (typeof SITE_FONTS)[number];
 
 export const AI_GENERATION_STATUSES = ['QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED'] as const;

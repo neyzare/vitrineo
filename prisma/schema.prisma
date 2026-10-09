@@ -102,6 +102,15 @@ enum SiteStyle {
   MODERN
   CLASSIC
   WARM
+  SOCLE
+  ECLAT
+  CLAIR
+  EDITORIAL
+  NOIR
+  BISTROT
+  PRESTIGE
+  GALERIE
+  HORIZON
 }
 
 /// Typographie du site : paire de polices auto-hébergées par apps/sites.
@@ -109,6 +118,11 @@ enum SiteFont {
   MODERN
   ELEGANT
   ROUNDED
+  CONDENSED
+  EDITORIAL
+  GROTESK
+  LUXE
+  DISPLAY
 }
 
 model Site {

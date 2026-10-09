@@ -7,6 +7,7 @@ import {
   planFor,
   stripeLookupKey,
 } from './plans';
+import { OFFERED_SITE_STYLES, styleAllowed, stylePlan } from './site-editor';
 
 describe('plans', () => {
   it('définit un prix pour chaque formule, l’annuel offrant 2 mois', () => {
@@ -38,5 +39,20 @@ describe('plans', () => {
 
   it('nomme les prix Stripe de façon stable', () => {
     expect(stripeLookupKey('pro', 'YEAR')).toBe('vitrio_pro_yearly');
+  });
+});
+
+describe('styles par formule', () => {
+  it('réserve chaque style à sa formule, la formule inconnue n’a que l’Essentiel', () => {
+    expect(styleAllowed('SOCLE', null)).toBe(true);
+    expect(styleAllowed('EDITORIAL', 'essentiel')).toBe(false);
+    expect(styleAllowed('EDITORIAL', 'pro')).toBe(true);
+    expect(styleAllowed('PRESTIGE', 'pro')).toBe(false);
+    expect(styleAllowed('PRESTIGE', 'premium')).toBe(true);
+    expect(OFFERED_SITE_STYLES.map(stylePlan)).toEqual([
+      ...Array<string>(3).fill('essentiel'),
+      ...Array<string>(3).fill('pro'),
+      ...Array<string>(3).fill('premium'),
+    ]);
   });
 });
