@@ -6,7 +6,17 @@ import { DEMO_SITES_PORT } from '../../playwright.demo.config';
 // Lancement : `pnpm nx model-thumbnails e2e`, puis commiter apps/landing/public/modeles/.
 
 // Identifiants de SITE_MODELS (libs/shared/site-schema) : le projet e2e n'importe pas les libs.
-const MODEL_IDS = ['atelier', 'chantier', 'cocon', 'cabinet', 'comptoir', 'studio'];
+const MODEL_IDS = [
+  'socle',
+  'eclat',
+  'clair',
+  'editorial',
+  'noir',
+  'bistrot',
+  'prestige',
+  'galerie',
+  'horizon',
+];
 
 for (const id of MODEL_IDS) {
   test(`miniature du modèle ${id}`, async ({ page }) => {
