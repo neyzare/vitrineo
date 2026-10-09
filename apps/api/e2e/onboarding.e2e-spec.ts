@@ -115,8 +115,8 @@ describe('Inscription en 6 étapes (e2e)', () => {
       .body as AiGenerationResponse<SiteContent>;
     expect(requested.generation?.status).toBe('QUEUED');
     expect(requested.usedFallback).toBe(true);
-    // Style du métier (plombier : Moderne) tant que l'IA n'a rien proposé.
-    expect(requested.recommendedStyle).toBe('MODERN');
+    // Style du métier (plombier : Socle) tant que l'IA n'a rien proposé.
+    expect(requested.recommendedStyle).toBe('SOCLE');
     const twice = (await post(cookie, `/api/sites/${siteId}/onboarding/generation`).expect(201))
       .body as AiGenerationResponse;
     expect(twice.generation?.id).toBe(requested.generation?.id);
@@ -126,11 +126,11 @@ describe('Inscription en 6 étapes (e2e)', () => {
       where: { id: requested.generation?.id ?? '' },
       data: {
         status: 'SUCCEEDED',
-        // Composition de l'IA : style Classique, contact centré, services en liste.
+        // Composition de l'IA : style Clair, contact centré, services en liste.
         output: {
           ...COPY,
           composition: {
-            style: 'CLASSIC',
+            style: 'CLAIR',
             hero: 'centered',
             sections: [
               { type: 'services', variant: 'list' },
@@ -146,7 +146,7 @@ describe('Inscription en 6 étapes (e2e)', () => {
     const written = (await get(cookie, `/api/sites/${siteId}/onboarding/generation`).expect(200))
       .body as AiGenerationResponse<SiteContent>;
     expect(written.usedFallback).toBe(false);
-    expect(written.recommendedStyle).toBe('CLASSIC');
+    expect(written.recommendedStyle).toBe('CLAIR');
     expect(
       written.content?.sections.map((section) => `${section.type}:${section.variant}`),
     ).toEqual(expect.arrayContaining(['hero:centered', 'services:list', 'contact:centered']));
@@ -224,27 +224,34 @@ describe('Inscription en 6 étapes (e2e)', () => {
     const { siteId } = (await post(first, '/api/onboarding', { trade: 'coiffeur' }).expect(201))
       .body as OnboardingResponse;
     await put(first, siteId, 'model', { model: 'modele-inconnu' }).expect(400);
-    await put(first, siteId, 'model', { model: 'atelier' }).expect(200);
+    await put(first, siteId, 'model', { model: 'socle' }).expect(200);
 
     // Second appareil (autre session) : le modèle est relu côté serveur.
     const second = await login(e2e, email, PASSWORD);
     const resumed = (await get(second, `/api/sites/${siteId}/onboarding`).expect(200))
       .body as OnboardingResponse<{ model?: { model: string | null } }>;
-    expect(resumed.answers.model).toEqual({ model: 'atelier' });
+    expect(resumed.answers.model).toEqual({ model: 'socle' });
     await put(second, siteId, 'activity', { ...ACTIVITY, emergency: false }).expect(200);
-    // Style du modèle conseillé à l'étape Style (Atelier : Moderne, alors qu'un coiffeur sans
-    // modèle aurait Chaleureux).
+    // Style du modèle conseillé à l'étape Style (Socle, alors qu'un coiffeur sans modèle aurait
+    // Éclat).
     const generation = (await get(second, `/api/sites/${siteId}/onboarding/generation`).expect(200))
       .body as AiGenerationResponse;
-    expect(generation.recommendedStyle).toBe('MODERN');
+    expect(generation.recommendedStyle).toBe('SOCLE');
     await put(second, siteId, 'legal', LEGAL).expect(200);
+    // Style Premium avec la formule Pro : mise en ligne refusée (formule imposée par le style).
     await put(second, siteId, 'style', {
-      style: 'WARM',
+      style: 'PRESTIGE',
       primaryColor: '#BE123C',
-      font: 'ROUNDED',
+      font: 'LUXE',
     }).expect(200);
     await put(second, siteId, 'domain', { slug }).expect(200);
     await put(second, siteId, 'plan', { plan: 'pro' }).expect(200);
+    await post(second, `/api/sites/${siteId}/onboarding/launch`).expect(400);
+    await put(second, siteId, 'style', {
+      style: 'ECLAT',
+      primaryColor: '#BE123C',
+      font: 'EDITORIAL',
+    }).expect(200);
     await post(second, `/api/sites/${siteId}/onboarding/launch`).expect(201);
 
     const live = (
@@ -255,7 +262,7 @@ describe('Inscription en 6 étapes (e2e)', () => {
         .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
         .expect(200)
     ).body as SiteRenderResponse<SiteContent>;
-    // Site construit sur le modèle « Atelier », adapté au coiffeur (ni urgences ni zone) : ordre
+    // Site construit sur le modèle « Socle », adapté au coiffeur (ni urgences ni zone) : ordre
     // et dispositions du modèle, différents de la composition par défaut d'un coiffeur.
     expect(live.content.sections.map((section) => `${section.type}:${section.variant}`)).toEqual([
       'hero:split',
@@ -272,18 +279,18 @@ describe('Inscription en 6 étapes (e2e)', () => {
       await e2e
         .http()
         .get('/api/internal/sites/by-host')
-        .query({ host: 'modele-cocon.localhost' })
+        .query({ host: 'modele-eclat.localhost' })
         .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
         .expect(200)
     ).body as SiteRenderResponse<SiteContent>;
-    expect(sample).toMatchObject({ style: 'WARM', preview: true });
+    expect(sample).toMatchObject({ style: 'ECLAT', preview: true });
     // Aucun prospect possible pour un site d'exemple (aucun site en base).
     await e2e
       .http()
       .post('/api/internal/sites/leads')
       .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
       .send({
-        host: 'modele-cocon.localhost',
+        host: 'modele-eclat.localhost',
         clientIp: '203.0.113.9',
         name: 'Visiteur',
         phone: '06 45 78 12 90',
@@ -304,9 +311,9 @@ describe('Inscription en 6 étapes (e2e)', () => {
       .expect(404);
     // Hôtes piégés : seul `modele-<id>.<domaine des sites>` exact sert un site d'exemple.
     for (const host of [
-      'modele-cocon.evil.com',
-      'a.modele-cocon.localhost',
-      'modele-cocon.localhost.evil.com',
+      'modele-eclat.evil.com',
+      'a.modele-eclat.localhost',
+      'modele-eclat.localhost.evil.com',
     ]) {
       await e2e
         .http()
@@ -319,7 +326,7 @@ describe('Inscription en 6 étapes (e2e)', () => {
     await e2e
       .http()
       .get('/api/internal/sites/by-host')
-      .query({ host: 'Modele-Cocon.localhost:4300' })
+      .query({ host: 'Modele-Eclat.localhost:4300' })
       .set(INTERNAL_TOKEN_HEADER, DEV_INTERNAL_API_TOKEN)
       .expect(200);
   });

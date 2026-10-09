@@ -40,7 +40,11 @@ import {
   type LaunchChecklistResponse,
   ONBOARDING_ERRORS,
   type OnboardingResponse,
+  PLAN_DETAILS,
+  SITE_STYLE_LABELS,
   type SiteRenderResponse,
+  styleAllowed,
+  stylePlan,
   type SlugAvailabilityResponse,
   type StartOnboardingRequest,
 } from '@vitrio/shared-types';
@@ -763,6 +767,13 @@ function completeAnswers(site: { onboarding: Prisma.JsonValue }): CompleteOnboar
   }
   const issue = slugIssue(parsed.data.domain.slug);
   if (issue) throw new BadRequestException(issue);
+  // Modèle ou style Pro et Premium : la formule choisie doit le comprendre.
+  const { style } = parsed.data.style;
+  if (!styleAllowed(style, parsed.data.plan.plan)) {
+    throw new BadRequestException(
+      `Le style ${SITE_STYLE_LABELS[style]} demande la formule ${PLAN_DETAILS[stylePlan(style)].label}.`,
+    );
+  }
   return parsed.data;
 }
 
