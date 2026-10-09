@@ -304,8 +304,8 @@ export function frenchDate(
               </div>
             }
             <div class="flex gap-2">
-              <dt class="w-28 shrink-0 text-muted">Engagement</dt>
-              <dd class="font-medium">Aucun, résiliable en ligne</dd>
+              <dt class="w-28 shrink-0 text-muted">Résiliation</dt>
+              <dd class="font-medium">En ligne, à la fin de la période payée</dd>
             </div>
           </dl>
         </vt-card>

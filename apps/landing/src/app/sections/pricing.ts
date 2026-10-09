@@ -57,7 +57,7 @@ export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
       <vl-section-heading
         headingId="tarifs-title"
         title="Un prix clair, sans surprise"
-        subtitle="Sans engagement. Nom de domaine inclus dans toutes les formules."
+        subtitle="Site sécurisé et nom de domaine inclus dans toutes les formules."
       />
       <ul class="grid w-full gap-5 lg:grid-cols-3">
         @for (plan of plans; track plan) {
