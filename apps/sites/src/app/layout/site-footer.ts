@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { formatDays, formatTime, telHref } from '../core/format';
 import { SITE } from '../core/site';
+import { isSignature } from '../signature/signature';
 
 /** Pied de page : coordonnées, horaires, pages légales. */
 @Component({
@@ -47,6 +48,12 @@ import { SITE } from '../core/site';
         </div>
       }
     </div>
+    @if (signature) {
+      <!-- Styles Premium : le nom en très grand, signature de bas de page (décoratif). -->
+      <p class="sig-wordmark mx-auto max-w-6xl px-5 font-display sm:px-8" aria-hidden="true">
+        {{ business.name }}
+      </p>
+    }
     <div class="border-t border-surface/15">
       <div
         class="mx-auto flex max-w-6xl flex-col items-start gap-x-6 px-5 py-4 text-xs text-surface/70 sm:flex-row sm:items-center sm:px-8"
@@ -75,6 +82,7 @@ import { SITE } from '../core/site';
 export class SiteFooter {
   private readonly site = inject(SITE);
   protected readonly business = this.site.content.business;
+  protected readonly signature = isSignature(this.site.style);
   protected readonly tel = telHref(this.business.phone);
   protected readonly year = new Date().getFullYear();
   protected readonly hours = this.business.hours.map(

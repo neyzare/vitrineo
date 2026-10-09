@@ -682,8 +682,179 @@
   );
 }
 
-/* --- Prestige (Premium) : maison de luxe. Fond nuit, or, serif fin, capitales espacées,
- * losange sous les titres, aucun arrondi. */
+/* ======================================================================================
+ * Mise en page signature des styles Premium (`data-signature`, voir apps/sites signature/) :
+ * introduction et chiffres clés, bandeau défilant, services en index, étapes, nom en très
+ * grand dans le pied de page, apparitions au défilement. Chaque style la décline ensuite.
+ * ====================================================================================== */
+[data-signature] .sig-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+[data-signature] .sig-statement {
+  font-size: clamp(1.75rem, 3.6vw, 3.1rem);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  text-wrap: pretty;
+}
+[data-signature] .sig-facts {
+  border-top: 1px solid var(--color-line);
+}
+[data-signature] .sig-fact {
+  padding: 28px 24px 0 0;
+}
+@media (min-width: 64rem) {
+  [data-signature] .sig-fact + .sig-fact {
+    padding-left: 28px;
+    border-left: 1px solid var(--color-line);
+  }
+}
+[data-signature] .sig-fact dd {
+  font-size: clamp(1.6rem, 2.8vw, 2.5rem);
+  line-height: 1.05;
+}
+
+[data-signature] .sig-marquee {
+  border-block: 1px solid var(--color-line);
+  background: var(--color-surface);
+  padding-block: 26px;
+}
+[data-signature] .sig-marquee-item {
+  display: flex;
+  align-items: center;
+  gap: 2.5rem;
+  padding-right: 2.5rem;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+[data-signature] .sig-marquee-item::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-signature] .sig-marquee-track {
+    animation: sig-marquee 45s linear infinite;
+  }
+}
+@keyframes sig-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+[data-signature] .sig-services {
+  counter-reset: none;
+  border-bottom: 1px solid var(--color-line);
+}
+[data-signature] .sig-service {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 1rem 1.5rem;
+  align-items: start;
+  padding-block: 2.25rem;
+  border-top: 1px solid var(--color-line);
+}
+[data-signature] .sig-service-number {
+  font-size: 1.25rem;
+  padding-top: 0.6rem;
+  color: var(--color-muted);
+}
+[data-signature] .sig-service-text h3 {
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  line-height: 1.05;
+}
+[data-signature] .sig-service-text p {
+  max-width: 36rem;
+}
+[data-signature] .sig-service-image {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+@media (min-width: 48rem) {
+  [data-signature] .sig-service {
+    grid-template-columns: 5rem 1fr 18rem;
+    align-items: center;
+    gap: 2.5rem;
+  }
+  [data-signature] .sig-service-image {
+    grid-column: 3;
+    grid-row: 1;
+    aspect-ratio: 4 / 3;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-signature] .sig-service:hover .sig-service-image {
+    transform: scale(1.03);
+  }
+}
+
+[data-signature] .sig-step {
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--color-line);
+}
+[data-signature] .sig-step-number {
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  line-height: 1;
+  color: var(--color-primary);
+}
+
+/* Zone d'intervention : sans encadré, les communes en grand. */
+[data-signature] vs-area-section .style-card {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+[data-signature] vs-area-section ul {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+
+[data-signature] .sig-wordmark {
+  padding-top: 2.5rem;
+  font-size: clamp(3.25rem, 12vw, 10.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  color: color-mix(in srgb, var(--color-surface) 92%, transparent);
+}
+
+@keyframes sig-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-signature] main > :not(vs-hero-section) > div,
+    [data-signature] .sig-service,
+    [data-signature] .sig-step {
+      animation: sig-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 30%;
+    }
+  }
+}
+
+/* --- Prestige (Premium) : maison de luxe. Fond nuit, or, serif fin, en-tête plein écran
+ * encadré d'un filet doré, capitales espacées, losange sous les titres. */
 [data-style='PRESTIGE'] {
   --color-primary: #c8a96a;
   --color-primary-soft: #1b1920;
@@ -703,8 +874,8 @@
   --color-accent-hover: #d8bd85;
   --color-accent-soft: #1d1a15;
   --color-accent-border: #c8a96a;
-  --color-mint: #c8a96a;
-  --color-mint-ink: #111014;
+  --color-mint: transparent;
+  --color-mint-ink: #c8a96a;
   --color-danger-soft: #3b1212;
   --color-danger-ink: #fca5a5;
   --radius-field: 0;
@@ -722,29 +893,85 @@
   --band-accent: #c8a96a;
   --band-focus: #c8a96a;
 }
-[data-style='PRESTIGE'] .hero-veil {
-  opacity: 1;
-  background: linear-gradient(90deg, rgb(11 10 13 / 0.92) 0%, rgb(11 10 13 / 0.75) 60%, rgb(11 10 13 / 0.4));
-}
 [data-style='PRESTIGE'] .font-display {
   font-weight: 400;
 }
+[data-style='PRESTIGE'] .hero-veil {
+  opacity: 1;
+  background:
+    linear-gradient(0deg, rgb(11 10 13 / 0.95) 0%, rgb(11 10 13 / 0.35) 55%, rgb(11 10 13 / 0.55)),
+    linear-gradient(90deg, rgb(11 10 13 / 0.75), transparent 70%);
+}
+[data-style='PRESTIGE'] vs-hero-section .on-photo {
+  min-height: min(92vh, 880px);
+  align-items: flex-end;
+  padding-block: 8rem 6rem;
+}
+/* Filet doré posé à l'intérieur de l'en-tête (écrans moyens et plus : sur mobile, il
+   toucherait les boutons). */
+@media (min-width: 48rem) {
+  [data-style='PRESTIGE'] vs-hero-section.relative::after {
+    content: '';
+    position: absolute;
+    inset: 18px;
+    border: 1px solid rgb(200 169 106 / 0.45);
+    pointer-events: none;
+  }
+}
 [data-style='PRESTIGE'] vs-hero-section h1 {
-  font-size: clamp(2.6rem, 6vw, 4.75rem);
-  line-height: 1;
+  font-size: clamp(2.8rem, 7vw, 5.75rem);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+}
+[data-style='PRESTIGE'] vs-hero-section .bg-mint {
+  padding-inline: 0;
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
 }
 [data-style='PRESTIGE'] .section-title {
   text-align: center;
-  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  font-weight: 300;
 }
 [data-style='PRESTIGE'] .section-title::after {
   content: '';
   display: block;
   width: 9px;
   height: 9px;
-  margin: 20px auto 0;
+  margin: 22px auto 0;
   border: 1px solid var(--color-accent);
   transform: rotate(45deg);
+}
+[data-style='PRESTIGE'] .sig-statement {
+  font-weight: 300;
+  font-style: italic;
+}
+[data-style='PRESTIGE'] .sig-eyebrow,
+[data-style='PRESTIGE'] .sig-service-number {
+  color: var(--color-accent);
+}
+[data-style='PRESTIGE'] .sig-marquee {
+  background: #0b0a0d;
+}
+[data-style='PRESTIGE'] .sig-marquee-item {
+  font-style: italic;
+  font-weight: 300;
+  color: #cdbfa6;
+}
+[data-style='PRESTIGE'] .sig-marquee-item::after {
+  color: var(--color-accent);
+}
+[data-style='PRESTIGE'] .sig-service-text h3 {
+  font-weight: 300;
+}
+[data-style='PRESTIGE'] .sig-service-image {
+  filter: saturate(0.8) contrast(1.05);
+}
+[data-style='PRESTIGE'] .sig-step-number {
+  font-weight: 300;
+  font-style: italic;
 }
 [data-style='PRESTIGE'] .style-button {
   text-transform: uppercase;
@@ -768,6 +995,10 @@
 [data-style='PRESTIGE'] vs-site-footer {
   border-top: 1px solid rgb(200 169 106 / 0.35);
 }
+[data-style='PRESTIGE'] .sig-wordmark {
+  font-weight: 300;
+  color: #c8a96a;
+}
 [data-style='PRESTIGE'] vs-emergency-section :is(h2, p) {
   color: #f3ead8;
 }
@@ -776,20 +1007,20 @@
   color: #111014;
 }
 
-/* --- Galerie (Premium) : portfolio. Blanc pur, noir et blanc, grand serif, photos plein
- * cadre qui reprennent leurs couleurs au survol. */
+/* --- Galerie (Premium) : portfolio. Blanc pur, noir et blanc, en-tête plein écran au titre
+ * immense, index des services en très grand, photos qui reprennent leurs couleurs au survol. */
 [data-style='GALERIE'] {
   --color-primary: #0a0a0a;
   --color-primary-soft: #f4f4f4;
   --color-primary-dark: #0a0a0a;
-  --color-background: #ffffff;
+  --color-background: #f6f6f4;
   --color-ink: #0a0a0a;
   --color-ink-2: #262626;
   --color-muted: #525252;
-  --color-line: #e5e5e5;
-  --color-line-soft: #f0f0f0;
-  --color-mint: #ffffff;
-  --color-mint-ink: #0a0a0a;
+  --color-line: #dedede;
+  --color-line-soft: #ececec;
+  --color-mint: transparent;
+  --color-mint-ink: #ffffff;
   --radius-field: 0;
   --radius-tile: 0;
   --radius-card: 0;
@@ -807,41 +1038,73 @@
 }
 [data-style='GALERIE'] .hero-veil {
   opacity: 1;
-  background: linear-gradient(0deg, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.55) 55%, rgb(0 0 0 / 0.25));
-}
-[data-style='GALERIE'] vs-hero-section h1 {
-  font-size: clamp(2.75rem, 7vw, 5.5rem);
-  line-height: 0.98;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.9) 0%, rgb(0 0 0 / 0.62) 55%, rgb(0 0 0 / 0.3));
 }
 [data-style='GALERIE'] vs-hero-section .on-photo {
-  min-height: min(82vh, 760px);
+  min-height: min(94vh, 900px);
   align-items: flex-end;
+  padding-block: 8rem 4.5rem;
+}
+[data-style='GALERIE'] vs-hero-section .on-photo > div {
+  max-width: 64rem;
+}
+[data-style='GALERIE'] vs-hero-section h1 {
+  font-size: clamp(3rem, 9vw, 8rem);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+}
+[data-style='GALERIE'] vs-hero-section .bg-mint {
+  padding-inline: 0;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 [data-style='GALERIE'] .section-title {
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  line-height: 1;
+  font-size: clamp(2.75rem, 6vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
 }
-[data-style='GALERIE'] .section-title::after {
-  content: '';
-  display: block;
-  height: 1px;
-  margin-top: 22px;
-  background: var(--color-ink);
+[data-style='GALERIE'] .sig-statement {
+  font-size: clamp(2rem, 4.4vw, 3.75rem);
+  line-height: 1.08;
 }
-[data-style='GALERIE'] main img:not(.hero-photo) {
+[data-style='GALERIE'] .sig-marquee {
+  background: #0a0a0a;
+  border: 0;
+}
+[data-style='GALERIE'] .sig-marquee-item {
+  color: #fff;
+  font-size: clamp(1.75rem, 3.4vw, 3rem);
+}
+[data-style='GALERIE'] .sig-service-text h3 {
+  font-size: clamp(2.25rem, 5vw, 4.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+[data-style='GALERIE'] .sig-service-number {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.2em;
+}
+[data-style='GALERIE'] main img:not(vs-hero-section img) {
   filter: grayscale(1);
-  transition: filter 0.4s ease;
+  transition:
+    filter 0.5s ease,
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 [data-style='GALERIE'] main img:hover,
-[data-style='GALERIE'] vs-hero-section img {
+[data-style='GALERIE'] .sig-service:hover img {
   filter: none;
+}
+[data-style='GALERIE'] .sig-step-number {
+  color: var(--color-ink);
 }
 [data-style='GALERIE'] vs-gallery-section ul {
   gap: 6px;
 }
 @media (min-width: 48rem) {
   [data-style='GALERIE'] vs-gallery-section ul {
-    grid-auto-rows: 260px;
+    grid-auto-rows: 280px;
   }
 }
 [data-style='GALERIE'] .style-button {
@@ -860,7 +1123,8 @@
   background: #fff;
   color: #0a0a0a;
 }
-[data-style='GALERIE'] .band-light .style-button.bg-accent {
+[data-style='GALERIE'] .band-light .style-button.bg-accent,
+[data-style='GALERIE'] .on-dark .on-light .style-button.bg-accent {
   background: #0a0a0a;
   color: #fff;
 }
@@ -868,18 +1132,22 @@
   background: #fff;
   border: 1px solid var(--color-line);
 }
+[data-style='GALERIE'] vs-site-footer {
+  --color-ink: #0a0a0a;
+}
 
-/* --- Horizon (Premium) : énergie. En-tête en dégradé lumineux, typographie XXL, cartes en
- * verre dépoli, titres dégradés, boutons en pilule. */
+/* --- Horizon (Premium) : énergie. En-tête en dégradé lumineux et typographie XXL, photo en
+ * large sous le titre, services en mosaïque de cartes, numéros en dégradé, boutons pilule. */
 [data-style='HORIZON'] {
   --horizon-deep: color-mix(in srgb, var(--site-primary) 70%, black);
   --horizon-glow: color-mix(in srgb, var(--site-primary) 55%, #ec4899);
+  --horizon-gradient: linear-gradient(120deg, var(--site-primary), var(--horizon-glow));
   --color-primary: var(--site-primary);
   --color-primary-soft: color-mix(in srgb, var(--site-primary) 9%, white);
   --color-primary-dark: color-mix(in srgb, var(--site-primary) 80%, black);
   --color-background: color-mix(in srgb, var(--site-primary) 5%, white);
   --color-line: color-mix(in srgb, var(--site-primary) 14%, white);
-  --color-mint: rgb(255 255 255 / 0.18);
+  --color-mint: rgb(255 255 255 / 0.16);
   --color-mint-ink: #ffffff;
   --radius-field: 14px;
   --radius-tile: 20px;
@@ -903,29 +1171,117 @@
     var(--horizon-deep);
 }
 [data-style='HORIZON'] vs-hero-section h1 {
-  font-size: clamp(2.5rem, 7vw, 5.25rem);
-  line-height: 1;
+  font-size: clamp(2.75rem, 8.5vw, 7rem);
+  line-height: 0.95;
 }
-[data-style='HORIZON'] vs-hero-section .on-photo,
-[data-style='HORIZON'] vs-hero-section > div {
-  padding-block: clamp(4rem, 10vw, 8rem);
+[data-style='HORIZON'] vs-hero-section .bg-mint {
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(255 255 255 / 0.3);
+}
+[data-style='HORIZON'] .sig-hero-frame img {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: 0 40px 90px rgb(0 0 0 / 0.35);
 }
 [data-style='HORIZON'] .hero-veil {
   background: linear-gradient(120deg, color-mix(in srgb, var(--horizon-deep) 94%, transparent), color-mix(in srgb, var(--horizon-glow) 70%, transparent));
 }
-[data-style='HORIZON'] .section-title {
-  background: linear-gradient(90deg, var(--color-ink), var(--color-primary-dark) 70%);
+[data-style='HORIZON'] :is(.section-title, .sig-step-number, .sig-service-number, .sig-fact dd) {
+  background: linear-gradient(90deg, var(--color-ink), var(--color-primary-dark) 55%, var(--horizon-glow));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   width: fit-content;
+}
+[data-style='HORIZON'] .sig-step-number,
+[data-style='HORIZON'] .sig-service-number {
+  background-image: var(--horizon-gradient);
+}
+[data-style='HORIZON'] .sig-marquee {
+  background: var(--horizon-gradient);
+  border: 0;
+  transform: rotate(-1.5deg) scale(1.03);
+  margin-block: 2rem;
+}
+[data-style='HORIZON'] .sig-marquee-item {
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+[data-style='HORIZON'] main {
+  overflow-x: clip;
+}
+/* Unbounded est très large : textes longs plus petits. */
+[data-style='HORIZON'] .sig-statement {
+  font-size: clamp(1.4rem, 2.6vw, 2.25rem);
+  line-height: 1.25;
+}
+[data-style='HORIZON'] .sig-fact dd {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+}
+/* Services en mosaïque : des cartes, la première en grand. */
+[data-style='HORIZON'] .sig-services {
+  display: grid;
+  gap: 1.25rem;
+  border: 0;
+}
+@media (min-width: 48rem) {
+  [data-style='HORIZON'] .sig-services {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  [data-style='HORIZON'] .sig-service:first-child {
+    grid-row: span 2;
+  }
+}
+@media (min-width: 64rem) {
+  [data-style='HORIZON'] .sig-services {
+    grid-template-columns: 1.3fr 1fr 1fr;
+  }
+}
+[data-style='HORIZON'] .sig-service {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: #fff;
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--site-primary) 12%, transparent);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-style='HORIZON'] .sig-service:hover {
+  transform: translateY(-6px);
+}
+[data-style='HORIZON'] .sig-service-image {
+  order: -1;
+  aspect-ratio: 4 / 3;
+  border-radius: calc(var(--radius-card) - 8px);
+  transform: none;
+}
+[data-style='HORIZON'] .sig-service:first-child .sig-service-image {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 16rem;
+}
+[data-style='HORIZON'] .sig-service-number {
+  font-size: 2.25rem;
+  font-weight: 700;
+  padding: 0;
+}
+[data-style='HORIZON'] .sig-service-text h3 {
+  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
+}
+[data-style='HORIZON'] .sig-step {
+  padding: 2rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: #fff;
 }
 [data-style='HORIZON'] .style-button {
   border-radius: 999px;
   font-weight: 700;
 }
 [data-style='HORIZON'] .style-button.bg-accent {
-  background: linear-gradient(90deg, var(--site-primary), var(--horizon-deep));
+  background: var(--horizon-gradient);
   color: #fff;
   box-shadow: 0 12px 28px color-mix(in srgb, var(--site-primary) 35%, transparent);
 }
@@ -935,7 +1291,7 @@
   box-shadow: 0 12px 28px rgb(0 0 0 / 0.2);
 }
 [data-style='HORIZON'] .on-dark .on-light .style-button.bg-accent {
-  background: linear-gradient(90deg, var(--site-primary), var(--horizon-deep));
+  background: var(--horizon-gradient);
   color: #fff;
 }
 [data-style='HORIZON'] .style-card {
@@ -944,9 +1300,17 @@
   box-shadow: 0 24px 60px color-mix(in srgb, var(--site-primary) 16%, transparent);
   backdrop-filter: blur(12px);
 }
-[data-style='HORIZON'] vs-site-footer {
-  --color-ink: color-mix(in srgb, var(--site-primary) 25%, #05030c);
-}
 [data-style='HORIZON'] form.style-card {
   background: #fff;
 }
+[data-style='HORIZON'] vs-site-footer {
+  --color-ink: color-mix(in srgb, var(--site-primary) 25%, #05030c);
+}
+[data-style='HORIZON'] .sig-wordmark {
+  background: var(--horizon-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+}
+
