@@ -4,6 +4,13 @@
 @import '@fontsource-variable/bricolage-grotesque/opsz.css';
 @import '@fontsource-variable/fraunces';
 @import '@fontsource-variable/nunito';
+/* Polices des modèles (étape 25). */
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/cormorant-garamond';
+@import '@fontsource-variable/unbounded';
 @import '../../../libs/ui/src/styles/theme.css';
 
 @source '../src';
@@ -17,6 +24,38 @@
 [data-font='ROUNDED'] {
   --font-display: 'Nunito Variable', 'Nunito', ui-rounded, ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Nunito Variable', 'Nunito', ui-rounded, ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-font='CONDENSED'] {
+  --font-display: 'Archivo Variable', 'Archivo', ui-sans-serif, system-ui, sans-serif;
+}
+[data-font='CONDENSED'] .font-display {
+  font-stretch: 72%;
+}
+/* Une seule graisse (400) : jamais de faux gras. */
+[data-font='EDITORIAL'] {
+  --font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+[data-font='EDITORIAL'] .font-display {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+[data-font='GROTESK'] {
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+}
+[data-font='LUXE'] {
+  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', ui-serif, Georgia, serif;
+}
+[data-font='LUXE'] .font-display {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+[data-font='DISPLAY'] {
+  --font-display: 'Unbounded Variable', 'Unbounded', ui-sans-serif, system-ui, sans-serif;
+}
+[data-font='DISPLAY'] .font-display {
+  letter-spacing: -0.03em;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -182,4 +221,732 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ======================================================================================
+ * Styles des modèles par formule (étape 25). Chaque style redéfinit les jetons du thème
+ * (couleurs, rayons, polices) puis ajoute sa signature : titres, cartes, boutons, bandeaux.
+ * Les gabarits restent communs : seules ces règles donnent l'identité.
+ * ====================================================================================== */
+
+/* --- Socle (Essentiel) : chantier. Angles droits, titres condensés en capitales, jaune
+ * sécurité, ombres franches et bande hachurée sous l'en-tête. */
+[data-style='SOCLE'] {
+  --color-primary: var(--site-primary);
+  --color-background: #f2f2ef;
+  --color-line: #d6d6d0;
+  --color-accent: #facc15;
+  --color-accent-hover: #eab308;
+  --color-accent-soft: #fef9c3;
+  --color-accent-border: #facc15;
+  --color-mint: #facc15;
+  --color-mint-ink: #18181b;
+  --radius-field: 0;
+  --radius-tile: 0;
+  --radius-card: 0;
+  --radius-block: 0;
+}
+[data-style='SOCLE'] .font-display {
+  text-transform: uppercase;
+  letter-spacing: 0;
+  line-height: 0.98;
+}
+[data-style='SOCLE'] .section-title::before {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 8px;
+  margin-bottom: 18px;
+  background: var(--color-accent);
+}
+[data-style='SOCLE'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+[data-style='SOCLE'] .style-button.bg-accent {
+  box-shadow: 4px 4px 0 var(--color-ink);
+}
+[data-style='SOCLE'] .on-dark .style-button.bg-accent {
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.45);
+}
+[data-style='SOCLE'] .style-card {
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  box-shadow: 6px 6px 0 var(--color-ink);
+}
+[data-style='SOCLE'] vs-hero-section {
+  border-bottom: 14px solid transparent;
+  border-image: repeating-linear-gradient(-45deg, #facc15 0 14px, #18181b 14px 28px) 14;
+}
+[data-style='SOCLE'] .hero-photo {
+  box-shadow: 10px 10px 0 var(--color-accent);
+}
+[data-style='SOCLE'] vs-emergency-section {
+  background: var(--color-accent);
+}
+
+/* --- Éclat (Essentiel) : institut. Tons poudrés, courbes, titres en italique, photo en
+ * arche, boutons en pilule à la couleur du site. */
+[data-style='ECLAT'] {
+  --color-primary: var(--site-primary);
+  --color-primary-soft: color-mix(in srgb, var(--site-primary) 9%, white);
+  --color-primary-dark: color-mix(in srgb, var(--site-primary) 85%, black);
+  --color-surface: #fffaf7;
+  --color-background: #f8ece6;
+  --color-ink: #3d2a2e;
+  --color-ink-2: #533b40;
+  --color-muted: #6e555a;
+  --color-line: #ecd9d0;
+  --color-line-soft: #f3e5de;
+  --color-field-border: #e2cbc1;
+  --color-mint: var(--color-primary-soft);
+  --color-mint-ink: var(--color-primary-dark);
+  --radius-field: 16px;
+  --radius-tile: 22px;
+  --radius-card: 28px;
+  --radius-block: 32px;
+}
+[data-style='ECLAT'] h1.font-display,
+[data-style='ECLAT'] h2.font-display {
+  font-style: italic;
+}
+[data-style='ECLAT'] vs-hero-section.band {
+  --band-bg: var(--color-background);
+  --band-ink: var(--color-ink);
+  --band-muted: var(--color-muted);
+  --band-line: var(--color-field-border);
+  --band-hover: color-mix(in srgb, var(--color-ink) 7%, transparent);
+  --band-accent: var(--color-primary-dark);
+  --band-focus: var(--color-primary);
+}
+[data-style='ECLAT'] .hero-photo {
+  border-radius: 999px 999px 32px 32px;
+  aspect-ratio: 4 / 5;
+}
+[data-style='ECLAT'] .section-title::after {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 1px;
+  margin-top: 16px;
+  background: var(--site-primary);
+}
+[data-style='ECLAT'] .style-button {
+  border-radius: 999px;
+}
+[data-style='ECLAT'] .style-button.bg-accent {
+  background: var(--site-primary);
+  color: #fff;
+}
+[data-style='ECLAT'] .style-button.bg-accent:hover {
+  background: var(--color-primary-dark);
+}
+[data-style='ECLAT'] .on-photo .style-button.bg-accent {
+  background: #fff;
+  color: var(--color-ink);
+}
+[data-style='ECLAT'] .style-card {
+  background: #fff;
+  box-shadow: 0 18px 40px rgb(61 42 46 / 0.08);
+}
+
+/* --- Clair (Essentiel) : cabinet. Blanc et gris d'eau, filets fins, titres légers, photo
+ * doublée d'un aplat de la couleur du site. */
+[data-style='CLAIR'] {
+  --color-primary: var(--site-primary);
+  --color-primary-soft: color-mix(in srgb, var(--site-primary) 8%, white);
+  --color-primary-dark: color-mix(in srgb, var(--site-primary) 85%, black);
+  --color-background: #f3f7f7;
+  --color-line: #dde7e7;
+  --color-line-soft: #e8efef;
+  --color-mint: var(--color-primary-soft);
+  --color-mint-ink: var(--color-primary-dark);
+  --radius-field: 10px;
+  --radius-tile: 14px;
+  --radius-card: 18px;
+  --radius-block: 22px;
+}
+[data-style='CLAIR'] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+[data-style='CLAIR'] .band {
+  --band-bg: var(--color-surface);
+  --band-ink: var(--color-ink);
+  --band-muted: var(--color-muted);
+  --band-line: var(--color-field-border);
+  --band-hover: var(--color-primary-soft);
+  --band-accent: var(--color-primary-dark);
+  --band-focus: var(--color-primary);
+}
+[data-style='CLAIR'] vs-hero-section.band {
+  background: linear-gradient(180deg, var(--color-primary-soft), var(--color-surface) 85%);
+}
+[data-style='CLAIR'] vs-contact-section.band,
+[data-style='CLAIR'] vs-reviews-section.band {
+  --band-bg: var(--color-background);
+}
+[data-style='CLAIR'] .hero-photo {
+  box-shadow: 22px 22px 0 var(--color-primary-soft);
+}
+[data-style='CLAIR'] .section-title {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+[data-style='CLAIR'] .section-title::before {
+  content: '';
+  display: block;
+  width: 28px;
+  height: 3px;
+  margin-bottom: 16px;
+  border-radius: 3px;
+  background: var(--site-primary);
+}
+[data-style='CLAIR'] .style-button.bg-accent {
+  background: var(--site-primary);
+  color: #fff;
+}
+[data-style='CLAIR'] .style-button.bg-accent:hover {
+  background: var(--color-primary-dark);
+}
+[data-style='CLAIR'] .on-photo .style-button.bg-accent {
+  background: #fff;
+  color: var(--color-ink);
+}
+[data-style='CLAIR'] .style-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+}
+
+/* --- Éditorial (Pro) : magazine. Papier crème, grand serif, sections numérotées, filets
+ * noirs, boutons encre en petites capitales. */
+[data-style='EDITORIAL'] {
+  --color-primary: var(--site-primary);
+  --color-primary-soft: #ece5d8;
+  --color-primary-dark: #1c1917;
+  --color-surface: #fbf8f2;
+  --color-background: #f3eee4;
+  --color-ink: #1c1917;
+  --color-ink-2: #3a3532;
+  --color-muted: #57524c;
+  --color-line: #ddd5c6;
+  --color-line-soft: #e8e1d4;
+  --color-field-border: #d3cab9;
+  --color-accent: #e3d6bd;
+  --color-accent-soft: #ece4d3;
+  --color-mint: transparent;
+  --color-mint-ink: var(--color-ink);
+  --radius-field: 0;
+  --radius-tile: 0;
+  --radius-card: 0;
+  --radius-block: 0;
+  counter-reset: chapter;
+}
+[data-style='EDITORIAL'] .font-display {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+[data-style='EDITORIAL'] .band {
+  --band-bg: var(--color-surface);
+  --band-ink: var(--color-ink);
+  --band-muted: var(--color-muted);
+  --band-line: var(--color-ink);
+  --band-hover: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  --band-accent: var(--color-ink);
+  --band-focus: var(--color-ink);
+}
+[data-style='EDITORIAL'] vs-hero-section.band h1 {
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  line-height: 1.02;
+}
+[data-style='EDITORIAL'] vs-hero-section.band {
+  border-bottom: 4px double var(--color-ink);
+}
+[data-style='EDITORIAL'] vs-reviews-section.band,
+[data-style='EDITORIAL'] vs-contact-section.band {
+  --band-bg: var(--color-background);
+}
+[data-style='EDITORIAL'] main > * + * {
+  border-top: 1px solid var(--color-line);
+}
+[data-style='EDITORIAL'] .section-title {
+  counter-increment: chapter;
+  font-size: clamp(2rem, 4vw, 3rem);
+}
+[data-style='EDITORIAL'] .section-title::before {
+  content: 'N° ' counter(chapter, decimal-leading-zero);
+  display: block;
+  margin-bottom: 14px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.22em;
+  color: var(--site-primary);
+}
+[data-style='EDITORIAL'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 13px;
+}
+[data-style='EDITORIAL'] .style-button.bg-accent {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+[data-style='EDITORIAL'] .style-button.bg-accent:hover {
+  background: var(--site-primary);
+}
+[data-style='EDITORIAL'] .style-card {
+  background: transparent;
+  border-top: 2px solid var(--color-ink);
+}
+[data-style='EDITORIAL'] form.style-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-ink);
+}
+/* Badge de l'en-tête : simple surtitre en capitales, sans pastille. */
+[data-style='EDITORIAL'] vs-hero-section .bg-mint {
+  padding-inline: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+}
+[data-style='EDITORIAL'] .hero-photo {
+  filter: saturate(0.85);
+}
+
+/* --- Atelier noir (Pro) : sombre et graphique. Fond noir, orange, étiquettes en chasse
+ * fixe, numérotation [01], photos en grand. */
+[data-style='NOIR'] {
+  --color-primary: #fb923c;
+  --color-primary-soft: #1d1d20;
+  --color-primary-dark: #fdba74;
+  --color-surface: #0c0c0d;
+  --color-surface-hover: #18181b;
+  --color-background: #141416;
+  --color-ink: #f5f5f4;
+  --color-ink-hover: #e7e5e4;
+  --color-ink-2: #d6d3d1;
+  --color-muted: #a8a29e;
+  --color-faint: #8f8a85;
+  --color-line: #2a2a2e;
+  --color-line-soft: #1f1f22;
+  --color-field-border: #3d3d42;
+  --color-accent: #f97316;
+  --color-accent-hover: #fb923c;
+  --color-accent-soft: #1f1309;
+  --color-accent-border: #f97316;
+  --color-mint: #fdba74;
+  --color-mint-ink: #1c0d02;
+  --color-danger-soft: #3b1212;
+  --color-danger-ink: #fca5a5;
+  --radius-field: 2px;
+  --radius-tile: 2px;
+  --radius-card: 2px;
+  --radius-block: 2px;
+  counter-reset: chapter;
+  color-scheme: dark;
+}
+[data-style='NOIR'] .band {
+  --band-bg: #0c0c0d;
+  --band-ink: #f5f5f4;
+  --band-muted: #c4bfba;
+  --band-line: #3d3d42;
+  --band-hover: rgb(255 255 255 / 0.06);
+  --band-accent: #fdba74;
+  --band-focus: #fdba74;
+}
+[data-style='NOIR'] vs-contact-section.band,
+[data-style='NOIR'] vs-reviews-section.band {
+  --band-bg: #141416;
+}
+[data-style='NOIR'] .hero-veil {
+  opacity: 1;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.9) 0%, rgb(0 0 0 / 0.72) 60%, rgb(0 0 0 / 0.35));
+}
+[data-style='NOIR'] .font-display {
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+[data-style='NOIR'] .section-title {
+  counter-increment: chapter;
+}
+[data-style='NOIR'] .section-title::before {
+  content: '[' counter(chapter, decimal-leading-zero) ']';
+  display: block;
+  margin-bottom: 12px;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--color-accent);
+}
+[data-style='NOIR'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 14px;
+}
+[data-style='NOIR'] .style-button.bg-accent {
+  color: #0c0c0d;
+}
+[data-style='NOIR'] .style-card {
+  background: #141416;
+  border: 1px solid var(--color-line);
+}
+/* Pied de page et bandeau d'urgence : fond noir, texte clair (jetons inversés localement). */
+[data-style='NOIR'] vs-site-footer,
+[data-style='NOIR'] vs-emergency-section {
+  --color-ink: #000;
+  --color-ink-hover: #18181b;
+  --color-surface: #f5f5f4;
+}
+[data-style='NOIR'] vs-emergency-section {
+  border-block: 1px solid var(--color-accent);
+  color: #f5f5f4;
+}
+[data-style='NOIR'] vs-emergency-section :is(h2, p) {
+  color: #f5f5f4;
+}
+[data-style='NOIR'] vs-emergency-section .style-button {
+  background: var(--color-accent);
+  color: #0c0c0d;
+}
+
+/* --- Bistrot (Pro) : carte de restaurant. Crème et vert profond, titres centrés entre
+ * deux filets doubles, cadres à double trait, moutarde pour l'appel. */
+[data-style='BISTROT'] {
+  --color-primary: var(--site-primary);
+  --color-primary-soft: #ebe3cc;
+  --color-primary-dark: color-mix(in srgb, var(--site-primary) 80%, black);
+  --color-surface: #fbf6ea;
+  --color-background: #f2e9d4;
+  --color-ink: #1f2a22;
+  --color-ink-2: #36402f;
+  --color-muted: #5a5847;
+  --color-line: #dccfae;
+  --color-line-soft: #e8dec4;
+  --color-field-border: #d2c39e;
+  --color-accent: #d9a441;
+  --color-accent-hover: #c8922f;
+  --color-accent-soft: #f4e4bd;
+  --color-mint: #f4d58d;
+  --color-mint-ink: #1f2a22;
+  --radius-field: 2px;
+  --radius-tile: 2px;
+  --radius-card: 2px;
+  --radius-block: 4px;
+}
+[data-style='BISTROT'] h1.font-display {
+  font-style: italic;
+  font-weight: 600;
+}
+[data-style='BISTROT'] .section-title {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  text-align: center;
+  font-style: italic;
+  font-weight: 600;
+}
+[data-style='BISTROT'] .section-title::before,
+[data-style='BISTROT'] .section-title::after {
+  content: '';
+  flex: 1;
+  min-width: 24px;
+  border-top: 4px double var(--color-ink);
+}
+[data-style='BISTROT'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+}
+[data-style='BISTROT'] .style-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-ink);
+  outline: 1px solid var(--color-ink);
+  outline-offset: -6px;
+}
+[data-style='BISTROT'] form.style-card {
+  outline: none;
+  border-width: 2px;
+}
+[data-style='BISTROT'] .hero-photo {
+  border: 6px double var(--color-mint);
+}
+[data-style='BISTROT'] .hero-veil {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--site-primary) 94%, black) 0%,
+    color-mix(in srgb, var(--site-primary) 85%, transparent) 60%,
+    color-mix(in srgb, var(--site-primary) 30%, transparent)
+  );
+}
+
+/* --- Prestige (Premium) : maison de luxe. Fond nuit, or, serif fin, capitales espacées,
+ * losange sous les titres, aucun arrondi. */
+[data-style='PRESTIGE'] {
+  --color-primary: #c8a96a;
+  --color-primary-soft: #1b1920;
+  --color-primary-dark: #dcc394;
+  --color-surface: #111014;
+  --color-surface-hover: #1a181e;
+  --color-background: #17151b;
+  --color-ink: #f3ead8;
+  --color-ink-hover: #e8dcc3;
+  --color-ink-2: #e0d4bd;
+  --color-muted: #b7aa93;
+  --color-faint: #9d917d;
+  --color-line: #2e2a33;
+  --color-line-soft: #222026;
+  --color-field-border: #403a46;
+  --color-accent: #c8a96a;
+  --color-accent-hover: #d8bd85;
+  --color-accent-soft: #1d1a15;
+  --color-accent-border: #c8a96a;
+  --color-mint: #c8a96a;
+  --color-mint-ink: #111014;
+  --color-danger-soft: #3b1212;
+  --color-danger-ink: #fca5a5;
+  --radius-field: 0;
+  --radius-tile: 0;
+  --radius-card: 0;
+  --radius-block: 0;
+  color-scheme: dark;
+}
+[data-style='PRESTIGE'] .band {
+  --band-bg: #0b0a0d;
+  --band-ink: #f3ead8;
+  --band-muted: #cdbfa6;
+  --band-line: rgb(200 169 106 / 0.6);
+  --band-hover: rgb(200 169 106 / 0.08);
+  --band-accent: #c8a96a;
+  --band-focus: #c8a96a;
+}
+[data-style='PRESTIGE'] .hero-veil {
+  opacity: 1;
+  background: linear-gradient(90deg, rgb(11 10 13 / 0.92) 0%, rgb(11 10 13 / 0.75) 60%, rgb(11 10 13 / 0.4));
+}
+[data-style='PRESTIGE'] .font-display {
+  font-weight: 400;
+}
+[data-style='PRESTIGE'] vs-hero-section h1 {
+  font-size: clamp(2.6rem, 6vw, 4.75rem);
+  line-height: 1;
+}
+[data-style='PRESTIGE'] .section-title {
+  text-align: center;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+}
+[data-style='PRESTIGE'] .section-title::after {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: 20px auto 0;
+  border: 1px solid var(--color-accent);
+  transform: rotate(45deg);
+}
+[data-style='PRESTIGE'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-style='PRESTIGE'] .style-button.bg-accent {
+  color: #111014;
+}
+[data-style='PRESTIGE'] .style-card {
+  background: #15131a;
+  border: 1px solid rgb(200 169 106 / 0.28);
+}
+[data-style='PRESTIGE'] vs-site-footer,
+[data-style='PRESTIGE'] vs-emergency-section {
+  --color-ink: #0b0a0d;
+  --color-ink-hover: #1a181e;
+  --color-surface: #f3ead8;
+}
+[data-style='PRESTIGE'] vs-site-footer {
+  border-top: 1px solid rgb(200 169 106 / 0.35);
+}
+[data-style='PRESTIGE'] vs-emergency-section :is(h2, p) {
+  color: #f3ead8;
+}
+[data-style='PRESTIGE'] vs-emergency-section .style-button {
+  background: var(--color-accent);
+  color: #111014;
+}
+
+/* --- Galerie (Premium) : portfolio. Blanc pur, noir et blanc, grand serif, photos plein
+ * cadre qui reprennent leurs couleurs au survol. */
+[data-style='GALERIE'] {
+  --color-primary: #0a0a0a;
+  --color-primary-soft: #f4f4f4;
+  --color-primary-dark: #0a0a0a;
+  --color-background: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-ink-2: #262626;
+  --color-muted: #525252;
+  --color-line: #e5e5e5;
+  --color-line-soft: #f0f0f0;
+  --color-mint: #ffffff;
+  --color-mint-ink: #0a0a0a;
+  --radius-field: 0;
+  --radius-tile: 0;
+  --radius-card: 0;
+  --radius-block: 0;
+}
+[data-style='GALERIE'] .band {
+  --band-bg: #0a0a0a;
+  --band-accent: #ffffff;
+  --band-focus: #ffffff;
+}
+[data-style='GALERIE'] .band-light {
+  --band-bg: #ffffff;
+  --band-accent: #0a0a0a;
+  --band-focus: #0a0a0a;
+}
+[data-style='GALERIE'] .hero-veil {
+  opacity: 1;
+  background: linear-gradient(0deg, rgb(0 0 0 / 0.85) 0%, rgb(0 0 0 / 0.55) 55%, rgb(0 0 0 / 0.25));
+}
+[data-style='GALERIE'] vs-hero-section h1 {
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 0.98;
+}
+[data-style='GALERIE'] vs-hero-section .on-photo {
+  min-height: min(82vh, 760px);
+  align-items: flex-end;
+}
+[data-style='GALERIE'] .section-title {
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  line-height: 1;
+}
+[data-style='GALERIE'] .section-title::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 22px;
+  background: var(--color-ink);
+}
+[data-style='GALERIE'] main img:not(.hero-photo) {
+  filter: grayscale(1);
+  transition: filter 0.4s ease;
+}
+[data-style='GALERIE'] main img:hover,
+[data-style='GALERIE'] vs-hero-section img {
+  filter: none;
+}
+[data-style='GALERIE'] vs-gallery-section ul {
+  gap: 6px;
+}
+@media (min-width: 48rem) {
+  [data-style='GALERIE'] vs-gallery-section ul {
+    grid-auto-rows: 260px;
+  }
+}
+[data-style='GALERIE'] .style-button {
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-size: 12px;
+}
+[data-style='GALERIE'] .style-button.bg-accent {
+  background: #0a0a0a;
+  color: #fff;
+}
+[data-style='GALERIE'] .style-button.bg-accent:hover {
+  background: #404040;
+}
+[data-style='GALERIE'] :is(.on-dark, .on-photo) .style-button.bg-accent {
+  background: #fff;
+  color: #0a0a0a;
+}
+[data-style='GALERIE'] .band-light .style-button.bg-accent {
+  background: #0a0a0a;
+  color: #fff;
+}
+[data-style='GALERIE'] .style-card {
+  background: #fff;
+  border: 1px solid var(--color-line);
+}
+
+/* --- Horizon (Premium) : énergie. En-tête en dégradé lumineux, typographie XXL, cartes en
+ * verre dépoli, titres dégradés, boutons en pilule. */
+[data-style='HORIZON'] {
+  --horizon-deep: color-mix(in srgb, var(--site-primary) 70%, black);
+  --horizon-glow: color-mix(in srgb, var(--site-primary) 55%, #ec4899);
+  --color-primary: var(--site-primary);
+  --color-primary-soft: color-mix(in srgb, var(--site-primary) 9%, white);
+  --color-primary-dark: color-mix(in srgb, var(--site-primary) 80%, black);
+  --color-background: color-mix(in srgb, var(--site-primary) 5%, white);
+  --color-line: color-mix(in srgb, var(--site-primary) 14%, white);
+  --color-mint: rgb(255 255 255 / 0.18);
+  --color-mint-ink: #ffffff;
+  --radius-field: 14px;
+  --radius-tile: 20px;
+  --radius-card: 28px;
+  --radius-block: 32px;
+}
+[data-style='HORIZON'] .band,
+[data-style='HORIZON'] .band-light {
+  --band-bg: var(--horizon-deep);
+  --band-ink: #fff;
+  --band-muted: rgb(255 255 255 / 0.88);
+  --band-line: rgb(255 255 255 / 0.45);
+  --band-hover: rgb(255 255 255 / 0.12);
+  --band-accent: #fff;
+  --band-focus: #fff;
+}
+[data-style='HORIZON'] :is(vs-hero-section, vs-reviews-section, vs-contact-section).band {
+  background:
+    radial-gradient(60% 80% at 85% 10%, color-mix(in srgb, var(--horizon-glow) 70%, transparent), transparent 70%),
+    radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--site-primary) 80%, #38bdf8), transparent 70%),
+    var(--horizon-deep);
+}
+[data-style='HORIZON'] vs-hero-section h1 {
+  font-size: clamp(2.5rem, 7vw, 5.25rem);
+  line-height: 1;
+}
+[data-style='HORIZON'] vs-hero-section .on-photo,
+[data-style='HORIZON'] vs-hero-section > div {
+  padding-block: clamp(4rem, 10vw, 8rem);
+}
+[data-style='HORIZON'] .hero-veil {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--horizon-deep) 94%, transparent), color-mix(in srgb, var(--horizon-glow) 70%, transparent));
+}
+[data-style='HORIZON'] .section-title {
+  background: linear-gradient(90deg, var(--color-ink), var(--color-primary-dark) 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  width: fit-content;
+}
+[data-style='HORIZON'] .style-button {
+  border-radius: 999px;
+  font-weight: 700;
+}
+[data-style='HORIZON'] .style-button.bg-accent {
+  background: linear-gradient(90deg, var(--site-primary), var(--horizon-deep));
+  color: #fff;
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--site-primary) 35%, transparent);
+}
+[data-style='HORIZON'] :is(.on-dark, .on-photo) .style-button.bg-accent {
+  background: #fff;
+  color: var(--horizon-deep);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.2);
+}
+[data-style='HORIZON'] .on-dark .on-light .style-button.bg-accent {
+  background: linear-gradient(90deg, var(--site-primary), var(--horizon-deep));
+  color: #fff;
+}
+[data-style='HORIZON'] .style-card {
+  background: rgb(255 255 255 / 0.75);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--site-primary) 16%, transparent);
+  backdrop-filter: blur(12px);
+}
+[data-style='HORIZON'] vs-site-footer {
+  --color-ink: color-mix(in srgb, var(--site-primary) 25%, #05030c);
+}
+[data-style='HORIZON'] form.style-card {
+  background: #fff;
 }
