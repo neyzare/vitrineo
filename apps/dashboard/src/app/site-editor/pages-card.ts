@@ -155,6 +155,9 @@ export class PagesCard {
 
   /** Ses sections reviennent sur l'accueil. */
   protected remove(index: number): void {
+    const title = this.pages()[index]?.title ?? '';
+    if (!window.confirm(`Supprimer la page « ${title} » ? Ses sections reviennent sur l’accueil.`))
+      return;
     this.store.updateContent((content) => ({
       ...content,
       pages: content.pages.filter((_page, i) => i !== index),
