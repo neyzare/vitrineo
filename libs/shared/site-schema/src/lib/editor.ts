@@ -91,6 +91,7 @@ export function draftChanges(published: SiteDraft | null, draft: SiteDraft): str
     );
   if (!deepEqual(coordinates(before), coordinates(after))) changes.push('Coordonnées');
   if (!deepEqual(before.seo, after.seo)) changes.push('Référencement');
+  if (!deepEqual(before.pages, after.pages)) changes.push('Pages');
   if (published.primaryColor.toLowerCase() !== draft.primaryColor.toLowerCase()) {
     changes.push('Couleur principale');
   }

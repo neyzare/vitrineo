@@ -167,6 +167,26 @@ describe('structure (éditeur avancé)', () => {
   });
 });
 
+describe('draftChanges : pages', () => {
+  it('signale une modification des pages seules', () => {
+    const published = content();
+    const services = published.sections.find((s) => s.type === 'services');
+    if (!services) throw new Error('pas de services');
+    const paged = {
+      ...published,
+      pages: [
+        {
+          slug: 'services',
+          title: 'Services',
+          description: 'Nos services.',
+          sections: [services.id],
+        },
+      ],
+    };
+    expect(draftChanges(draft(published), draft(paged))).toEqual(['Pages']);
+  });
+});
+
 describe('placeSection', () => {
   it('déplace une section de page en page, une page vide disparaît', () => {
     const base = content();
