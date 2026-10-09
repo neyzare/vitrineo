@@ -11,8 +11,8 @@ import {
  */
 const COMPOSITION_GUIDE = [
   'Composition du site (champ « composition ») : choisis ce qui sert le mieux cette activité.',
-  '- style : MODERN (contrasté, direct : artisans, interventions), CLASSIC (sobre, institutionnel :',
-  '  santé, conseil, professions réglementées), WARM (chaleureux, proche : beauté, bien-être,',
+  '- style : SOCLE (franc, solide : bâtiment, dépannage, interventions), CLAIR (aéré, apaisant :',
+  '  santé, conseil, professions réglementées, sport), ECLAT (doux, soigné : beauté, bien-être,',
   '  commerce, restauration).',
   '- hero (en-tête) : split (texte et photo côte à côte), photo (photo en plein fond, pour les',
   '  métiers très visuels), centered (texte centré, sobre, sans photo).',

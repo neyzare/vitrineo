@@ -133,11 +133,11 @@ type DefaultLayout = {
 
 /**
  * Composition par défaut d'une catégorie de métier : sans IA, deux métiers différents n'ont
- * pas le même site. Les dispositions à photos se replient d'elles-mêmes sans photo.
+ * pas le même site. Styles de la formule Essentiel : jamais une formule imposée sans choix. Les dispositions à photos se replient d'elles-mêmes sans photo.
  */
 const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
   batiment: {
-    style: 'MODERN',
+    style: 'SOCLE',
     hero: 'split',
     variants: {
       services: 'cards',
@@ -149,7 +149,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   beaute: {
-    style: 'WARM',
+    style: 'ECLAT',
     hero: 'centered',
     variants: {
       services: 'list',
@@ -161,7 +161,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   sante: {
-    style: 'CLASSIC',
+    style: 'CLAIR',
     hero: 'centered',
     variants: {
       services: 'list',
@@ -173,7 +173,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   sport: {
-    style: 'MODERN',
+    style: 'CLAIR',
     hero: 'photo',
     variants: {
       services: 'alternating',
@@ -185,7 +185,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   commerce: {
-    style: 'WARM',
+    style: 'ECLAT',
     hero: 'split',
     variants: {
       services: 'cards',
@@ -197,7 +197,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   restauration: {
-    style: 'WARM',
+    style: 'ECLAT',
     hero: 'photo',
     variants: {
       services: 'alternating',
@@ -209,7 +209,7 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
     },
   },
   services: {
-    style: 'CLASSIC',
+    style: 'CLAIR',
     hero: 'split',
     variants: {
       services: 'list',
