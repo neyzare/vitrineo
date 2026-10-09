@@ -20,6 +20,7 @@ import {
   PLAN_MONTHLY_PRICE_CENTS,
   type PlanId,
   SITE_STYLE_LABELS,
+  stylePlan,
   VAT_RATE,
 } from '@vitrio/shared-types';
 import { Button, cn, IconTile, type VitrioIconName } from '@vitrio/ui';
@@ -48,6 +49,16 @@ import { OnboardingStore } from './onboarding-store';
       <div class="flex w-full max-w-[1040px] flex-col gap-6 lg:flex-row lg:items-start">
         <fieldset class="flex flex-1 flex-col gap-3">
           <legend class="sr-only">Formule</legend>
+          @if (requiredPlan() !== 'essentiel') {
+            <p
+              id="plan-required"
+              class="rounded-tile border border-primary-border bg-primary-soft px-4 py-3 text-[13px] text-ink-2"
+            >
+              Le style <strong class="font-semibold text-ink">{{ styleLabel() }}</strong> demande
+              la formule {{ details[requiredPlan()].label }} ou supérieure. Pour une autre formule,
+              choisissez un autre style à l’étape Style.
+            </p>
+          }
           @for (id of plans; track id) {
             <label [class]="planClass(id)">
               <input
@@ -55,6 +66,8 @@ import { OnboardingStore } from './onboarding-store';
                 name="plan"
                 class="size-[18px] accent-primary"
                 [value]="id"
+                [disabled]="!allowed(id)"
+                [attr.aria-describedby]="allowed(id) ? null : 'plan-required'"
                 [ngModel]="plan()"
                 (ngModelChange)="selectPlan($event)"
               />
@@ -208,7 +221,13 @@ export class PlanStep {
 
   protected readonly plans = PLAN_IDS;
   protected readonly details = PLAN_DETAILS;
-  protected readonly plan = signal<PlanId>(this.store.answers().plan?.plan ?? 'pro');
+  /** Formule minimale du style choisi (modèle Pro ou Premium) : les inférieures sont grisées. */
+  protected readonly requiredPlan = computed(() =>
+    stylePlan(this.store.answers().style?.style ?? 'SOCLE'),
+  );
+  protected readonly plan = signal<PlanId>(
+    atLeast(this.store.answers().plan?.plan ?? 'pro', this.requiredPlan()),
+  );
   protected readonly accepted = signal(false);
   protected readonly termsError = signal(false);
   private readonly terms = viewChild<ElementRef<HTMLInputElement>>('terms');
@@ -236,11 +255,9 @@ export class PlanStep {
     const domain = this.store.answers().domain;
     return domain?.choice?.hostname ?? `${domain?.slug ?? ''}.${this.baseDomain()}`;
   });
-  protected readonly styleLabel = computed(() => {
-    const style = this.store.answers().style?.style ?? 'MODERN';
-    const label = SITE_STYLE_LABELS[style].replace(/^Artisan, /, '');
-    return label.charAt(0).toUpperCase() + label.slice(1);
-  });
+  protected readonly styleLabel = computed(
+    () => SITE_STYLE_LABELS[this.store.answers().style?.style ?? 'SOCLE'],
+  );
   protected readonly tradeIcon = computed(
     () => tradeDefinition(this.store.answers().trade?.trade ?? 'autre').icon as VitrioIconName,
   );
@@ -257,14 +274,20 @@ export class PlanStep {
     return formatEuros(PLAN_MONTHLY_PRICE_CENTS[id], { round: true });
   }
 
+  protected allowed(id: PlanId): boolean {
+    return atLeast(id, this.requiredPlan()) === id;
+  }
+
   protected planClass(id: PlanId): string {
     return cn(
-      'flex cursor-pointer items-center gap-3.5 rounded-tile bg-surface p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
+      'flex items-center gap-3.5 rounded-tile bg-surface p-4 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary',
       this.plan() === id ? 'border-2 border-primary p-[15px]' : 'border border-line',
+      this.allowed(id) ? 'cursor-pointer' : 'cursor-not-allowed opacity-55',
     );
   }
 
   protected selectPlan(plan: PlanId): void {
+    if (!this.allowed(plan)) return;
     this.plan.set(plan);
     this.store.save('plan', { plan }).catch((error: unknown) => {
       this.error.set(apiErrorMessage(error, 'Enregistrement impossible. Réessayez.'));
@@ -306,6 +329,11 @@ export class PlanStep {
       this.pending.set(false);
     }
   }
+}
+
+/** La plus haute des deux formules (ordre de PLAN_IDS). */
+function atLeast(plan: PlanId, minimum: PlanId): PlanId {
+  return PLAN_IDS.indexOf(plan) < PLAN_IDS.indexOf(minimum) ? minimum : plan;
 }
 
 function errorCode(error: unknown): string | undefined {

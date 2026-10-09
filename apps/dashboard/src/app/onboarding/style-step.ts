@@ -16,8 +16,11 @@ import {
   type StyleStep as StyleAnswers,
 } from '@vitrio/site-schema';
 import {
-  AVAILABLE_SITE_STYLES,
+  OFFERED_SITE_STYLES,
+  type PlanId,
+  SITE_STYLE_DETAILS,
   STYLE_DEFAULT_FONTS,
+  stylePlan,
   MEDIA_UPLOAD_TYPES,
   SITE_COLOR_NAMES,
   SITE_COLOR_PALETTE,
@@ -25,49 +28,28 @@ import {
   type SiteFont,
   type SiteStyle,
 } from '@vitrio/shared-types';
-import { Badge, Button, Chip, cn } from '@vitrio/ui';
+import { Badge, Button, Chip, cn, type Tone } from '@vitrio/ui';
 import { apiErrorMessage } from '../core/http-errors';
 import { PhotoUploadError, SiteEditorApi } from '../site-editor/site-editor-api';
 import { OnboardingFooter, OnboardingHeading } from './onboarding-footer';
 import { OnboardingStore } from './onboarding-store';
 
-interface StyleOption {
-  id: SiteStyle;
-  label: string;
-  description: string;
-  /** Mini-aperçu : fond de l'en-tête et couleur du bouton d'appel (palette Tailwind). */
-  hero: string;
-  accent: string;
-}
-
-const STYLES: readonly StyleOption[] = [
-  {
-    id: 'MODERN',
-    label: 'Moderne',
-    description: 'Net et rassurant, bouton d’appel très visible.',
-    hero: 'bg-site-hero',
-    accent: 'bg-accent',
-  },
-  {
-    id: 'CLASSIC',
-    label: 'Classique',
-    description: 'Sobre et élégant, idéal pour les métiers de conseil.',
-    hero: 'bg-slate-800',
-    accent: 'bg-slate-200',
-  },
-  {
-    id: 'WARM',
-    label: 'Chaleureux',
-    description: 'Tons doux, parfait pour la beauté et le bien-être.',
-    hero: 'bg-orange-800',
-    accent: 'bg-orange-200',
-  },
-];
+/** Formule d'un style, en badge sur sa carte (rien pour l'Essentiel). */
+const PLAN_BADGES: Readonly<Record<PlanId, { label: string; tone: Tone } | null>> = {
+  essentiel: null,
+  pro: { label: 'Pro', tone: 'blue' },
+  premium: { label: 'Premium', tone: 'amber' },
+};
 
 const FONTS: readonly { id: SiteFont; label: string }[] = [
   { id: 'MODERN', label: 'Moderne' },
   { id: 'ELEGANT', label: 'Élégante' },
   { id: 'ROUNDED', label: 'Arrondie' },
+  { id: 'CONDENSED', label: 'Condensée' },
+  { id: 'EDITORIAL', label: 'Éditoriale' },
+  { id: 'GROTESK', label: 'Graphique' },
+  { id: 'LUXE', label: 'Raffinée' },
+  { id: 'DISPLAY', label: 'Affiche' },
 ];
 
 /** Étape 3 : style, couleur, typographie et logo (maquette Onb3Style). */
@@ -105,12 +87,11 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
         role="group"
         aria-label="Style"
       >
-        @for (option of styles; track option.id) {
+        @for (option of styles(); track option.id) {
           <button
             type="button"
             [class]="styleClass(option.id)"
             [attr.aria-pressed]="value().style === option.id"
-            [attr.aria-disabled]="!available(option.id) || null"
             (click)="selectStyle(option.id)"
           >
             <span
@@ -120,37 +101,35 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
               <span class="flex h-6 items-center gap-1.5 bg-surface px-2.5">
                 <span class="h-1.5 w-[50px] rounded-full bg-ink"></span>
                 <span class="flex-1"></span>
-                <span class="h-3 w-9 rounded-[4px]" [class]="option.accent"></span>
+                <span class="h-3 w-9 rounded-[4px]" [style.background]="option.button"></span>
               </span>
-              <span
-                class="flex h-[120px] flex-col gap-2 p-[18px]"
-                [class]="option.hero"
-                [style.background-color]="option.id === 'MODERN' ? value().primaryColor : null"
-              >
-                <span class="h-3 w-[70%] rounded-[3px] bg-surface/90"></span>
-                <span class="h-3 w-1/2 rounded-[3px] bg-surface/90"></span>
-                <span class="mt-2 h-[18px] w-[60px] rounded-[5px]" [class]="option.accent"></span>
-              </span>
-              <span class="flex gap-2 bg-surface p-2.5">
-                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
-                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
-                <span class="h-11 flex-1 rounded-[6px] bg-line-soft"></span>
+              <span class="flex h-[120px] flex-col gap-2 p-[18px]" [style.background]="option.background">
+                <span class="h-3 w-[70%] rounded-[3px]" [style.background]="option.ink"></span>
+                <span class="h-3 w-1/2 rounded-[3px] opacity-70" [style.background]="option.ink"></span>
+                <span class="mt-2 h-[18px] w-[60px] rounded-[5px]" [style.background]="option.button"></span>
               </span>
             </span>
-            <span class="flex items-center justify-between px-1">
+            <span class="flex items-center justify-between gap-2 px-1">
               <span class="text-[15px] font-semibold">{{ option.label }}</span>
-              @if (value().style === option.id) {
-                <vt-badge tone="green">Choisi</vt-badge>
-              } @else if (recommended() === option.id) {
-                <vt-badge tone="violet">Conseillé pour votre activité</vt-badge>
-              } @else if (!available(option.id)) {
-                <vt-badge tone="neutral">Bientôt</vt-badge>
-              }
+              <span class="flex gap-1.5">
+                @if (option.plan; as plan) {
+                  <vt-badge [tone]="plan.tone">{{ plan.label }}</vt-badge>
+                }
+                @if (value().style === option.id) {
+                  <vt-badge tone="green">Choisi</vt-badge>
+                } @else if (recommended() === option.id) {
+                  <vt-badge tone="violet">Conseillé</vt-badge>
+                }
+              </span>
             </span>
             <span class="px-1 pb-1 text-[13px] text-muted">{{ option.description }}</span>
           </button>
         }
       </div>
+      <p class="-mt-3 w-full max-w-[1040px] text-[13px] text-muted">
+        Les styles Pro et Premium demandent la formule correspondante, choisie à la dernière
+        étape.
+      </p>
 
       <div class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3">
         <section
@@ -301,7 +280,32 @@ export class StyleStep {
   private readonly router = inject(Router);
   private readonly media = inject(SiteEditorApi);
 
-  protected readonly styles = STYLES;
+  /** Styles proposés, et l'ancien style déjà enregistré s'il n'en fait plus partie. */
+  protected readonly styles = computed(() => {
+    const current = this.value().style;
+    const ids = OFFERED_SITE_STYLES.includes(current)
+      ? OFFERED_SITE_STYLES
+      : [current, ...OFFERED_SITE_STYLES];
+    const primary = this.value().primaryColor;
+    const color = (value: string) =>
+      value === 'primary'
+        ? primary
+        : value === 'gradient'
+          ? `linear-gradient(135deg, ${primary}, #ec4899)`
+          : value;
+    return ids.map((id) => {
+      const details = SITE_STYLE_DETAILS[id];
+      return {
+        id,
+        label: details.label,
+        description: details.description,
+        plan: PLAN_BADGES[stylePlan(id)],
+        background: color(details.preview.background),
+        ink: color(details.preview.ink),
+        button: color(details.preview.button),
+      };
+    });
+  });
   protected readonly fonts = FONTS;
   protected readonly photoCounts = AMBIANCE_PHOTO_COUNTS;
   protected readonly maxPhotos = Math.max(...AMBIANCE_PHOTO_COUNTS);
@@ -334,10 +338,6 @@ export class StyleStep {
   protected readonly error = signal<string | null>(null);
   private saving: Promise<void> = Promise.resolve();
 
-  protected available(style: SiteStyle): boolean {
-    return AVAILABLE_SITE_STYLES.includes(style);
-  }
-
   protected colorName(color: string): string {
     return SITE_COLOR_NAMES[color as SiteColor] ?? color;
   }
@@ -352,7 +352,7 @@ export class StyleStep {
       'flex flex-col gap-3 rounded-block bg-surface p-3 text-left text-ink',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
       selected ? 'border-2 border-primary p-[11px]' : 'border border-line',
-      this.available(style) ? 'cursor-pointer' : 'cursor-not-allowed opacity-70',
+      'cursor-pointer',
     );
   }
 
@@ -363,7 +363,7 @@ export class StyleStep {
       // Modèle : son style, sa couleur et sa typographie ; sinon le style conseillé.
       const model = this.model();
       const style = model?.composition.style ?? this.recommended();
-      if (this.chosen || !style || !this.available(style)) return;
+      if (this.chosen || !style) return;
       untracked(() =>
         this.value.update((value) => ({
           ...value,
@@ -392,7 +392,7 @@ export class StyleStep {
 
   protected selectStyle(style: SiteStyle): void {
     this.chosen = true;
-    if (!this.available(style) || style === this.value().style) return;
+    if (style === this.value().style) return;
     this.update({ style, font: STYLE_DEFAULT_FONTS[style] });
   }
 

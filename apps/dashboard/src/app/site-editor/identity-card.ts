@@ -2,13 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { NgIcon } from '@ng-icons/core';
 import { type Business, WEEK_DAYS, type WeekDay } from '@vitrio/site-schema';
 import {
-  AVAILABLE_SITE_STYLES,
+  OFFERED_SITE_STYLES,
+  PLAN_DETAILS,
   SITE_COLOR_PALETTE,
   SITE_STYLE_LABELS,
   SITE_STYLES,
   type SiteStyle,
+  styleAllowed,
+  stylePlan,
 } from '@vitrio/shared-types';
 import { Button, Card, Field, Select, TextInput } from '@vitrio/ui';
+import { SiteContext } from '../core/site/site-context';
 import { SiteEditorStore } from './site-editor-store';
 
 type Slot = Business['hours'][number];
@@ -161,7 +165,7 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
 
         <vt-field label="Style" controlId="identity-style">
           <select vtSelect id="identity-style" (change)="setStyle(value($event))">
-            @for (style of styles; track style.value) {
+            @for (style of styles(); track style.value) {
               <option
                 [value]="style.value"
                 [selected]="style.value === draft.style"
@@ -178,15 +182,31 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
 })
 export class IdentityCard {
   protected readonly store = inject(SiteEditorStore);
+  private readonly siteContext = inject(SiteContext);
   protected readonly days = WEEK_DAYS;
   protected readonly palette = SITE_COLOR_PALETTE;
-  protected readonly styles = SITE_STYLES.map((style) => ({
-    value: style,
-    available: AVAILABLE_SITE_STYLES.includes(style),
-    label: AVAILABLE_SITE_STYLES.includes(style)
-      ? SITE_STYLE_LABELS[style]
-      : `${SITE_STYLE_LABELS[style]} (bientôt)`,
-  }));
+  private readonly plan = computed(() => this.siteContext.layout.value()?.plan ?? null);
+  /**
+   * Styles proposés (et l'ancien style du site s'il n'en fait plus partie). Ceux d'une formule
+   * supérieure sont grisés, avec la formule qui les débloque.
+   */
+  protected readonly styles = computed(() => {
+    const current = this.store.draft()?.style;
+    const ids =
+      current && !OFFERED_SITE_STYLES.includes(current)
+        ? [current, ...OFFERED_SITE_STYLES]
+        : OFFERED_SITE_STYLES;
+    return ids.map((style) => {
+      const available = style === current || styleAllowed(style, this.plan());
+      return {
+        value: style,
+        available,
+        label: available
+          ? SITE_STYLE_LABELS[style]
+          : `${SITE_STYLE_LABELS[style]} (formule ${PLAN_DETAILS[stylePlan(style)].label})`,
+      };
+    });
+  });
 
   private readonly color = computed(() => this.store.draft()?.primaryColor.toLowerCase());
 
