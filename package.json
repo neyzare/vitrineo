@@ -4,6 +4,7 @@
   "license": "MIT",
   "scripts": {
     "postinstall": "prisma generate",
+    "dev": "docker compose up -d --wait && prisma migrate deploy && (pnpm storage:init || echo 'Stockage non initialisé : envoi de photos désactivé.') && nx run-many -t serve -p api worker dashboard sites landing --parallel=5",
     "services:up": "docker compose up -d",
     "services:down": "docker compose down",
     "storage:init": "tsx --tsconfig tsconfig.base.json tools/storage/init.ts",

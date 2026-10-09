@@ -18,7 +18,18 @@ pnpm prisma migrate deploy
 pnpm prisma db seed       # site de démonstration « Plomberie Martin »
 ```
 
-Puis, chaque app dans son terminal :
+Ensuite, une seule commande lance tout :
+
+```bash
+pnpm dev
+```
+
+Elle démarre les services Docker et attend qu'ils soient prêts, applique les migrations,
+prépare le bucket de photos (ignoré si les variables `S3_*` manquent dans `.env`), puis lance
+les cinq apps ensemble. `Ctrl+C` arrête les apps ; les services Docker continuent
+(`pnpm services:down` pour les arrêter).
+
+Ou bien, chaque app dans son terminal :
 
 | Commande                  | Rôle                                         | Adresse                                |
 | ------------------------- | -------------------------------------------- | -------------------------------------- |
@@ -26,6 +37,7 @@ Puis, chaque app dans son terminal :
 | `pnpm nx serve worker`    | Tâches de fond BullMQ (NestJS, sans HTTP)    | journaux dans le terminal              |
 | `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200                  |
 | `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://plomberie-martin.localhost:4300 |
+| `pnpm nx serve landing`   | Landing de Vitrio (pré-rendue)               | http://localhost:4400                  |
 
 Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `vitrio-demo-2026`.
 
