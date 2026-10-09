@@ -43,7 +43,7 @@ import { OnboardingStore } from './onboarding-store';
     <div class="flex flex-1 flex-col items-center gap-[26px] px-5 py-8 lg:px-40 lg:py-10">
       <vt-onboarding-heading
         title="Choisissez votre formule"
-        subtitle="Sans engagement. Votre site est mis en ligne dès la validation."
+        subtitle="Votre site est mis en ligne dès la validation, sécurisé (HTTPS)."
       />
 
       <div class="flex w-full max-w-[1040px] flex-col gap-6 lg:flex-row lg:items-start">
@@ -86,7 +86,7 @@ import { OnboardingStore } from './onboarding-store';
               @if (billingEnabled()) {
                 <strong class="font-semibold text-ink">Paiement sécurisé par Stripe.</strong>
                 Vous saisissez votre carte sur la page de paiement, puis votre site est mis en
-                ligne. Sans engagement : résiliable en ligne à tout moment.
+                ligne.
               } @else if (freeLaunch()) {
                 <strong class="font-semibold text-ink">Aucun paiement aujourd’hui.</strong>
                 Le paiement en ligne n’est pas configuré sur cet environnement.
@@ -142,7 +142,9 @@ import { OnboardingStore } from './onboarding-store';
               <dd>{{ total() }} TTC</dd>
             </div>
           </dl>
-          <p class="text-[13px] leading-[1.45] text-muted">Résiliable en ligne à tout moment.</p>
+          <p class="text-[13px] leading-[1.45] text-muted">
+            Résiliation en ligne, effective à la fin de la période payée.
+          </p>
           <label
             class="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs leading-snug text-muted"
           >

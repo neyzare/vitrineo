@@ -11,9 +11,9 @@ export const FAQ_ITEMS: readonly { question: string; answer: string }[] = [
       'Oui. Le nom de domaine inclus (une adresse en .fr ou .com disponible) est enregistré au nom de votre entreprise. Vous pouvez le transférer quand vous voulez grâce au code de transfert disponible dans votre espace. Si vous avez déjà un nom de domaine, vous pouvez aussi le relier à votre site.',
   },
   {
-    question: 'Puis-je résilier quand je veux ?',
+    question: 'Comment résilier ?',
     answer:
-      'Oui, sans engagement. Vous résiliez depuis votre espace, en quelques clics ; la résiliation prend effet à la fin de la période déjà payée.',
+      'Depuis votre espace, en quelques clics. La résiliation prend effet à la fin de la période déjà payée (le mois, ou l’année pour un abonnement annuel).',
   },
   {
     question: 'Comment sont gérées les données de mes clients ?',

@@ -132,7 +132,7 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
 
   // 5. Formule
   await expect(page).toHaveURL(/\/inscription\/formule$/);
-  await caption(page, '5. Choisissez votre formule, sans engagement');
+  await caption(page, '5. Choisissez votre formule');
   await pause(page);
   await click(page, page.getByRole('radio', { name: /^Pro / }));
   await click(page, page.getByRole('checkbox', { name: /J’accepte les conditions générales/ }));
