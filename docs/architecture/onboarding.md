@@ -104,6 +104,31 @@ Catalogue `SITE_MODELS` (`libs/shared/site-schema/src/lib/models.ts`) : 6 compos
   (`modelComposition` : sections que ce métier n'a pas retirées, pages sans elles). L'IA ne
   rédige alors que les textes. Pas de changement de modèle après la mise en ligne.
 
+## Photos d'ambiance (étape 22)
+
+Banque de 8 photos par métier (120 en tout), `STOCK_IMAGES`
+(`libs/shared/site-schema/src/lib/stock-images.ts`), jamais ajoutée sans le choix du client.
+
+- **Provenance** : photos CC0 ou domaine public (StockSnap et rawpixel, trouvées via
+  Openverse), usage commercial sans attribution. Chacune a été vérifiée visuellement : sujet
+  du métier, aucun visage reconnaissable, aucune marque lisible. Source, auteur et licence de
+  chaque photo : `tools/stock/manifest.json`. Une photo à remplacer : lui donner un nouveau nom
+  de fichier (`09.webp`), car les objets sont servis `immutable` et l'import saute ceux qui
+  existent ; mettre à jour le manifeste et le catalogue, puis relancer l'import.
+- **Stockage** : `pnpm stock:import` (idempotent) télécharge les originaux (960 à 1024 px de
+  large chez ces sources ; 1600 px au plus), vérifie leurs dimensions contre le manifeste, convertit en WebP sans métadonnées et dépose sous `stock/<métier>/<n>.webp`, en
+  lecture publique (`pnpm storage:init`). À lancer une fois par environnement.
+- **Inscription** (étape Style) : « Ajouter des photos d'ambiance ? » Aucune (par défaut), 3
+  ou 6 (`style.photos`). `buildOnboardingContent` place la première dans l'en-tête, les
+  suivantes sur les services ; moins s'il y a moins d'emplacements.
+- **Éditeur** « Mon site » : pour l'en-tête et chaque service, « Choisir dans la banque »
+  (réponse de l'éditeur : `stockPhotos`), remplacer, retirer ou envoyer sa photo. Toutes
+  formules.
+- **Règles** : une photo de la banque n'est acceptée qu'à l'adresse exacte d'une entrée du
+  catalogue (`stockMediaMatcher`), dans l'en-tête et les services seulement. La galerie
+  (« Nos réalisations ») et le logo n'acceptent que les photos du client, à l'enregistrement
+  (400) comme au rendu (retirées).
+
 ## Mentions légales depuis le SIRET
 
 `GET /api/onboarding/siret/:siret` : clé de Luhn vérifiée d'abord, puis annuaire public

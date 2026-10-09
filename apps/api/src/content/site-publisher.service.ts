@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@vitrio/server-prisma';
 import {
   contentIssues,
-  contentMedia,
   mediaHostMatcher,
+  placedMedia,
+  stockMediaMatcher,
   parseSiteContent,
   SITE_CONTENT_VERSION,
   type SiteContent,
@@ -67,9 +68,16 @@ export class SitePublisher {
         issues: contentIssues(input.content),
       });
     }
-    const allowed = mediaHostMatcher(this.mediaPublicUrl, siteId);
+    // Photos du client (dossier du site) partout ; banque d'ambiance seulement dans l'en-tête et
+    // les services, jamais dans la galerie (« Nos réalisations ») ni pour le logo.
+    const own = mediaHostMatcher(this.mediaPublicUrl, siteId);
+    const stock = stockMediaMatcher(this.mediaPublicUrl);
+    const { ambiance, gallery } = placedMedia(parsed.data);
     const logo = parsed.data.business.logo;
-    if ([...contentMedia(parsed.data), ...(logo ? [logo] : [])].some((m) => !allowed(m.url))) {
+    if (
+      ambiance.some((m) => !own(m.url) && !stock(m.url)) ||
+      [...gallery, ...(logo ? [logo] : [])].some((m) => !own(m.url))
+    ) {
       throw new BadRequestException(
         'Une photo ne vient pas de votre espace : envoyez-la de nouveau.',
       );

@@ -8,7 +8,14 @@ import {
   untracked,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { SECTION_LABELS } from '@vitrio/site-schema';
+import {
+  addableSections,
+  addSection,
+  type ComposableSection,
+  removeSection,
+  SECTION_LABELS,
+} from '@vitrio/site-schema';
+import { hasFeature } from '@vitrio/shared-types';
 import {
   Badge,
   Button,
@@ -23,6 +30,7 @@ import { formatAgo } from '../core/format';
 import { injectIsDesktop } from '../core/layout/viewport';
 import { SiteContext } from '../core/site/site-context';
 import { IdentityCard } from './identity-card';
+import { PagesCard } from './pages-card';
 import { PreviewCard, type PreviewDevice } from './preview-card';
 import { SectionForm } from './section-form';
 import { SectionsCard } from './sections-card';
@@ -44,6 +52,7 @@ import { VersionHistory } from './version-history';
     PageHeader,
     Skeleton,
     IdentityCard,
+    PagesCard,
     PreviewCard,
     SectionForm,
     SectionsCard,
@@ -69,6 +78,15 @@ export class SiteEditor {
   protected readonly device = signal<PreviewDevice>('desktop');
 
   protected readonly sections = computed(() => this.store.draft()?.content.sections ?? []);
+  private readonly plan = computed(() => this.site.layout.value()?.plan ?? null);
+  /** Éditeur avancé (Premium, étape 23) : sections et pages. L'API vérifie le même droit. */
+  protected readonly advanced = computed(() => hasFeature(this.plan(), 'advancedEditor'));
+  protected readonly leads = computed(() => hasFeature(this.plan(), 'leads'));
+  protected readonly multiPage = computed(() => hasFeature(this.plan(), 'multiPage'));
+  protected readonly addable = computed(() => {
+    const content = this.store.draft()?.content;
+    return content ? addableSections(content) : [];
+  });
   protected readonly selected = computed(() => {
     const index = this.sections().findIndex((section) => section.id === this.selectedId());
     const section = this.sections()[index];
@@ -127,6 +145,17 @@ export class SiteEditor {
     this.store.updateSection(id, (section) =>
       section.type === 'legal' ? section : { ...section, enabled },
     );
+  }
+
+  protected remove(id: string): void {
+    if (this.selectedId() === id) this.selectedId.set(null);
+    this.store.updateContent((content) => removeSection(content, id));
+  }
+
+  /** Section ajoutée : ouverte tout de suite pour en écrire les textes. */
+  protected add(type: ComposableSection): void {
+    this.store.updateContent((content) => addSection(content, type));
+    this.selectedId.set(this.sections().find((section) => section.type === type)?.id ?? null);
   }
 
   protected async publish(): Promise<void> {

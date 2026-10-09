@@ -35,6 +35,8 @@ const Version = () =>
 @UseGuards(SiteAccessGuard)
 export class ContentController {
   private readonly previewUrl: string;
+  /** Stockage public : adresses des photos de la banque d'ambiance proposées à l'éditeur. */
+  private readonly mediaPublicUrl: string | undefined;
 
   constructor(
     private readonly content: ContentService,
@@ -43,11 +45,12 @@ export class ContentController {
     config: ConfigService<ApiEnv, true>,
   ) {
     this.previewUrl = config.get('SITES_PREVIEW_URL', { infer: true });
+    this.mediaPublicUrl = config.get('S3_PUBLIC_URL', { infer: true });
   }
 
   @Get()
   editor(@CurrentSite() site: RequestSite): Promise<SiteEditorResponse> {
-    return this.content.editor(site.id, this.media.enabled);
+    return this.content.editor(site.id, this.media.enabled, this.mediaPublicUrl);
   }
 
   @Put('draft')
@@ -56,7 +59,7 @@ export class ContentController {
     @Body() body: SaveDraftDto,
   ): Promise<SaveDraftResponse> {
     const { revision, ...draft } = body;
-    return this.content.saveDraft(site.id, draft, revision);
+    return this.content.saveDraft(site.id, draft, revision, site.plan);
   }
 
   @Post('publish')

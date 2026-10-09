@@ -8,3 +8,4 @@ export * from './lib/pages';
 export * from './lib/composition';
 export * from './lib/models';
 export * from './lib/model-sample';
+export * from './lib/stock-images';

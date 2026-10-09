@@ -9,11 +9,17 @@ import {
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
   parseSiteContent,
+  STOCK_IMAGES,
+  stockMedia,
+  type TradeId,
   SITE_CONTENT_VERSION,
   type SiteContent,
-  withStructureOf,
+  structureChanged,
+  structureIssues,
 } from '@vitrio/site-schema';
 import {
+  hasFeature,
+  type PlanId,
   type EditorDraft,
   type EditorPublished,
   type PublishResponse,
@@ -25,6 +31,7 @@ import {
   type SiteVersionsResponse,
 } from '@vitrio/shared-types';
 import { isUniqueViolation } from '../common/prisma-errors';
+import { planRequired } from '../sites/feature.guard';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 import { type DraftInput, lockSite, nextVersion, SitePublisher } from './site-publisher.service';
 
@@ -67,12 +74,17 @@ export class ContentService {
     private readonly publisher: SitePublisher,
   ) {}
 
-  async editor(siteId: string, uploadsEnabled: boolean): Promise<SiteEditorResponse<SiteContent>> {
+  async editor(
+    siteId: string,
+    uploadsEnabled: boolean,
+    mediaPublicUrl?: string,
+  ): Promise<SiteEditorResponse<SiteContent>> {
     const [site, draftRow] = await Promise.all([
       this.prisma.site.findUniqueOrThrow({
         where: { id: siteId },
         select: {
           status: true,
+          trade: true,
           publishedContent: { select: VERSION_SELECT },
           domains: { select: SITE_DOMAIN_SELECT },
         },
@@ -117,6 +129,12 @@ export class ContentService {
         sslActive: !!primaryHost,
       },
       uploadsEnabled,
+      // Banque d'ambiance du métier (étape 22) : en-tête et services seulement.
+      stockPhotos: mediaPublicUrl
+        ? (STOCK_IMAGES[site.trade as TradeId] ?? []).map((image) =>
+            stockMedia(mediaPublicUrl, image),
+          )
+        : [],
     };
   }
 
@@ -124,17 +142,30 @@ export class ContentService {
    * Enregistre le brouillon (enregistrement automatique). `revision` est celle que l'éditeur a
    * reçue : si le brouillon a changé entre-temps (autre onglet, publication), 409.
    */
-  async saveDraft(siteId: string, input: DraftInput, revision: number): Promise<SaveDraftResponse> {
-    // Pages retirées avant la validation : elles sont reprises de la version en ligne, une
-    // valeur du navigateur (dashboard périmé) ne doit pas bloquer l'enregistrement.
-    const received =
-      input.content && typeof input.content === 'object'
-        ? { ...input.content, pages: [] }
-        : input.content;
-    const content = withStructureOf(
-      await this.publishedLayout(siteId),
-      this.publisher.validate(siteId, { ...input, content: received }),
-    );
+  async saveDraft(
+    siteId: string,
+    input: DraftInput,
+    revision: number,
+    plan: PlanId | null,
+  ): Promise<SaveDraftResponse> {
+    const content = this.publisher.validate(siteId, input);
+    const draft = await this.prisma.siteContent.findFirst({
+      where: { siteId, status: 'DRAFT' },
+      select: { id: true, revision: true, data: true, schemaVersion: true },
+    });
+    // Révision d'abord : un onglet périmé reçoit 409 (recharger), jamais un refus de formule.
+    if (draft ? draft.revision !== revision : revision !== 0) throw staleDraft();
+
+    // Structure (sections, ordre, dispositions, pages) : éditeur avancé, Premium (étape 23).
+    // Sans ce droit, elle reste celle du brouillon, sinon de la version en ligne : un retour
+    // en Pro garde la structure choisie en Premium, sans pouvoir la modifier. Les garde-fous
+    // ne portent que sur une structure modifiée (un contenu ancien reste enregistrable).
+    const reference = await this.structureReference(siteId, draft);
+    if (!reference || structureChanged(reference, content)) {
+      if (!hasFeature(plan, 'advancedEditor')) throw planRequired('advancedEditor');
+      const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
+      if (issues.length) throw new BadRequestException(issues[0]);
+    }
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -143,12 +174,7 @@ export class ContentService {
     };
 
     try {
-      const draft = await this.prisma.siteContent.findFirst({
-        where: { siteId, status: 'DRAFT' },
-        select: { id: true, revision: true },
-      });
       if (draft) {
-        if (draft.revision !== revision) throw staleDraft();
         // Condition sur la révision dans l'écriture même : deux enregistrements simultanés ne
         // peuvent pas réussir tous les deux.
         const updated = await this.prisma.siteContent.updateManyAndReturn({
@@ -161,7 +187,6 @@ export class ContentService {
         return { revision: row.revision, updatedAt: row.updatedAt.toISOString() };
       }
 
-      if (revision !== 0) throw staleDraft();
       const created = await this.prisma.$transaction(async (tx) => {
         // Même verrou que la publication et la restauration : numéro de version unique.
         await lockSite(tx, siteId);
@@ -268,20 +293,26 @@ export class ContentService {
   }
 
   /**
-   * Référence des dispositions : la version en ligne. Sans version en ligne lisible, `null` :
-   * dispositions d'origine (`withStructureOf`), jamais celles envoyées par le navigateur.
+   * Structure de référence : le brouillon, sinon la version en ligne (`null` s'il n'y a ni
+   * l'un ni l'autre). Illisible : 503, comme l'ouverture de l'éditeur.
    */
-  private async publishedLayout(siteId: string): Promise<SiteContent | null> {
-    const site = await this.prisma.site.findUnique({
-      where: { id: siteId },
-      select: { publishedContent: { select: { data: true, schemaVersion: true } } },
-    });
-    const published = site?.publishedContent;
-    if (!published) return null;
-    const parsed = parseSiteContent(published.data, published.schemaVersion);
+  private async structureReference(
+    siteId: string,
+    draft: { data: Prisma.JsonValue; schemaVersion: number } | null,
+  ): Promise<SiteContent | null> {
+    const row =
+      draft ??
+      (
+        await this.prisma.site.findUnique({
+          where: { id: siteId },
+          select: { publishedContent: { select: { data: true, schemaVersion: true } } },
+        })
+      )?.publishedContent;
+    if (!row) return null;
+    const parsed = parseSiteContent(row.data, row.schemaVersion);
     if (!parsed.success) {
-      this.logger.error(`Version en ligne du site ${siteId} illisible : ${parsed.error}`);
-      return null;
+      this.logger.error(`Contenu de référence du site ${siteId} illisible : ${parsed.error}`);
+      throw new ServiceUnavailableException('Le contenu du site est momentanément illisible.');
     }
     return parsed.data;
   }

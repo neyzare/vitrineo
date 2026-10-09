@@ -171,8 +171,8 @@ describe('Éditeur « Mon site » (e2e)', () => {
     await save(siteA, ownerA, { ...body, content: foreign, revision: 1 }).expect(400);
     await save(siteA, ownerA, { ...body, primaryColor: '#FDE68A', revision: 1 }).expect(400);
     await save(siteA, ownerA, { ...body, style: 'NEON', revision: 1 }).expect(400);
-    // Disposition des sections : celle de la version en ligne est recopiée (éditeur avancé,
-    // étape 23).
+    // Disposition des sections : modifiable avec l'éditeur avancé (Premium, étape 23 ;
+    // les autres formules : advanced-editor.e2e-spec).
     const relaid = structuredClone(draft);
     const relaidHero = relaid.sections.find((section) => section.type === 'hero');
     if (relaidHero?.type === 'hero') relaidHero.variant = 'centered';
@@ -181,7 +181,7 @@ describe('Éditeur « Mon site » (e2e)', () => {
     const keptHero = (kept.draft.content as typeof relaid).sections.find(
       (section) => section.type === 'hero',
     );
-    expect(keptHero?.variant).toBe('split');
+    expect(keptHero?.variant).toBe('centered');
     await save(siteA, ownerA, { ...body, revision: 1, extra: true }).expect(400);
 
     const reopened = (await editor(siteA, ownerA).expect(200)).body as SiteEditorResponse;
@@ -356,7 +356,7 @@ describe('Éditeur « Mon site » (e2e)', () => {
     );
   });
 
-  it('site multipage : droit transmis au rendu, pages recopiées depuis la version en ligne', async () => {
+  it('site multipage : droit transmis au rendu, pages gérées par l’éditeur avancé', async () => {
     const { siteId, cookie, host } = await seedSite('multipage');
     const published = await e2e.prisma.site.findUniqueOrThrow({
       where: { id: siteId },
@@ -380,10 +380,9 @@ describe('Éditeur « Mon site » (e2e)', () => {
     expect(live.multiPage).toBe(true);
     expect(live.content.pages.map((page) => page.slug)).toEqual(['services']);
 
-    // Pages ajoutées ou retirées par le navigateur : celles de la version en ligne sont gardées.
+    // Pages modifiées (Premium) : une adresse réservée est refusée, une page valide gardée.
     const tampered = {
       ...content('Entreprise multipage'),
-      // Adresse réservée : invalide, mais retirée avant la validation (pas de 400).
       pages: [
         {
           slug: 'mentions-legales',
@@ -394,7 +393,11 @@ describe('Éditeur « Mon site » (e2e)', () => {
       ],
     };
     const body = { content: tampered, primaryColor: '#0b3b33', style: 'MODERN', revision: 0 };
-    await save(siteId, cookie, body).expect(200);
+    await save(siteId, cookie, body).expect(400);
+    await save(siteId, cookie, {
+      ...body,
+      content: { ...content('Entreprise multipage'), pages },
+    }).expect(200);
     const opened = (await editor(siteId, cookie).expect(200)).body as SiteEditorResponse;
     expect((opened.draft.content as SiteContent).pages.map((page) => page.slug)).toEqual([
       'services',

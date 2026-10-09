@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
   mediaHostMatcher,
+  stockMediaMatcher,
   MODEL_HOST_PREFIX,
   modelSampleContent,
   parseSiteContent,
@@ -208,7 +209,11 @@ export class InternalSitesService {
       canonicalHost: canonicalHostname(site.domains) ?? this.previewHost,
       publishedAt: site.publishedContent?.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
-      content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
+      content: withoutForeignMedia(
+        content.data,
+        mediaHostMatcher(this.mediaPublicUrl, site.id),
+        stockMediaMatcher(this.mediaPublicUrl),
+      ),
       multiPage: this.multiPage(site),
       preview: true,
     };
@@ -255,7 +260,11 @@ export class InternalSitesService {
       canonicalHost,
       publishedAt: site.publishedContent.publishedAt?.toISOString() ?? null,
       retentionMonths: site.leadRetentionMonths,
-      content: withoutForeignMedia(content.data, mediaHostMatcher(this.mediaPublicUrl, site.id)),
+      content: withoutForeignMedia(
+        content.data,
+        mediaHostMatcher(this.mediaPublicUrl, site.id),
+        stockMediaMatcher(this.mediaPublicUrl),
+      ),
       multiPage: this.multiPage(site),
     };
   }
@@ -273,7 +282,7 @@ export class InternalSitesService {
     if (!model) return null;
     let content = this.modelContents.get(model.id);
     if (!content) {
-      content = modelSampleContent(model);
+      content = modelSampleContent(model, this.mediaPublicUrl);
       this.modelContents.set(model.id, content);
     }
     return {

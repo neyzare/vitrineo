@@ -1,4 +1,4 @@
-import { withStructureOf } from './editor';
+import { removeSection } from './editor';
 import { pagesFor, pageOfSection, sectionRoute, sectionsOfPage, visiblePages } from './pages';
 import { type SiteContent, siteContentSchema, type SiteContentInput } from './site-content.schema';
 import { plumberModernContent } from './templates';
@@ -96,8 +96,8 @@ describe('pages : placement', () => {
   });
 });
 
-describe('pages : recopie de la structure', () => {
-  it('reprend les pages de la référence et retire les sections absentes, sans erreur', () => {
+describe('pages : section retirée', () => {
+  it('retire la section de sa page ; une page vide disparaît', () => {
     const reference = multiPage();
     const draft = siteContentSchema.parse({
       ...input(),
@@ -105,12 +105,8 @@ describe('pages : recopie de la structure', () => {
       pages: [],
     });
     expect(pagesFor(reference, draft).map((p) => p.slug)).toEqual(['contact']);
-    const result = withStructureOf(reference, draft);
+    const result = removeSection(reference, 'services');
+    expect(result.pages.map((p) => p.slug)).toEqual(['contact']);
     expect(siteContentSchema.safeParse(result).success).toBe(true);
-  });
-
-  it('ignore les pages envoyées par le navigateur', () => {
-    const tampered = multiPage();
-    expect(withStructureOf(null, tampered).pages).toEqual([]);
   });
 });

@@ -91,10 +91,8 @@ Maquettes `SiteDispositions` et `SiteStyles`.
   `effectiveVariant`, qui se replie sur la disposition d'origine quand il manque ce qu'il
   faut (photo plein fond sans photo, galerie mise en avant avec moins de 5 photos, avis mis en
   avant sans avis, valeur inconnue venue d'un cache ou d'un déploiement décalé).
-- **L'éditeur ne change pas de disposition** : à chaque enregistrement, l'API recopie celles
-  de la version en ligne (`withLayoutOf`), ou la disposition d'origine s'il n'y en a pas. Seule
-  l'inscription (et l'IA, étape 20) les choisit ; l'éditeur avancé Premium (étape 23) lèvera
-  ce verrou.
+- **Choix de la disposition** : l'inscription (et l'IA, étape 20) la choisit ; ensuite,
+  seul l'éditeur avancé (Premium, étape 23) la change.
 - **Styles** : `data-style` sur le gabarit des sites et variables CSS (`apps/sites/src/styles.css`).
   En-tête et contact sont des bandeaux (`.band`) dont les couleurs passent par `--band-*` :
   foncés en Moderne, clairs en Classique (et l'en-tête en Chaleureux). Chaque style a sa
@@ -125,9 +123,38 @@ Maquettes `SiteDispositions` et `SiteStyles`.
   la page, ses sections dans l'ordre du contenu, puis un appel à l'action vers le contact si
   le formulaire est sur une autre page. Canonical et sitemap par page ; le menu affiche une
   page une fois, à la place de sa première section.
-- **Structure** : comme les dispositions, les pages de la version en ligne sont recopiées
-  dans chaque brouillon (`withStructureOf`) ; l'IA (étape 20) et l'éditeur avancé (étape 23)
-  les créeront. Le site de démo du seed est un site Pro sur 3 pages.
+- **Structure** : l'IA (étape 20) ou un modèle crée les pages ; ensuite, seul l'éditeur
+  avancé (étape 23) les modifie. Le site de démo du seed est un site Pro sur 3 pages.
+
+## Éditeur avancé, Premium (étape 23)
+
+- **Droit `advancedEditor`** (Premium seulement). La **structure** (`siteStructure` dans
+  `libs/shared/site-schema/src/lib/editor.ts`) comprend les sections présentes, leur ordre,
+  leur disposition, et l'adresse et les sections de chaque page. Se modifient avec toutes les
+  formules : les textes (titres et descriptions des pages compris), les photos, et
+  l'affichage ou le masquage d'une section. Le masquage reste libre même pour le contact
+  avec les prospects : la section, ses textes et sa place sont gardés pour la réafficher.
+- **API** (`ContentService.saveDraft`) : la structure reçue est comparée à celle du brouillon,
+  sinon à celle de la version en ligne, après le contrôle de révision (un onglet périmé
+  reçoit 409, jamais un refus de formule). Une différence sans le droit donne un 403
+  `PLAN_REQUIRED` (`plan: premium`). Passer de Premium à Pro garde donc la structure choisie,
+  mais ne permet plus de la modifier. La restauration d'une version reste libre : c'est
+  l'historique du client.
+- **Garde-fous** (`structureIssues` ; 400 sinon), vérifiés quand la structure change : l'en-tête
+  reste en premier (titre principal et appel) et les mentions légales en dernier ; aucun des
+  deux ne se supprime, ni le formulaire de contact quand la formule inclut les prospects. Un
+  contenu ancien qui ne les respecte pas reste enregistrable tant que sa structure ne change
+  pas.
+- **Dashboard** « Mon site » :
+  - ordre par glisser-déposer ou avec les flèches au clavier ;
+  - suppression avec confirmation (`removeSection` retire aussi la section de sa page) ;
+  - « Ajouter » : la section ajoutée a des textes de départ et se place avant les mentions
+    légales (`addSection`) ;
+  - « Disposition » et « Afficher sur » dans le formulaire de la section (`placeSection`) ;
+  - carte « Pages du site » (titre, adresse, description, nouvelle page à partir d'une
+    section de l'accueil).
+
+  Sans le droit, la carte des sections renvoie vers la formule Premium.
 - **Statistiques** : les chemins au format d'une page (`/<slug>`) sont comptés, bornés par
   `pathsPerDay`, sans lecture du contenu à la collecte.
 

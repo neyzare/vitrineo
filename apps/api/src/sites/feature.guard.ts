@@ -38,11 +38,16 @@ export class FeatureGuard implements CanActivate {
     const site = context.switchToHttp().getRequest<AppRequest>().site;
     if (!site) throw new Error('FeatureGuard utilisé sans SiteAccessGuard.');
     if (hasFeature(site.plan, feature)) return true;
-    const required = planFor(feature);
-    throw new ForbiddenException({
-      message: `Disponible avec la formule ${PLAN_DETAILS[required].label}.`,
-      code: BILLING_ERRORS.planRequired,
-      plan: required,
-    });
+    throw planRequired(feature);
   }
+}
+
+/** 403 `PLAN_REQUIRED`, avec la formule qui débloque la fonctionnalité. */
+export function planRequired(feature: PlanFeature): ForbiddenException {
+  const required = planFor(feature);
+  return new ForbiddenException({
+    message: `Disponible avec la formule ${PLAN_DETAILS[required].label}.`,
+    code: BILLING_ERRORS.planRequired,
+    plan: required,
+  });
 }

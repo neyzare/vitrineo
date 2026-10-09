@@ -1,3 +1,32 @@
+@if (advanced()) {
+  @if (variants().length > 1) {
+    <vt-field
+      label="Disposition"
+      hint="Sans ce qu’il lui faut (une photo, 5 photos pour la galerie), la disposition d’origine s’affiche."
+      [controlId]="id('variant')"
+    >
+      <select vtSelect [id]="id('variant')" (change)="patch($any({ variant: value($event) }))">
+        @for (option of variants(); track option.variant) {
+          <option [value]="option.variant" [selected]="option.variant === section().variant">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </vt-field>
+  }
+  @if (pages().length) {
+    <vt-field label="Afficher sur" [controlId]="id('page')">
+      <select vtSelect [id]="id('page')" (change)="setPage(value($event))">
+        <option value="" [selected]="pageSlug() === ''">L’accueil</option>
+        @for (page of pages(); track page.slug) {
+          <option [value]="page.slug" [selected]="page.slug === pageSlug()">
+            La page « {{ page.title }} »
+          </option>
+        }
+      </select>
+    </vt-field>
+  }
+}
 @let s = section();
 @switch (s.type) {
   @case ('hero') {
@@ -111,6 +140,7 @@
       <span class="text-[13px] font-semibold text-ink-2">Photo de l’en-tête</span>
       <vt-photo-field
         [media]="hero().image"
+        [bank]="stockPhotos()"
         [enabled]="uploadsEnabled()"
         (mediaChange)="patch({ image: $event })"
       />
@@ -167,6 +197,7 @@
         </vt-field>
         <vt-photo-field
           [media]="item.image"
+          [bank]="stockPhotos()"
           [enabled]="uploadsEnabled()"
           (mediaChange)="setService(i, { image: $event })"
         />

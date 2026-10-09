@@ -364,6 +364,7 @@ export class OnboardingService {
           model: answers.model,
         },
         copy,
+        { stockBaseUrl: this.mediaPublicUrl },
       );
     }
     return {
@@ -416,7 +417,7 @@ export class OnboardingService {
     const answers = completeAnswers(site);
 
     const copy = await this.currentCopy(siteId, answers);
-    const built = buildContent(answers, copy);
+    const built = buildContent(answers, copy, { stockBaseUrl: this.mediaPublicUrl });
     const { style, primaryColor, font } = answers.style;
     const content = this.publisher.validate(siteId, { content: built, primaryColor, style });
     // Adresse réservée au paiement (et non la réponse, modifiable ensuite) : c'est celle que
