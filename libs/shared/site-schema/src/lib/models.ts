@@ -223,7 +223,7 @@ export const SITE_MODELS = [
     id: 'prestige',
     name: 'Prestige',
     description: 'Luxe discret, fond nuit et accents dorés. Pour une clientèle exigeante.',
-    trades: ['estheticienne', 'coiffeur', 'barbier', 'masseur', 'cuisiniste', 'caviste'],
+    trades: ['barbier', 'estheticienne', 'coiffeur', 'masseur', 'cuisiniste', 'caviste'],
     composition: {
       style: 'PRESTIGE',
       hero: 'photo',
@@ -244,7 +244,7 @@ export const SITE_MODELS = [
     },
     primaryColor: '#0F172A',
     font: 'LUXE',
-    sample: { trade: 'estheticienne', name: 'Maison Aurore', city: 'Bordeaux' },
+    sample: { trade: 'barbier', name: 'Maison Auguste', city: 'Bordeaux' },
   },
   {
     id: 'galerie',
