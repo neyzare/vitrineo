@@ -58,6 +58,60 @@ const TRADE_BRIEFS: Readonly<Record<TradeId, string>> = {
   fleuriste: 'Ton poétique mais simple. Parler de fraîcheur, de saison et de conseil.',
   restaurant:
     'Ton gourmand et convivial. Ne citer aucun plat ni prix que le restaurateur n’a pas donné.',
+  macon:
+    'Valoriser la solidité, le savoir-faire et le respect des délais. Aucune garantie décennale citée si l’artisan ne l’a pas déclarée.',
+  couvreur:
+    'Rassurer sur la sécurité sur les toits et la réactivité en cas de fuite. Ne promettre aucune aide financière.',
+  carreleur:
+    'Parler de finitions soignées, de précision des coupes et de conseil sur les matériaux.',
+  serrurier:
+    'Rassurer sur la transparence des prix (souvent redoutée dans ce métier) et la rapidité. Aucun tarif inventé, aucun délai chiffré non déclaré.',
+  plaquiste:
+    'Parler de finitions nettes, de confort et d’isolation, sans chiffrer d’économies d’énergie.',
+  charpentier: 'Valoriser le travail du bois, la tradition et la solidité des ouvrages.',
+  cuisiniste:
+    'Parler de conception sur-mesure, d’ergonomie et d’accompagnement du projet jusqu’à la pose.',
+  multiservice: 'Ton simple et serviable : petits travaux du quotidien, ponctualité, propreté.',
+  barbier: 'Ton convivial et soigné. Parler de précision, de conseil et de moment pour soi.',
+  onglerie:
+    'Ton doux et soigné. Parler d’hygiène, de précision et de tendances, sans promesse sur la santé des ongles.',
+  masseur:
+    'Massages de bien-être uniquement : aucune allégation thérapeutique ni le mot « kinésithérapie ». Parler de détente.',
+  tatoueur:
+    'Ton créatif et rassurant. Insister sur l’hygiène et l’écoute du projet. Aucun conseil médical.',
+  infirmier:
+    'Ton sobre et factuel (profession de santé réglementée) : ni superlatif, ni promesse, ni comparaison. Parler de disponibilité et de soins à domicile.',
+  psychologue:
+    'Ton sobre, bienveillant et factuel : ni promesse de guérison, ni superlatif, ni diagnostic. Insister sur l’écoute et la confidentialité.',
+  dieteticien:
+    'Ton sobre : aucune promesse de perte de poids chiffrée ni allégation de santé. Parler d’accompagnement et d’équilibre.',
+  sophrologue:
+    'Aucune allégation thérapeutique ni promesse de guérison : la sophrologie accompagne, elle ne soigne pas. Parler de détente et de mieux-être.',
+  podologue:
+    'Ton sobre et factuel (profession de santé réglementée) : ni superlatif ni promesse. Parler de confort et de prévention.',
+  yoga: 'Ton apaisant et accessible à tous niveaux. Aucune allégation de santé.',
+  boulangerie:
+    'Ton gourmand et artisanal. Ne citer aucun produit ni prix que le boulanger n’a pas donné.',
+  boucherie:
+    'Parler de qualité, de conseil et de savoir-faire. Ne citer aucune provenance ni label non déclaré.',
+  caviste:
+    'Parler de conseil et de découverte. Rester sobre sur l’alcool (loi Évin) : aucune incitation à la consommation, ton informatif.',
+  traiteur:
+    'Ton gourmand et rassurant : organisation, ponctualité, sur-mesure. Aucun prix inventé.',
+  foodtruck: 'Ton convivial et gourmand. Ne citer ni emplacement ni horaire non déclarés.',
+  cafe: 'Ton chaleureux et convivial. Si des boissons alcoolisées sont servies, ton sobre et informatif (loi Évin).',
+  garagiste:
+    'Rassurer sur la transparence des devis et l’honnêteté. Aucune marque ni agrément cités s’ils ne sont pas déclarés.',
+  autoecole: 'Ton encourageant et rassurant. Aucun taux de réussite ni prix inventé.',
+  nettoyage:
+    'Parler de fiabilité, de discrétion et de régularité. Aucun avantage fiscal cité s’il n’est pas déclaré.',
+  demenageur:
+    'Rassurer sur le soin apporté aux biens et la ponctualité. Aucun prix ni assurance non déclarés.',
+  informaticien: 'Ton clair, sans jargon. Parler de pédagogie et de réactivité.',
+  toiletteur:
+    'Ton doux et attentionné envers les animaux. Parler de patience et de bien-être de l’animal.',
+  comptable:
+    'Ton sobre et professionnel (profession réglementée) : ni superlatif, ni promesse de gain ou d’économie. Parler d’accompagnement et de conseil.',
   autre:
     'Le métier est décrit librement par le professionnel : s’appuyer uniquement sur sa ' +
     'description, sans inventer de spécialité.',
