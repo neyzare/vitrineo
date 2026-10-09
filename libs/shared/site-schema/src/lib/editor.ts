@@ -25,6 +25,24 @@ export const SECTION_LABELS: Readonly<Record<SectionType, string>> = {
   legal: 'Mentions légales et RGPD',
 };
 
+/** Dispositions décrites en clair (maquette SiteDispositions), par `type:variant`. */
+export const VARIANT_LABELS: Readonly<Record<string, string>> = {
+  'hero:split': 'texte et photo côte à côte',
+  'hero:photo': 'photo en plein écran',
+  'hero:centered': 'texte centré',
+  'services:cards': 'en cartes',
+  'services:list': 'en liste',
+  'services:alternating': 'texte et photo en alternance',
+  'gallery:grid': 'en grille',
+  'gallery:featured': 'une photo mise en avant',
+  'reviews:cards': 'en cartes',
+  'reviews:highlight': 'un avis mis en avant',
+  'area:chips': 'communes en pastilles',
+  'area:split': 'communes en colonnes',
+  'contact:split': 'coordonnées et formulaire',
+  'contact:centered': 'formulaire centré',
+};
+
 /** Champs de `business` annoncés à part ; les autres forment les « Coordonnées ». */
 const IDENTITY_FIELDS: readonly string[] = ['name', 'phone', 'hours', 'hoursNote'];
 
@@ -220,3 +238,24 @@ const NEW_SECTIONS: Readonly<Record<ComposableSection, Record<string, unknown>>>
   area: { title: 'Zone d’intervention', cities: [] },
   contact: { title: 'Contactez-nous' },
 };
+
+/**
+ * Place une section sur une page (`null` : l'accueil). Une page laissée sans section
+ * disparaît (le schéma en exige au moins une).
+ */
+export function placeSection(
+  content: SiteContent,
+  sectionId: string,
+  slug: string | null,
+): SiteContent {
+  const pages = content.pages
+    .map((page) => ({
+      ...page,
+      sections:
+        page.slug === slug
+          ? [...page.sections.filter((id) => id !== sectionId), sectionId]
+          : page.sections.filter((id) => id !== sectionId),
+    }))
+    .filter((page) => page.sections.length > 0);
+  return { ...content, pages };
+}

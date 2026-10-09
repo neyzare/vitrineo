@@ -1,8 +1,14 @@
 import { CdkDrag, type CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { SECTION_LABELS, type Section } from '@vitrio/site-schema';
-import { Badge, Button, Card, Toggle } from '@vitrio/ui';
+import {
+  type ComposableSection,
+  FIXED_SECTIONS,
+  SECTION_LABELS,
+  type Section,
+} from '@vitrio/site-schema';
+import { Badge, Button, Card, Select, Toggle } from '@vitrio/ui';
 
 /** Ligne d'aide sous le nom d'une section (maquette AppMonSite). */
 export function sectionHint(section: Section): string {
@@ -33,17 +39,31 @@ function plural(count: number, word: string): string {
 }
 
 /**
- * Sections de la page : ordre (glisser-déposer, ou flèches au clavier), affichage (interrupteur)
- * et choix de la section à modifier. Les mentions légales sont obligatoires (toujours affichées).
+ * Sections de la page : affichage (interrupteur) et choix de la section à modifier, toutes
+ * formules. Éditeur avancé (Premium, étape 23) : ordre (glisser-déposer, ou flèches au
+ * clavier), ajout et suppression. L'en-tête et les mentions légales ne se suppriment pas, ni
+ * le contact quand la formule inclut les prospects.
  */
 @Component({
   selector: 'vt-sections-card',
-  imports: [CdkDropList, CdkDrag, CdkDragHandle, NgIcon, Badge, Button, Card, Toggle],
+  imports: [
+    CdkDropList,
+    CdkDrag,
+    CdkDragHandle,
+    RouterLink,
+    NgIcon,
+    Badge,
+    Button,
+    Card,
+    Select,
+    Toggle,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <vt-card title="Sections de la page" class="gap-1">
       <ol
         cdkDropList
+        [cdkDropListDisabled]="!advanced()"
         class="flex flex-col"
         aria-label="Sections, dans l’ordre d’affichage"
         (cdkDropListDropped)="drop($event)"
@@ -56,13 +76,15 @@ function plural(count: number, word: string): string {
             [class.bg-selection]="section.id === selectedId()"
             [class.bg-surface]="section.id !== selectedId()"
           >
-            <span
-              cdkDragHandle
-              class="flex cursor-grab text-neutral active:cursor-grabbing"
-              title="Glisser pour déplacer"
-            >
-              <ng-icon name="lucideGripVertical" size="16" aria-hidden="true" />
-            </span>
+            @if (advanced()) {
+              <span
+                cdkDragHandle
+                class="flex cursor-grab text-neutral active:cursor-grabbing"
+                title="Glisser pour déplacer"
+              >
+                <ng-icon name="lucideGripVertical" size="16" aria-hidden="true" />
+              </span>
+            }
             <button
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-control text-left focus-visible:outline-2 focus-visible:outline-primary"
@@ -83,7 +105,7 @@ function plural(count: number, word: string): string {
               </span>
               <span class="text-xs text-faint">{{ hint(section) }}</span>
             </button>
-            @if (section.type !== 'legal') {
+            @if (advanced() && section.type !== 'legal') {
               <span
                 class="flex gap-0.5 opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
               >
@@ -107,6 +129,17 @@ function plural(count: number, word: string): string {
                 >
                   <ng-icon name="lucideArrowDown" size="14" aria-hidden="true" />
                 </button>
+                @if (removable(section)) {
+                  <button
+                    vtButton
+                    variant="ghost"
+                    size="icon-sm"
+                    [attr.aria-label]="'Supprimer ' + label(section)"
+                    (click)="remove(section)"
+                  >
+                    <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />
+                  </button>
+                }
               </span>
             }
             <vt-toggle
@@ -118,16 +151,57 @@ function plural(count: number, word: string): string {
           </li>
         }
       </ol>
+      @if (advanced()) {
+        @if (addable().length) {
+          <div class="mt-2 flex items-center gap-2 border-t border-line-soft pt-3">
+            <label for="section-add" class="sr-only">Section à ajouter</label>
+            <select vtSelect id="section-add" class="flex-1" #type>
+              @for (type of addable(); track type) {
+                <option [value]="type">{{ labels[type] }}</option>
+              }
+            </select>
+            <button vtButton variant="secondary" size="sm" (click)="added.emit($any(type.value))">
+              <ng-icon name="lucidePlus" size="14" aria-hidden="true" />
+              Ajouter
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="mt-2 border-t border-line-soft pt-3 text-xs text-muted">
+          Réorganiser, ajouter ou supprimer des sections :
+          <a routerLink="/abonnement" class="font-semibold text-primary hover:text-primary-dark"
+            >formule Premium</a
+          >.
+        </p>
+      }
     </vt-card>
   `,
 })
 export class SectionsCard {
   readonly sections = input.required<readonly Section[]>();
   readonly selectedId = input<string | null>(null);
+  /** Éditeur avancé (droit `advancedEditor`). */
+  readonly advanced = input(false, { transform: booleanAttribute });
+  /** La formule inclut les prospects : le contact est obligatoire. */
+  readonly leads = input(false, { transform: booleanAttribute });
+  readonly addable = input<readonly ComposableSection[]>([]);
 
   readonly selected = output<string>();
   readonly moved = output<{ from: number; to: number }>();
   readonly toggled = output<{ id: string; enabled: boolean }>();
+  readonly removed = output<string>();
+  readonly added = output<ComposableSection>();
+
+  protected readonly labels = SECTION_LABELS;
+
+  protected removable(section: Section): boolean {
+    return !FIXED_SECTIONS.includes(section.type) && !(this.leads() && section.type === 'contact');
+  }
+
+  protected remove(section: Section): void {
+    const message = `Supprimer « ${this.label(section)} » ? Ses textes et photos seront retirés du brouillon (les versions publiées restent dans l’historique).`;
+    if (window.confirm(message)) this.removed.emit(section.id);
+  }
 
   protected label(section: Section): string {
     return SECTION_LABELS[section.type];

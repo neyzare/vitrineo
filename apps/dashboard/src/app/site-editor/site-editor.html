@@ -107,10 +107,18 @@
       <vt-sections-card
         [sections]="sections()"
         [selectedId]="selectedId()"
+        [advanced]="advanced()"
+        [leads]="leads()"
+        [addable]="addable()"
         (selected)="select($event)"
         (moved)="store.moveSection($event.from, $event.to)"
         (toggled)="toggle($event)"
+        (removed)="remove($event)"
+        (added)="add($event)"
       />
+      @if (advanced() && multiPage()) {
+        <vt-pages-card />
+      }
       @if (selected(); as current) {
         <vt-card class="border-selection-ring">
           <div class="flex items-center justify-between gap-2">
@@ -119,7 +127,12 @@
               Fermer
             </button>
           </div>
-          <vt-section-form [section]="current.section" [index]="current.index" />
+          <vt-section-form
+            [section]="current.section"
+            [index]="current.index"
+            [advanced]="advanced()"
+            [multiPage]="multiPage()"
+          />
         </vt-card>
       }
       <vt-identity-card />

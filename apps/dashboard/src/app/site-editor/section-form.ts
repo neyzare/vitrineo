@@ -1,6 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { Media, Section, SectionOf } from '@vitrio/site-schema';
+import {
+  HOME_ONLY_SECTIONS,
+  type Media,
+  placeSection,
+  SECTION_VARIANTS,
+  type Section,
+  type SectionOf,
+  VARIANT_LABELS,
+} from '@vitrio/site-schema';
 import { Button, Field, Select, Textarea, TextInput } from '@vitrio/ui';
 import { formatDecimal, formatShortDay } from '../core/format';
 import { PhotoField } from './photo-field';
@@ -23,6 +38,9 @@ const MAX = { services: 12, gallery: 24, reviews: 6, highlights: 3, cities: 40 }
 export class SectionForm {
   readonly section = input.required<Section>();
   readonly index = input.required<number>();
+  /** Éditeur avancé (Premium) : disposition et page de la section. */
+  readonly advanced = input(false, { transform: booleanAttribute });
+  readonly multiPage = input(false, { transform: booleanAttribute });
 
   private readonly store = inject(SiteEditorStore);
   protected readonly uploadsEnabled = computed(() => this.store.server()?.uploadsEnabled ?? false);
@@ -30,6 +48,27 @@ export class SectionForm {
   protected readonly max = MAX;
   protected readonly ratings = [5, 4, 3, 2, 1];
   protected readonly decimal = formatDecimal;
+
+  protected readonly variants = computed(() =>
+    SECTION_VARIANTS[this.section().type].map((variant) => ({
+      variant,
+      label: VARIANT_LABELS[`${this.section().type}:${variant}`] ?? variant,
+    })),
+  );
+  /** Pages où placer la section (jamais l'en-tête ni les mentions légales). */
+  protected readonly pages = computed(() =>
+    this.multiPage() && !HOME_ONLY_SECTIONS.includes(this.section().type)
+      ? (this.store.draft()?.content.pages ?? [])
+      : [],
+  );
+  protected readonly pageSlug = computed(
+    () => this.pages().find((page) => page.sections.includes(this.section().id))?.slug ?? '',
+  );
+
+  protected setPage(slug: string): void {
+    const id = this.section().id;
+    this.store.updateContent((content) => placeSection(content, id, slug || null));
+  }
 
   /** Identifiant de champ unique dans l'écran. */
   protected id(path: string): string {

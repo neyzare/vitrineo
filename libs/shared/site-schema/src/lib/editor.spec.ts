@@ -4,6 +4,7 @@ import {
   contentIssues,
   deepEqual,
   draftChanges,
+  placeSection,
   removeSection,
   type SiteDraft,
   structureChanged,
@@ -163,5 +164,24 @@ describe('structure (éditeur avancé)', () => {
     expect(structureIssues(removeSection(base, contact.id), { leads: true })).toHaveLength(1);
     expect(structureIssues(removeSection(base, contact.id), { leads: false })).toEqual([]);
     expect(structureIssues(removeSection(base, hero.id), { leads: false })).toHaveLength(1);
+  });
+});
+
+describe('placeSection', () => {
+  it('déplace une section de page en page, une page vide disparaît', () => {
+    const base = content();
+    const [first, second] = base.sections.filter((s) => s.type !== 'hero' && s.type !== 'legal');
+    if (!first || !second) throw new Error('sections manquantes');
+    const paged = {
+      ...base,
+      pages: [
+        { slug: 'a', title: 'A', description: 'Page A.', sections: [first.id] },
+        { slug: 'b', title: 'B', description: 'Page B.', sections: [second.id] },
+      ],
+    };
+    const moved = placeSection(paged, first.id, 'b');
+    expect(moved.pages).toEqual([{ ...paged.pages[1], sections: [second.id, first.id] }]);
+    expect(placeSection(moved, first.id, null).pages[0]?.sections).toEqual([second.id]);
+    expect(siteContentSchema.safeParse(moved).success).toBe(true);
   });
 });

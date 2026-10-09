@@ -12,6 +12,7 @@ import {
   type SiteContent,
   type TradeContactMode,
   tradeDefinition,
+  VARIANT_LABELS,
   visiblePages,
 } from '@vitrio/site-schema';
 import type { SiteStyle } from '@vitrio/shared-types';
@@ -22,24 +23,6 @@ const CONTACT_LABELS: Readonly<Record<TradeContactMode, string>> = {
   quote: 'Formulaire de devis',
   appointment: 'Demande de rendez-vous',
   contact: 'Formulaire de contact',
-};
-
-/** Dispositions décrites en clair (maquette SiteDispositions). */
-const LAYOUT_LABELS: Readonly<Record<string, string>> = {
-  'hero:split': 'texte et photo côte à côte',
-  'hero:photo': 'photo en plein écran',
-  'hero:centered': 'texte centré',
-  'services:cards': 'en cartes',
-  'services:list': 'en liste',
-  'services:alternating': 'texte et photo en alternance',
-  'gallery:grid': 'en grille',
-  'gallery:featured': 'une photo mise en avant',
-  'reviews:cards': 'en cartes',
-  'reviews:highlight': 'un avis mis en avant',
-  'area:chips': 'communes en pastilles',
-  'area:split': 'communes en colonnes',
-  'contact:split': 'coordonnées et formulaire',
-  'contact:centered': 'formulaire centré',
 };
 
 const STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
@@ -228,7 +211,7 @@ export class AiPreview {
           section.type === 'contact'
             ? CONTACT_LABELS[contactMode]
             : (SECTION_PREVIEW_LABELS[section.type] ?? section.type),
-        layout: LAYOUT_LABELS[`${section.type}:${section.variant}`] ?? null,
+        layout: VARIANT_LABELS[`${section.type}:${section.variant}`] ?? null,
       }));
   });
 
@@ -240,7 +223,7 @@ export class AiPreview {
     const style = this.generation()?.recommendedStyle;
     return {
       style: style ? STYLE_LABELS[style] : null,
-      hero: LAYOUT_LABELS[`hero:${hero.variant}`] ?? null,
+      hero: VARIANT_LABELS[`hero:${hero.variant}`] ?? null,
       // Pages qui seront affichées en Pro et Premium (une page sans contenu ne l'est pas).
       pages: visiblePages(content, true).map((page) => page.title),
     };
