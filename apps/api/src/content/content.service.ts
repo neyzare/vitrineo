@@ -149,18 +149,23 @@ export class ContentService {
     plan: PlanId | null,
   ): Promise<SaveDraftResponse> {
     const content = this.publisher.validate(siteId, input);
+    const draft = await this.prisma.siteContent.findFirst({
+      where: { siteId, status: 'DRAFT' },
+      select: { id: true, revision: true, data: true, schemaVersion: true },
+    });
+    // Révision d'abord : un onglet périmé reçoit 409 (recharger), jamais un refus de formule.
+    if (draft ? draft.revision !== revision : revision !== 0) throw staleDraft();
+
     // Structure (sections, ordre, dispositions, pages) : éditeur avancé, Premium (étape 23).
     // Sans ce droit, elle reste celle du brouillon, sinon de la version en ligne : un retour
-    // en Pro garde la structure choisie en Premium, sans pouvoir la modifier.
-    const reference = await this.structureReference(siteId);
-    if (
-      !hasFeature(plan, 'advancedEditor') &&
-      (!reference || structureChanged(reference, content))
-    ) {
-      throw planRequired('advancedEditor');
+    // en Pro garde la structure choisie en Premium, sans pouvoir la modifier. Les garde-fous
+    // ne portent que sur une structure modifiée (un contenu ancien reste enregistrable).
+    const reference = await this.structureReference(siteId, draft);
+    if (!reference || structureChanged(reference, content)) {
+      if (!hasFeature(plan, 'advancedEditor')) throw planRequired('advancedEditor');
+      const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
+      if (issues.length) throw new BadRequestException(issues[0]);
     }
-    const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
-    if (issues.length) throw new BadRequestException(issues[0]);
     const data = {
       data: content as Prisma.InputJsonValue,
       schemaVersion: SITE_CONTENT_VERSION,
@@ -169,12 +174,7 @@ export class ContentService {
     };
 
     try {
-      const draft = await this.prisma.siteContent.findFirst({
-        where: { siteId, status: 'DRAFT' },
-        select: { id: true, revision: true },
-      });
       if (draft) {
-        if (draft.revision !== revision) throw staleDraft();
         // Condition sur la révision dans l'écriture même : deux enregistrements simultanés ne
         // peuvent pas réussir tous les deux.
         const updated = await this.prisma.siteContent.updateManyAndReturn({
@@ -187,7 +187,6 @@ export class ContentService {
         return { revision: row.revision, updatedAt: row.updatedAt.toISOString() };
       }
 
-      if (revision !== 0) throw staleDraft();
       const created = await this.prisma.$transaction(async (tx) => {
         // Même verrou que la publication et la restauration : numéro de version unique.
         await lockSite(tx, siteId);
@@ -294,15 +293,15 @@ export class ContentService {
   }
 
   /**
-   * Structure de référence : le brouillon, sinon la version en ligne. Illisible ou absente :
-   * `null`, et seul l'éditeur avancé peut enregistrer.
+   * Structure de référence : le brouillon, sinon la version en ligne (`null` s'il n'y a ni
+   * l'un ni l'autre). Illisible : 503, comme l'ouverture de l'éditeur.
    */
-  private async structureReference(siteId: string): Promise<SiteContent | null> {
+  private async structureReference(
+    siteId: string,
+    draft: { data: Prisma.JsonValue; schemaVersion: number } | null,
+  ): Promise<SiteContent | null> {
     const row =
-      (await this.prisma.siteContent.findFirst({
-        where: { siteId, status: 'DRAFT' },
-        select: { data: true, schemaVersion: true },
-      })) ??
+      draft ??
       (
         await this.prisma.site.findUnique({
           where: { id: siteId },
@@ -313,7 +312,7 @@ export class ContentService {
     const parsed = parseSiteContent(row.data, row.schemaVersion);
     if (!parsed.success) {
       this.logger.error(`Contenu de référence du site ${siteId} illisible : ${parsed.error}`);
-      return null;
+      throw new ServiceUnavailableException('Le contenu du site est momentanément illisible.');
     }
     return parsed.data;
   }

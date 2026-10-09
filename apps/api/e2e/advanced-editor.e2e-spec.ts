@@ -62,7 +62,9 @@ describe('Éditeur avancé, Premium (e2e)', () => {
   });
 
   /** Site publié (version 1) avec la formule donnée (sans abonnement : formule choisie). */
-  async function seedSite(plan: 'pro' | 'premium'): Promise<{ siteId: string; cookie: string }> {
+  async function seedSite(
+    plan: 'essentiel' | 'pro' | 'premium',
+  ): Promise<{ siteId: string; cookie: string }> {
     const email = uniqueEmail(`avance-${plan}`);
     const user = await createUser(e2e.prisma, email, PASSWORD);
     const { id } = await createSite(e2e.prisma, user.id, `Avance ${plan}`);
@@ -83,7 +85,7 @@ describe('Éditeur avancé, Premium (e2e)', () => {
     return { siteId: id, cookie: await login(e2e, email, PASSWORD) };
   }
 
-  const setPlan = (siteId: string, plan: 'pro' | 'premium') =>
+  const setPlan = (siteId: string, plan: 'essentiel' | 'pro' | 'premium') =>
     e2e.prisma.site.update({ where: { id: siteId }, data: { onboarding: { plan: { plan } } } });
 
   const editor = async (siteId: string, cookie: string) =>
@@ -148,5 +150,62 @@ describe('Éditeur avancé, Premium (e2e)', () => {
     const kept = (await editor(siteId, cookie)).draft.content.sections.map((s) => s.type);
     expect(kept).not.toContain('gallery');
     expect(kept[1]).toBe('area');
+  });
+
+  it('Essentiel et Pro : pages et dispositions font partie de la structure', async () => {
+    for (const plan of ['essentiel', 'pro'] as const) {
+      const { siteId, cookie } = await seedSite(plan);
+      const base = (await editor(siteId, cookie)).draft.content;
+      const services = base.sections.find((s) => s.type === 'services');
+      if (!services) throw new Error('pas de services');
+      const paged = {
+        ...base,
+        pages: [
+          {
+            slug: 'services',
+            title: 'Services',
+            description: 'Nos services.',
+            sections: [services.id],
+          },
+        ],
+      };
+      await save(siteId, cookie, paged, 0).expect(403);
+      // Disposition absente : celle par défaut, différente de la référence ici.
+      const hero = base.sections.find((s) => s.type === 'hero');
+      if (hero?.type === 'hero') hero.variant = 'photo';
+      await save(siteId, cookie, base, 0).expect(403);
+    }
+  });
+
+  it('variante inconnue : 400 ; en-tête déplacé ou mentions légales remontées : 400', async () => {
+    const { siteId, cookie } = await seedSite('premium');
+    const base = (await editor(siteId, cookie)).draft.content;
+    const unknown = structuredClone(base) as unknown as { sections: { variant: string }[] };
+    if (unknown.sections[0]) unknown.sections[0].variant = 'carrousel';
+    await save(siteId, cookie, unknown as unknown as SiteContent, 0).expect(400);
+    const [hero, second, ...rest] = base.sections;
+    const swapped = { ...base, sections: [second, hero, ...rest] as SiteContent['sections'] };
+    await save(siteId, cookie, swapped, 0).expect(400);
+    const legal = base.sections.at(-1);
+    const legalUp = {
+      ...base,
+      sections: [legal, ...base.sections.slice(0, -1)] as SiteContent['sections'],
+    };
+    await save(siteId, cookie, legalUp, 0).expect(400);
+  });
+
+  it('onglet périmé après une restauration : 409 (recharger), pas un refus de formule', async () => {
+    const { siteId, cookie } = await seedSite('pro');
+    const base = (await editor(siteId, cookie)).draft.content;
+    const edited = structuredClone(base);
+    for (const s of edited.sections) if (s.type === 'hero') s.title = 'Version deux';
+    await save(siteId, cookie, edited, 0).expect(200);
+    const post = (path: string, body: object = {}) =>
+      e2e.http().post(path).set('Cookie', cookie).set('Origin', ORIGIN).send(body);
+    await post(`/api/sites/${siteId}/content/publish`, { revision: 1 }).expect(201);
+    await save(siteId, cookie, base, 0).expect(200);
+    await post(`/api/sites/${siteId}/content/versions/1/restore`).expect(201);
+    const stale = await save(siteId, cookie, edited, 1);
+    expect(stale.status).toBe(409);
   });
 });

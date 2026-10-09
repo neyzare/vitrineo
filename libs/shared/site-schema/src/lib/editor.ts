@@ -170,7 +170,8 @@ function definedEntries(value: Record<string, unknown>): [string, unknown][] {
 export function siteStructure(content: SiteContent) {
   return {
     sections: content.sections.map(({ id, type, variant }) => ({ id, type, variant })),
-    pages: content.pages,
+    // Titres et descriptions des pages : des textes, modifiables avec toutes les formules.
+    pages: content.pages.map(({ slug, sections }) => ({ slug, sections })),
   };
 }
 
@@ -183,12 +184,16 @@ export const FIXED_SECTIONS: readonly SectionType[] = ['hero', 'legal'];
 
 /**
  * Garde-fous d'une structure, au-delà du schéma (qui impose déjà les mentions légales) :
- * l'en-tête toujours là, et le formulaire de contact quand la formule inclut les prospects.
+ * l'en-tête en premier (il porte le titre principal et l'appel), les mentions légales en
+ * dernier, et le formulaire de contact quand la formule inclut les prospects.
  */
 export function structureIssues(content: SiteContent, options: { leads: boolean }): string[] {
   const types = new Set(content.sections.map((section) => section.type));
   const issues: string[] = [];
-  if (!types.has('hero')) issues.push('L’en-tête ne peut pas être supprimé.');
+  if (content.sections[0]?.type !== 'hero') issues.push('L’en-tête reste en haut de la page.');
+  if (content.sections.at(-1)?.type !== 'legal') {
+    issues.push('Les mentions légales restent en bas de la page.');
+  }
   if (options.leads && !types.has('contact')) {
     issues.push('Le formulaire de contact est obligatoire : il reçoit vos demandes de devis.');
   }

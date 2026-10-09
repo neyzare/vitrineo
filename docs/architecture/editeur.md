@@ -130,16 +130,21 @@ Maquettes `SiteDispositions` et `SiteStyles`.
 
 - **Droit `advancedEditor`** (Premium seulement). La **structure** (`siteStructure` dans
   `libs/shared/site-schema/src/lib/editor.ts`) comprend les sections présentes, leur ordre,
-  leur disposition et les pages. Les textes, les photos et l'affichage ou le masquage d'une
-  section se modifient avec toutes les formules.
+  leur disposition, et l'adresse et les sections de chaque page. Se modifient avec toutes les
+  formules : les textes (titres et descriptions des pages compris), les photos, et
+  l'affichage ou le masquage d'une section. Le masquage reste libre même pour le contact
+  avec les prospects : la section, ses textes et sa place sont gardés pour la réafficher.
 - **API** (`ContentService.saveDraft`) : la structure reçue est comparée à celle du brouillon,
-  sinon à celle de la version en ligne. Une différence sans le droit donne un 403
+  sinon à celle de la version en ligne, après le contrôle de révision (un onglet périmé
+  reçoit 409, jamais un refus de formule). Une différence sans le droit donne un 403
   `PLAN_REQUIRED` (`plan: premium`). Passer de Premium à Pro garde donc la structure choisie,
   mais ne permet plus de la modifier. La restauration d'une version reste libre : c'est
   l'historique du client.
-- **Garde-fous** (`structureIssues` ; 400 sinon) : les mentions légales (règle du schéma) et
-  l'en-tête ne se suppriment jamais, ni le formulaire de contact quand la formule inclut les
-  prospects.
+- **Garde-fous** (`structureIssues` ; 400 sinon), vérifiés quand la structure change : l'en-tête
+  reste en premier (titre principal et appel) et les mentions légales en dernier ; aucun des
+  deux ne se supprime, ni le formulaire de contact quand la formule inclut les prospects. Un
+  contenu ancien qui ne les respecte pas reste enregistrable tant que sa structure ne change
+  pas.
 - **Dashboard** « Mon site » :
   - ordre par glisser-déposer ou avec les flèches au clavier ;
   - suppression avec confirmation (`removeSection` retire aussi la section de sa page) ;

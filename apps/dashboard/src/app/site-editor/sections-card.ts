@@ -64,19 +64,21 @@ function plural(count: number, word: string): string {
       <ol
         cdkDropList
         [cdkDropListDisabled]="!advanced()"
+        [cdkDropListSortPredicate]="canDropAt"
         class="flex flex-col"
         aria-label="Sections, dans l’ordre d’affichage"
         (cdkDropListDropped)="drop($event)"
       >
-        @for (section of sections(); track section.id; let i = $index, last = $last) {
+        @for (section of sections(); track section.id; let i = $index, count = $count) {
           <li
             cdkDrag
+            [cdkDragDisabled]="!movable(section)"
             cdkDragLockAxis="y"
             class="group flex items-center gap-2 rounded-control border-b border-line-soft px-2 py-[11px] last:border-b-0"
             [class.bg-selection]="section.id === selectedId()"
             [class.bg-surface]="section.id !== selectedId()"
           >
-            @if (advanced()) {
+            @if (advanced() && movable(section)) {
               <span
                 cdkDragHandle
                 class="flex cursor-grab text-neutral active:cursor-grabbing"
@@ -84,6 +86,8 @@ function plural(count: number, word: string): string {
               >
                 <ng-icon name="lucideGripVertical" size="16" aria-hidden="true" />
               </span>
+            } @else if (advanced()) {
+              <span class="w-4" aria-hidden="true"></span>
             }
             <button
               type="button"
@@ -105,7 +109,7 @@ function plural(count: number, word: string): string {
               </span>
               <span class="text-xs text-faint">{{ hint(section) }}</span>
             </button>
-            @if (advanced() && section.type !== 'legal') {
+            @if (advanced() && movable(section)) {
               <span
                 class="flex gap-0.5 opacity-100 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
               >
@@ -114,7 +118,7 @@ function plural(count: number, word: string): string {
                   variant="ghost"
                   size="icon-sm"
                   [attr.aria-label]="'Monter ' + label(section)"
-                  [disabled]="i === 0"
+                  [disabled]="i <= 1"
                   (click)="moved.emit({ from: i, to: i - 1 })"
                 >
                   <ng-icon name="lucideArrowUp" size="14" aria-hidden="true" />
@@ -124,7 +128,7 @@ function plural(count: number, word: string): string {
                   variant="ghost"
                   size="icon-sm"
                   [attr.aria-label]="'Descendre ' + label(section)"
-                  [disabled]="last"
+                  [disabled]="i >= count - 2"
                   (click)="moved.emit({ from: i, to: i + 1 })"
                 >
                   <ng-icon name="lucideArrowDown" size="14" aria-hidden="true" />
@@ -155,12 +159,17 @@ function plural(count: number, word: string): string {
         @if (addable().length) {
           <div class="mt-2 flex items-center gap-2 border-t border-line-soft pt-3">
             <label for="section-add" class="sr-only">Section à ajouter</label>
-            <select vtSelect id="section-add" class="flex-1" #type>
+            <select vtSelect id="section-add" class="flex-1" #addSelect>
               @for (type of addable(); track type) {
                 <option [value]="type">{{ labels[type] }}</option>
               }
             </select>
-            <button vtButton variant="secondary" size="sm" (click)="added.emit($any(type.value))">
+            <button
+              vtButton
+              variant="secondary"
+              size="sm"
+              (click)="added.emit($any(addSelect.value))"
+            >
               <ng-icon name="lucidePlus" size="14" aria-hidden="true" />
               Ajouter
             </button>
@@ -193,6 +202,15 @@ export class SectionsCard {
   readonly added = output<ComposableSection>();
 
   protected readonly labels = SECTION_LABELS;
+
+  /** L'en-tête reste en haut et les mentions légales en bas (vérifié aussi par l'API). */
+  protected movable(section: Section): boolean {
+    return !FIXED_SECTIONS.includes(section.type);
+  }
+
+  /** Glisser-déposer : jamais au-dessus de l'en-tête ni sous les mentions légales. */
+  protected readonly canDropAt = (index: number): boolean =>
+    index > 0 && index < this.sections().length - 1;
 
   protected removable(section: Section): boolean {
     return !FIXED_SECTIONS.includes(section.type) && !(this.leads() && section.type === 'contact');

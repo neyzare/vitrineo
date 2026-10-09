@@ -19,6 +19,9 @@ import { SiteEditorStore } from './site-editor-store';
         L’accueil affiche les sections placées sur aucune page. Une page sans section visible
         n’apparaît pas sur le site.
       </p>
+      @for (message of globalErrors(); track message) {
+        <p class="text-[13px] font-medium text-error" role="alert">{{ message }}</p>
+      }
       @for (page of pages(); track $index; let i = $index) {
         <fieldset class="flex flex-col gap-2.5 rounded-control border border-line-soft p-3">
           <legend class="px-1 text-[13px] font-semibold">
@@ -44,7 +47,7 @@ import { SiteEditorStore } from './site-editor-store';
               maxlength="40"
               [id]="'page-' + i + '-slug'"
               [value]="page.slug"
-              (change)="patch(i, { slug: slug(value($event)) })"
+              (change)="setSlug(i, $event)"
             />
           </vt-field>
           <vt-field
@@ -108,8 +111,22 @@ export class PagesCard {
   }
 
   protected slug(value: string): string {
-    return slugify(value).slice(0, 40);
+    return slugify(value).slice(0, 40).replace(/-+$/, '');
   }
+
+  /** Adresse normalisée, réécrite dans le champ même si elle ne change pas. */
+  protected setSlug(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    input.value = this.slug(input.value);
+    this.patch(index, { slug: input.value });
+  }
+
+  /** Erreurs des pages sans champ (adresses en double, sections). */
+  protected readonly globalErrors = computed(() =>
+    Object.entries(this.store.issues())
+      .filter(([path]) => path === 'pages' || /^pages\.\d+\.sections/.test(path))
+      .map(([, message]) => message),
+  );
 
   protected patch(index: number, values: Partial<SitePage>): void {
     this.store.updateContent((content) => ({

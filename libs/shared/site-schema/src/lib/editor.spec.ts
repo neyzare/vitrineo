@@ -155,6 +155,52 @@ describe('structure (éditeur avancé)', () => {
     expect(addableSections(added)).not.toContain('contact');
   });
 
+  it('ajoute chaque type de section, valide', () => {
+    const base = content();
+    for (const type of [
+      'services',
+      'emergency',
+      'gallery',
+      'reviews',
+      'area',
+      'contact',
+    ] as const) {
+      const existing = base.sections.find((s) => s.type === type);
+      const without = existing ? removeSection(base, existing.id) : base;
+      expect(siteContentSchema.safeParse(addSection(without, type)).success).toBe(true);
+    }
+  });
+
+  it('garde-fous : en-tête en haut, mentions légales en bas', () => {
+    const base = content();
+    const [hero, second, ...rest] = base.sections;
+    const swapped = { ...base, sections: [second, hero, ...rest] as SiteContent['sections'] };
+    expect(structureIssues(swapped, { leads: false })).toHaveLength(1);
+    const legal = base.sections.at(-1);
+    const legalUp = {
+      ...base,
+      sections: [legal, ...base.sections.slice(0, -1)] as SiteContent['sections'],
+    };
+    expect(structureIssues(legalUp, { leads: false })).toHaveLength(2);
+  });
+
+  it('les titres des pages ne font pas partie de la structure', () => {
+    const base = content();
+    const services = base.sections.find((s) => s.type === 'services');
+    if (!services) throw new Error('pas de services');
+    const page = {
+      slug: 'services',
+      title: 'Services',
+      description: 'Nos services.',
+      sections: [services.id],
+    };
+    const paged = { ...base, pages: [page] };
+    expect(structureChanged(paged, { ...paged, pages: [{ ...page, title: 'Autre titre' }] })).toBe(
+      false,
+    );
+    expect(structureChanged(paged, { ...paged, pages: [{ ...page, slug: 'autre' }] })).toBe(true);
+  });
+
   it('garde-fous : en-tête toujours là, contact obligatoire avec les prospects', () => {
     const base = content();
     const contact = base.sections.find((s) => s.type === 'contact');
