@@ -119,6 +119,8 @@ export class LeadDetail {
 
   protected readonly message = signal('');
   protected readonly confirmDelete = signal(false);
+  /** Suppression définitive : propriétaire seulement (l'API refuse un collaborateur). */
+  protected readonly canDelete = computed(() => this.site.site()?.role === 'OWNER');
   protected readonly deleting = signal(false);
 
   protected readonly telHref = computed(() => telHref(this.lead().phone));

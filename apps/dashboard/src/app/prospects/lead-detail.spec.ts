@@ -52,7 +52,10 @@ describe('LeadDetail', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: SiteContext, useValue: { siteId: signal('site-1') } },
+        {
+          provide: SiteContext,
+          useValue: { siteId: signal('site-1'), site: signal({ id: 'site-1', role: 'OWNER' }) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);

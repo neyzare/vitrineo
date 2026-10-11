@@ -25,7 +25,7 @@ import {
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';
-import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';
+import { CurrentSite, SiteAccessGuard, SiteRoles } from '../sites/site-access.guard';
 import {
   CreateLeadDto,
   LeadFiltersDto,
@@ -74,7 +74,9 @@ export class LeadsController {
     return this.leads.summary(site.id, { source: query.source, q: query.q });
   }
 
+  /** Export de tous les prospects : propriétaire seulement (un collaborateur suit, n'emporte pas). */
   @Get('export.csv')
+  @SiteRoles('OWNER')
   async export(
     @CurrentSite() site: RequestSite,
     @Query() query: LeadFiltersDto,
@@ -127,7 +129,9 @@ export class LeadsController {
     return this.leads.logContact(site.id, user.id, leadId, body.channel);
   }
 
+  /** Suppression définitive (RGPD) : propriétaire seulement. */
   @Delete(':leadId')
+  @SiteRoles('OWNER')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@CurrentSite() site: RequestSite, @LeadId() leadId: string): Promise<void> {
     return this.leads.remove(site.id, leadId);
