@@ -18,7 +18,11 @@ import { isSignature } from '../signature/signature';
   template: `
     <div
       class="mx-auto max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:py-20"
-      [class]="variant() === 'list' && !signature ? 'grid md:grid-cols-[2fr_3fr] md:gap-14' : 'flex flex-col'"
+      [class]="
+        variant() === 'list' && !signature
+          ? 'grid md:grid-cols-[2fr_3fr] md:gap-14'
+          : 'flex flex-col'
+      "
     >
       <h2
         [id]="section().id + '-titre'"
