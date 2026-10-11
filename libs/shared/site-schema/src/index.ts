@@ -10,3 +10,4 @@ export * from './lib/models';
 export * from './lib/model-sample';
 export * from './lib/stock-images';
 export * from './lib/city-pages';
+export * from './lib/appointments';

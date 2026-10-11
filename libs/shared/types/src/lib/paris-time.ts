@@ -32,6 +32,26 @@ export function startOfParisDay(day: string): Date {
   return new Date(utcMidnight.getTime() - parisOffsetMs(utcMidnight));
 }
 
+/**
+ * Instant d'une heure de Paris (`2026-10-14`, `09:30`), heure d'été comprise. Une heure qui
+ * n'existe pas (passage à l'heure d'été) donne l'instant juste après le saut.
+ */
+export function parisInstant(day: string, time: string): Date {
+  const asUtc = Date.parse(`${day}T${time}:00Z`);
+  const guess = asUtc - parisOffsetMs(new Date(asUtc));
+  return new Date(asUtc - parisOffsetMs(new Date(guess)));
+}
+
+/** Heure de Paris d'un instant (`09:30`). */
+export function parisTime(instant: Date): string {
+  return instant.toLocaleTimeString('fr-FR', {
+    timeZone: TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+}
+
 /** Décalage de Paris par rapport à UTC à cet instant (+1 h ou +2 h). */
 function parisOffsetMs(instant: Date): number {
   const parts = new Intl.DateTimeFormat('en-US', {

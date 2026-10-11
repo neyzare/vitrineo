@@ -169,6 +169,8 @@ model Site {
   contents             SiteContent[]         @relation("SiteContents")
   domains              Domain[]
   leads                Lead[]
+  appointmentSettings  AppointmentSettings?
+  appointments         Appointment[]
   leadEvents           LeadEvent[]
   analyticsEvents      AnalyticsEvent[]
   dailyStats           DailyStat[]
@@ -366,6 +368,61 @@ model Media {
 // Prospects
 // ---------------------------------------------------------------------------
 
+enum AppointmentStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+/// Qui a annulé un rendez-vous : le client (lien de l'e-mail) ou le professionnel (dashboard).
+enum AppointmentCanceller {
+  CUSTOMER
+  OWNER
+}
+
+/// Réglages de la prise de rendez-vous en ligne (Premium) : un par site.
+model AppointmentSettings {
+  siteId          String   @id @db.Uuid
+  enabled         Boolean  @default(false)
+  /// Durée d'un rendez-vous, en minutes.
+  durationMinutes Int      @default(60)
+  /// Temps libre laissé entre deux rendez-vous, en minutes.
+  bufferMinutes   Int      @default(0)
+  /// Délai de prévenance : pas de réservation moins de N heures à l'avance.
+  noticeHours     Int      @default(12)
+  /// Réservation possible jusqu'à N jours à l'avance.
+  horizonDays     Int      @default(30)
+  /// Plages de la semaine (`appointmentHoursSchema`) : jours, ouverture, fermeture.
+  hours           Json
+  updatedAt       DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+/// Rendez-vous réservé sur le site. Le prospect lié porte le client (nom, téléphone, e-mail),
+/// purgé avec lui (RGPD). Chevauchements empêchés à la réservation (verrou du site).
+model Appointment {
+  id              String                @id @default(uuid(7)) @db.Uuid
+  siteId          String                @db.Uuid
+  leadId          String                @unique @db.Uuid
+  /// Prestation choisie (titre d'un service du site au moment de la réservation).
+  service         String
+  startsAt        DateTime
+  endsAt          DateTime
+  status          AppointmentStatus     @default(CONFIRMED)
+  cancelledBy     AppointmentCanceller?
+  cancelledAt     DateTime?
+  /// SHA-256 du jeton du lien d'annulation (le jeton n'existe que dans l'e-mail).
+  cancelTokenHash String?               @unique
+  createdAt       DateTime              @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  lead Lead @relation(fields: [leadId, siteId], references: [id, siteId], onDelete: Cascade)
+
+  @@unique([id, siteId])
+  @@unique([leadId, siteId])
+  @@index([siteId, startsAt])
+}
+
 enum LeadStatus {
   NEW
   TO_CALL
@@ -378,6 +435,8 @@ enum LeadStatus {
 enum LeadChannel {
   QUOTE_FORM
   CONTACT_FORM
+  /// Rendez-vous réservé en ligne (Premium) : le prospect porte le rendez-vous.
+  APPOINTMENT
   PHONE_CALL
   MISSED_CALL
   MANUAL
@@ -430,8 +489,9 @@ model Lead {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  site   Site        @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  events LeadEvent[]
+  site        Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  events      LeadEvent[]
+  appointment Appointment?
 
   /// Cible de la clé étrangère composite de LeadEvent.
   @@unique([id, siteId])

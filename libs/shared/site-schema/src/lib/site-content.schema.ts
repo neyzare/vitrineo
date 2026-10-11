@@ -247,7 +247,8 @@ export type SectionOf<T extends SectionType> = Extract<Section, { type: T }>;
 /**
  * Chemins des sites qui ne peuvent pas devenir des pages : pages fixes, routes du serveur des
  * sites (formulaire, statistiques, aperçu, santé), fichiers, et `ville` (futures pages par
- * ville, Premium). Confrontés aux routes réelles par un test (apps/sites).
+ * ville, Premium), `rendez-vous` (réservation en ligne, Premium). Confrontés aux routes réelles
+ * par un test (apps/sites).
  */
 export const RESERVED_PAGE_SLUGS = [
   'mentions-legales',
@@ -259,6 +260,7 @@ export const RESERVED_PAGE_SLUGS = [
   'healthz',
   'apercu',
   'ville',
+  'rendez-vous',
   'media',
   'assets',
   'api',

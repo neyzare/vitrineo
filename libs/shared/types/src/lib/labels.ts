@@ -38,6 +38,7 @@ export const DEVICE_TYPE_LABELS: Readonly<Record<DeviceType, string>> = {
 export const LEAD_CHANNEL_LABELS: Readonly<Record<LeadChannel, string>> = {
   QUOTE_FORM: 'Formulaire devis',
   CONTACT_FORM: 'Formulaire contact',
+  APPOINTMENT: 'Rendez-vous en ligne',
   PHONE_CALL: 'Appel',
   MISSED_CALL: 'Appel manqué',
   MANUAL: 'Ajout manuel',
@@ -62,6 +63,7 @@ export function leadSourceLabel(channel: LeadChannel, trafficSource: TrafficSour
 const RECEIVED_LABELS: Readonly<Record<LeadChannel, string>> = {
   QUOTE_FORM: 'Demande reçue via le formulaire de devis',
   CONTACT_FORM: 'Demande reçue via le formulaire de contact',
+  APPOINTMENT: 'Rendez-vous réservé en ligne',
   PHONE_CALL: 'Appel reçu depuis le site',
   MISSED_CALL: 'Appel manqué depuis le site',
   MANUAL: 'Prospect ajouté à la main',

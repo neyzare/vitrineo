@@ -36,7 +36,29 @@ export const NOTIFICATION_JOBS = {
   scheduleWeeklyDigest: 'schedule-weekly-digest',
   /** Récap hebdomadaire d'un site : demandes, appels et visites des 7 derniers jours. */
   weeklyDigest: 'weekly-digest',
+  /** Rendez-vous réservé : confirmation au client, avec le lien d'annulation. */
+  appointmentBooked: 'appointment-booked',
+  /** Rappel au client la veille du rendez-vous (job différé ; rien si annulé entre-temps). */
+  appointmentReminder: 'appointment-reminder',
+  /** Rendez-vous annulé : e-mail à l'autre partie (client ou professionnel). */
+  appointmentCancelled: 'appointment-cancelled',
 } as const;
+
+/**
+ * Rendez-vous en ligne (Premium) : le worker relit le rendez-vous et son prospect en base. Le
+ * jeton du lien d'annulation est tiré par le worker à la confirmation : il n'existe que dans
+ * l'e-mail (son SHA-256 est enregistré sur le rendez-vous).
+ */
+export interface AppointmentJob {
+  siteId: string;
+  appointmentId: string;
+}
+
+export const appointmentJobId = {
+  booked: (id: string) => `appointment-booked-${id}`,
+  reminder: (id: string) => `appointment-reminder-${id}`,
+  cancelled: (id: string) => `appointment-cancelled-${id}`,
+};
 
 /**
  * Invitation à envoyer. Comme pour la réinitialisation, le jeton en clair n'existe que dans
@@ -126,7 +148,8 @@ export type NotificationJob =
   | BillingNotificationJob
   | MonthlyReportMailJob
   | SiteInvitationJob
-  | WeeklyDigestJob;
+  | WeeklyDigestJob
+  | AppointmentJob;
 
 /** Jobs de la file `sites`. */
 export const SITE_JOBS = {

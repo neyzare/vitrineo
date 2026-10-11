@@ -19,6 +19,8 @@ const PAIRS: [name: string, prismaEnum: Record<string, string>, sharedValues: re
     ['DomainStatus', prisma.DomainStatus, shared.DOMAIN_STATUSES],
     ['LeadStatus', prisma.LeadStatus, shared.LEAD_STATUSES],
     ['LeadChannel', prisma.LeadChannel, shared.LEAD_CHANNELS],
+    ['AppointmentStatus', prisma.AppointmentStatus, shared.APPOINTMENT_STATUSES],
+    ['AppointmentCanceller', prisma.AppointmentCanceller, shared.APPOINTMENT_CANCELLERS],
     ['TrafficSource', prisma.TrafficSource, shared.TRAFFIC_SOURCES],
     ['CustomerType', prisma.CustomerType, shared.CUSTOMER_TYPES],
     ['LeadEventType', prisma.LeadEventType, shared.LEAD_EVENT_TYPES],
