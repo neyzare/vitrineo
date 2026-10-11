@@ -12,6 +12,22 @@ describe('journaux', () => {
     expect(sanitizeUrl('https://apercu.vitrio.fr/apercu/eyJzaXRl.abc/services')).toBe(
       'https://apercu.vitrio.fr/apercu/[masqué]/services',
     );
+    expect(sanitizeUrl('/rendez-vous/annuler/AbC123-_xyz?x=1')).toBe(
+      '/rendez-vous/annuler/[masqué]?x=[masqué]',
+    );
+  });
+
+  it('masque toute valeur de paramètre qui n’est pas connue comme sans risque', () => {
+    // Recherche d'un prospect : nom ou téléphone, jamais en clair.
+    expect(sanitizeUrl('/api/sites/x/leads?q=Dupont&status=NEW&page=2')).toBe(
+      '/api/sites/x/leads?q=[masqué]&status=NEW&page=2',
+    );
+    expect(sanitizeUrl('/api/x?email=a@b.fr&phone=0600000000')).toBe(
+      '/api/x?email=[masqué]&phone=[masqué]',
+    );
+    expect(sanitizeUrl('/rendez-vous?prestation=Coupe&jour=2026-10-14&heure=09:30')).toBe(
+      '/rendez-vous?prestation=Coupe&jour=2026-10-14&heure=09:30',
+    );
   });
 
   it('ne sérialise ni en-têtes ni adresse IP', () => {
