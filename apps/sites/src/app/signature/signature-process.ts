@@ -9,7 +9,9 @@ import { siteSteps } from './signature';
   host: { class: 'sig-process block bg-background' },
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-12 px-5 py-20 sm:px-8 lg:py-28">
-      <h2 class="section-title font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl">
+      <h2
+        class="section-title font-display text-3xl font-bold tracking-[-0.02em] text-ink sm:text-4xl"
+      >
         Comment ça se passe
       </h2>
       <ol class="grid gap-10 md:grid-cols-3 md:gap-8">
