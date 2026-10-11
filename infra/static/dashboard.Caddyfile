@@ -26,6 +26,12 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# Règles sans risque pour l'affichage, appliquées : ni plugin, ni <base> détournée, ni
+		# affichage dans un cadre.
+		Content-Security-Policy "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		# Politique complète en observation (rapportée dans la console du navigateur) : à passer
+		# en Content-Security-Policy après un parcours complet sans violation en préproduction.
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https:; frame-src https:; form-action 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 		-Server
 	}
 	# Fichiers hachés (main-ABC123.js) : cache d'un an ; index.html : toujours revalidé.

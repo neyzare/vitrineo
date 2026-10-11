@@ -42,6 +42,7 @@ import {
   withBaseHref,
 } from './server/documents';
 import { readSitesEnv } from './server/env';
+import { securityHeaders } from './server/security-headers';
 import {
   isSameSiteRequest,
   isSpamTrap,
@@ -85,6 +86,8 @@ const ERROR_CACHE_CONTROL = 'no-store';
 
 const app = express();
 app.disable('x-powered-by');
+// En-têtes de sécurité de toutes les réponses (l'aperçu redéfinit `frame-ancestors`).
+app.use(securityHeaders);
 
 // Sonde de vie (healthcheck Docker) : ne dépend ni de l'API ni du Host demandé.
 app.get('/healthz', (_req, res) => {
