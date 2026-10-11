@@ -19,6 +19,8 @@ function setup(
     existing?: object | null;
     stripe?: boolean;
     served?: boolean;
+    includedDomainRegisteredAt?: Date | null;
+    domain?: object | null;
   } = {},
 ) {
   const created = {
@@ -40,6 +42,7 @@ function setup(
       findUnique: vi.fn().mockResolvedValue({
         onboarding: { legal: { city: 'Orléans' } },
         publishedContent: null,
+        includedDomainRegisteredAt: options.includedDomainRegisteredAt ?? null,
       }),
     },
     subscription: {
@@ -54,6 +57,7 @@ function setup(
       count: vi.fn().mockResolvedValue(options.included ?? 0),
       findUnique: vi.fn().mockResolvedValue(options.existing ?? null),
       findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(options.domain ?? null),
       create: vi.fn(async ({ data }: { data: object }) => ({ ...created, ...data })),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
@@ -135,6 +139,35 @@ describe('DomainsService', () => {
     const { service: used } = setup({ included: 1 });
     await expect(used.purchase(SITE_ID, 'plomberie-martin.fr')).rejects.toMatchObject({
       response: { code: 'INCLUDED_DOMAIN_USED' },
+    });
+    // Domaine inclus commandé il y a 30 jours puis transféré et retiré du site : pas un second.
+    const { service: transferred } = setup({
+      includedDomainRegisteredAt: new Date(Date.now() - 30 * 86_400_000),
+    });
+    await expect(transferred.purchase(SITE_ID, 'plomberie-martin.fr')).rejects.toMatchObject({
+      response: { code: 'INCLUDED_DOMAIN_USED' },
+    });
+  });
+
+  it('remet le code de transfert 60 jours après l’achat, ou dès la fin de l’abonnement', async () => {
+    const bought = (days: number) => ({
+      id: 'd1',
+      hostname: 'plomberie-martin.fr',
+      type: 'CUSTOM',
+      status: 'ACTIVE',
+      isPrimary: true,
+      managedByVitrio: true,
+      registeredAt: new Date(Date.now() - days * 86_400_000),
+    });
+    const { service: recent } = setup({ domain: bought(10) });
+    await expect(recent.transferCode(SITE_ID, 'd1')).rejects.toThrow(/60 jours après l’achat/);
+    const { service: old } = setup({ domain: bought(61) });
+    await expect(old.transferCode(SITE_ID, 'd1')).resolves.toMatchObject({
+      hostname: 'plomberie-martin.fr',
+    });
+    const { service: ended } = setup({ domain: bought(10), subscription: 'CANCELED' });
+    await expect(ended.transferCode(SITE_ID, 'd1')).resolves.toMatchObject({
+      hostname: 'plomberie-martin.fr',
     });
   });
 

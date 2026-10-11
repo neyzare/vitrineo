@@ -38,6 +38,7 @@ function setup(
     cartPrice?: number;
     orderState?: 'pending' | 'delivered' | 'failed' | 'blocked';
     available?: boolean;
+    includedDomainRegisteredAt?: Date | null;
   } = {},
 ) {
   const domain = options.domain === undefined ? domainRow() : options.domain;
@@ -55,6 +56,7 @@ function setup(
     site: {
       findUnique: vi.fn().mockResolvedValue({
         status: 'ACTIVE',
+        includedDomainRegisteredAt: options.includedDomainRegisteredAt ?? null,
         publishedContent: {
           data: {
             business: {
@@ -167,6 +169,22 @@ describe('DomainSyncService.register', () => {
       }),
     );
     expect(queue.add).toHaveBeenCalledWith('check-domain', job, expect.anything());
+    // Droit au domaine inclus consommé pour 12 mois.
+    expect(prisma.site.updateMany).toHaveBeenCalledWith({
+      where: { id: expect.any(String) },
+      data: { includedDomainRegisteredAt: expect.any(Date) },
+    });
+  });
+
+  it('abandonne une commande si un domaine inclus a été commandé il y a moins de 12 mois', async () => {
+    const { service, registrar, prisma } = setup({
+      includedDomainRegisteredAt: new Date(Date.now() - 30 * 86_400_000),
+    });
+    await service.register(job);
+    expect(registrar.createCart).not.toHaveBeenCalled();
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) }),
+    );
   });
 
   it('ne paie jamais un panier dont le prix dépasse le plafond', async () => {

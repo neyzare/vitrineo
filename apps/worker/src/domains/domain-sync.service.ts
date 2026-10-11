@@ -4,6 +4,7 @@ import { type Prisma, PrismaService, type SubscriptionStatus } from '@vitrio/ser
 import {
   type DnsChecker,
   type DomainRegistrar,
+  INCLUDED_DOMAIN_PERIOD_MS,
   includedDomainPaid,
   type Ingress,
   isApexHostname,
@@ -111,8 +112,14 @@ export class DomainSyncService {
     if (!domain) return;
     const site = await this.prisma.site.findUnique({
       where: { id: siteId },
-      select: { status: true },
+      select: { status: true, includedDomainRegisteredAt: true },
     });
+    // Un domaine inclus par période de 12 mois : une seconde commande en file est abandonnée.
+    const last = site?.includedDomainRegisteredAt;
+    if (last && Date.now() - last.getTime() < INCLUDED_DOMAIN_PERIOD_MS) {
+      await this.fail(domain, 'Domaine inclus déjà commandé il y a moins de 12 mois.');
+      return;
+    }
     const paid = await includedDomainPaid(this.prisma, siteId, this.domains.billingEnabled);
     if (!paid || site?.status !== 'ACTIVE') {
       // Jamais de commande avant le premier paiement ; abandon après 30 jours sans paiement.
@@ -203,15 +210,22 @@ export class DomainSyncService {
     const expiresAt =
       (await registrar.expiration(domain.hostname)) ??
       new Date(Date.UTC(now.getUTCFullYear() + 1, now.getUTCMonth(), now.getUTCDate()));
-    await this.prisma.domain.updateMany({
-      where: { id: domain.id, siteId },
-      data: {
-        status: 'PENDING_VERIFICATION',
-        registeredAt: now,
-        expiresAt,
-        autoRenew: true,
-        lastIssue: null,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.domain.updateMany({
+        where: { id: domain.id, siteId },
+        data: {
+          status: 'PENDING_VERIFICATION',
+          registeredAt: now,
+          expiresAt,
+          autoRenew: true,
+          lastIssue: null,
+        },
+      });
+      // Droit au domaine inclus consommé pour 12 mois, même si le domaine part ailleurs.
+      await tx.site.updateMany({
+        where: { id: siteId },
+        data: { includedDomainRegisteredAt: now },
+      });
     });
     await this.enqueueCheck(siteId, domain.id);
   }

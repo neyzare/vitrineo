@@ -5,6 +5,7 @@ import { OvhClient } from './ovh-client';
 import { OvhRegistrar, ovhPhone } from './ovh-registrar';
 import { type DomainRegistrar, type RegistrantContact, SandboxRegistrar } from './registrar';
 import { domainCandidates, MAX_SUGGESTIONS } from './suggestions';
+import { includedDomainUsed } from './purchase';
 
 const RESERVED = { baseDomain: 'vitrio.fr', cnameTarget: 'sites.vitrio.fr' };
 const INGRESS = { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.vitrio.fr' };
@@ -188,5 +189,22 @@ describe('OVHcloud', () => {
   it('formate le téléphone du titulaire', () => {
     expect(ovhPhone('06 12 34 56 78')).toBe('+33.612345678');
     expect(ovhPhone('+33 6 12 34 56 78')).toBe('+33.612345678');
+  });
+});
+
+describe('droit au domaine inclus', () => {
+  const db = (held: number, last: Date | null) =>
+    ({
+      domain: { count: async () => held },
+      site: { findUnique: async () => ({ includedDomainRegisteredAt: last }) },
+    }) as unknown as Parameters<typeof includedDomainUsed>[0];
+  const now = new Date('2026-10-11T12:00:00Z');
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
+
+  it('un domaine inclus par période de 12 mois, même transféré ou retiré du site', async () => {
+    expect(await includedDomainUsed(db(1, null), 'site', now)).toBe(true);
+    expect(await includedDomainUsed(db(0, daysAgo(30)), 'site', now)).toBe(true);
+    expect(await includedDomainUsed(db(0, daysAgo(366)), 'site', now)).toBe(false);
+    expect(await includedDomainUsed(db(0, null), 'site', now)).toBe(false);
   });
 });
