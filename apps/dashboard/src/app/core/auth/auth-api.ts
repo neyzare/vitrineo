@@ -7,6 +7,7 @@ import type {
   MeResponse,
   ResetPasswordRequest,
   SignupRequest,
+  VerifyEmailRequest,
 } from '@vitrio/shared-types';
 import type { Observable } from 'rxjs';
 
@@ -41,5 +42,13 @@ export class AuthApi {
 
   resetPassword(body: ResetPasswordRequest): Observable<void> {
     return this.http.post<void>('/api/auth/password/reset', body);
+  }
+
+  verifyEmail(body: VerifyEmailRequest): Observable<void> {
+    return this.http.post<void>('/api/auth/email/verify', body);
+  }
+
+  resendEmailVerification(): Observable<void> {
+    return this.http.post<void>('/api/auth/email/resend', {});
   }
 }

@@ -3,6 +3,7 @@ import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import {
   type AppointmentJob,
+  type EmailVerificationJob,
   type BillingNotificationJob,
   type LeadReceivedJob,
   type MonthlyReportMailJob,
@@ -21,6 +22,7 @@ import { WeeklyDigestService } from '../digest/weekly-digest.service';
 import { LeadNotificationsService } from '../leads/lead-notifications.service';
 import { SiteInvitationService } from '../privacy/site-invitation.service';
 import { ReportMailService } from '../reports/report-mail.service';
+import { EmailVerificationService } from './email-verification.service';
 import { PasswordResetService } from './password-reset.service';
 
 /**
@@ -39,6 +41,7 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
     private readonly invitations: SiteInvitationService,
     private readonly digest: WeeklyDigestService,
     private readonly appointments: AppointmentMailService,
+    private readonly emailVerification: EmailVerificationService,
     @InjectQueue(QUEUES.notifications) private readonly queue: Queue<NotificationJob | undefined>,
   ) {
     super();
@@ -59,6 +62,8 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
     switch (job.name) {
       case NOTIFICATION_JOBS.passwordReset:
         return this.passwordReset.handle((job.data as PasswordResetJob).email);
+      case NOTIFICATION_JOBS.emailVerification:
+        return this.emailVerification.handle(job.data as EmailVerificationJob);
       case NOTIFICATION_JOBS.leadReceived:
         return this.leads.leadReceived(job.data as LeadReceivedJob);
       case NOTIFICATION_JOBS.leadFollowUp:

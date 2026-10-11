@@ -122,7 +122,11 @@ export class AppointmentMailService {
             primaryColor: true,
             domains: { select: { hostname: true, type: true, status: true, isPrimary: true } },
             publishedContent: { select: { data: true, schemaVersion: true } },
-            members: { where: { role: 'OWNER' }, select: { user: { select: { email: true } } } },
+            // Adresses confirmées seulement (le nom du client y figure).
+            members: {
+              where: { role: 'OWNER', user: { emailVerifiedAt: { not: null } } },
+              select: { user: { select: { email: true } } },
+            },
           },
         },
       },

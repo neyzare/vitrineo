@@ -12,6 +12,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
+  emailVerificationDeduplication,
+  type EmailVerificationJob,
   NOTIFICATION_JOBS,
   type PasswordResetJob,
   passwordResetDeduplication,
@@ -49,7 +51,8 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly passwords: PasswordHasher,
     @Inject(REDIS) private readonly redis: Redis,
-    @InjectQueue(QUEUES.notifications) private readonly notifications: Queue<PasswordResetJob>,
+    @InjectQueue(QUEUES.notifications)
+    private readonly notifications: Queue<PasswordResetJob | EmailVerificationJob>,
     config: ConfigService<ApiEnv, true>,
   ) {
     this.loginFailuresLimit = config.get('LOGIN_FAILURES_LIMIT', { infer: true });
@@ -63,8 +66,9 @@ export class AuthService {
    */
   async signup(dto: SignupDto, userAgent?: string, previousToken?: string): Promise<IssuedSession> {
     const passwordHash = await this.passwords.hash(dto.password);
+    let created: { userId: string; session: IssuedSession };
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      created = await this.prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             email: dto.email,
@@ -75,7 +79,7 @@ export class AuthService {
           select: { id: true },
         });
         if (previousToken) await this.sessions.revokeToken(previousToken, tx);
-        return this.sessions.create(user.id, userAgent, tx);
+        return { userId: user.id, session: await this.sessions.create(user.id, userAgent, tx) };
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
@@ -83,6 +87,45 @@ export class AuthService {
       }
       throw error;
     }
+    // Lien de confirmation : tant que l'adresse n'est pas confirmée, aucune donnée de prospect
+    // n'y est envoyée (le compte a pu être créé avec l'adresse d'un tiers).
+    await this.sendEmailVerification(created.userId);
+    return created.session;
+  }
+
+  /** Envoie (ou renvoie) le lien de confirmation de l'adresse ; sans effet si déjà confirmée. */
+  async sendEmailVerification(userId: string): Promise<void> {
+    try {
+      await this.notifications.add(
+        NOTIFICATION_JOBS.emailVerification,
+        { userId },
+        { deduplication: emailVerificationDeduplication(userId) },
+      );
+    } catch (error) {
+      this.logger.error('Mise en file de la vérification de l’adresse impossible', error as Error);
+    }
+  }
+
+  /** Confirme l'adresse avec le jeton du lien (usage unique, durée limitée). */
+  async verifyEmail(token: string, now = new Date()): Promise<void> {
+    const tokenHash = sha256(token);
+    const used = await this.prisma.verificationToken.updateMany({
+      where: { tokenHash, purpose: 'EMAIL_VERIFY', usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (!used.count) {
+      throw new BadRequestException(
+        'Ce lien est invalide ou a expiré. Demandez un nouvel e-mail depuis votre espace.',
+      );
+    }
+    const { userId } = await this.prisma.verificationToken.findUniqueOrThrow({
+      where: { tokenHash },
+      select: { userId: true },
+    });
+    await this.prisma.user.updateMany({
+      where: { id: userId, emailVerifiedAt: null },
+      data: { emailVerifiedAt: now },
+    });
   }
 
   /**
@@ -146,6 +189,7 @@ export class AuthService {
         lastName: true,
         phone: true,
         passwordHash: true,
+        emailVerifiedAt: true,
         memberships: {
           where: { site: { status: { not: 'CLOSED' } } },
           orderBy: { createdAt: 'asc' },
@@ -176,6 +220,7 @@ export class AuthService {
       lastName: user.lastName,
       phone: user.phone,
       hasPassword: user.passwordHash !== null,
+      emailVerified: user.emailVerifiedAt !== null,
     };
     const sites: SiteSummary[] = user.memberships.map(({ role, site }) => ({
       id: site.id,

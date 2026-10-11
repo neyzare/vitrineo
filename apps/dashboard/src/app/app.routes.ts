@@ -29,6 +29,11 @@ export const appRoutes: Route[] = [
   },
   {
     // Sans guard : le lien de l'e-mail doit fonctionner même avec une session ouverte.
+    path: 'verifier-email',
+    title: 'Confirmation de l’adresse - Vitrio',
+    loadComponent: () => import('./auth/verify-email').then((m) => m.VerifyEmail),
+  },
+  {
     path: 'reinitialiser-mot-de-passe',
     title: 'Nouveau mot de passe - Vitrio',
     loadComponent: () => import('./auth/reset-password').then((m) => m.ResetPassword),

@@ -48,7 +48,8 @@ export class ReportMailService {
           select: {
             notificationSettings: { select: { monthlyReport: true } },
             members: {
-              where: { role: 'OWNER' },
+              // Adresses confirmées seulement (le rapport détaille les demandes reçues).
+              where: { role: 'OWNER', user: { emailVerifiedAt: { not: null } } },
               select: { user: { select: { email: true, firstName: true } } },
             },
           },
@@ -62,6 +63,8 @@ export class ReportMailService {
     const [year, monthIndex] = month.split('-').map(Number) as [number, number];
     const previous = new Date(Date.UTC(year, monthIndex - 2, 1)).toISOString().slice(0, 10);
     const next = new Date(Date.UTC(year, monthIndex, 1)).toISOString().slice(0, 10);
+    // Aucun destinataire confirmé : le rapport n'est pas marqué envoyé (il reste consultable).
+    if (!report.site.members.length) return;
     for (const { user } of report.site.members) {
       const sent = `notif:monthly-report:${reportId}:${user.email}`;
       if (await this.redis.exists(sent)) continue;
