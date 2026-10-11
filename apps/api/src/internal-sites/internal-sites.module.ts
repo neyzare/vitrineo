@@ -9,6 +9,7 @@ import { InternalSitesService } from './internal-sites.service';
 import { InternalTokenGuard } from './internal-token.guard';
 import { SiteRateLimiter } from './rate-limiter';
 import { SiteAnalyticsService } from './site-analytics.service';
+import { SiteAppointmentsService } from './site-appointments.service';
 import { SiteLeadsService } from './site-leads.service';
 import { TurnstileService } from './turnstile.service';
 
@@ -24,6 +25,7 @@ import { TurnstileService } from './turnstile.service';
     InternalSitesService,
     InternalTokenGuard,
     SiteAnalyticsService,
+    SiteAppointmentsService,
     SiteLeadsService,
     SiteRateLimiter,
     TurnstileService,

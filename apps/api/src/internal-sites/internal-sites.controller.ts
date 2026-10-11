@@ -8,13 +8,24 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import type { SiteHostResponse, SiteRenderResponse } from '@vitrio/shared-types';
+import type {
+  InternalAppointmentByToken,
+  InternalAvailabilityResponse,
+  SiteHostResponse,
+  SiteRenderResponse,
+} from '@vitrio/shared-types';
 import { IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/decorators';
-import { InternalCollectDto, InternalLeadDto } from './internal-sites.dto';
+import {
+  InternalAppointmentDto,
+  InternalAppointmentTokenDto,
+  InternalCollectDto,
+  InternalLeadDto,
+} from './internal-sites.dto';
 import { InternalSitesService } from './internal-sites.service';
 import { InternalTokenGuard } from './internal-token.guard';
 import { SiteAnalyticsService } from './site-analytics.service';
+import { SiteAppointmentsService } from './site-appointments.service';
 import { SiteLeadsService } from './site-leads.service';
 
 export class ByHostQueryDto {
@@ -41,6 +52,7 @@ export class InternalSitesController {
     private readonly sites: InternalSitesService,
     private readonly leads: SiteLeadsService,
     private readonly analytics: SiteAnalyticsService,
+    private readonly appointments: SiteAppointmentsService,
   ) {}
 
   /** Site publié servi pour ce Host (voir InternalSitesService). */
@@ -70,5 +82,31 @@ export class InternalSitesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   collect(@Body() body: InternalCollectDto): Promise<void> {
     return this.analytics.collect(body);
+  }
+
+  /** Prestations et créneaux libres de la page `/rendez-vous` (jamais mis en cache). */
+  @Get('appointments/availability')
+  availability(@Query() query: ByHostQueryDto): Promise<InternalAvailabilityResponse> {
+    return this.appointments.availability(query.host);
+  }
+
+  /** Réservation envoyée depuis la page `/rendez-vous` d'un site. */
+  @Post('appointments')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  book(@Body() body: InternalAppointmentDto): Promise<void> {
+    return this.appointments.book(body);
+  }
+
+  /** Rendez-vous du lien d'annulation de l'e-mail. */
+  @Get('appointments/by-token')
+  byToken(@Query() query: InternalAppointmentTokenDto): Promise<InternalAppointmentByToken> {
+    return this.appointments.byToken(query.host, query.token);
+  }
+
+  /** Annulation par le client, depuis le lien de l'e-mail. */
+  @Post('appointments/cancel')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  cancel(@Body() body: InternalAppointmentTokenDto): Promise<void> {
+    return this.appointments.cancelByToken(body.host, body.token);
   }
 }

@@ -176,6 +176,7 @@ export class InternalSitesService {
         status: true,
         leadRetentionMonths: true,
         ...SITE_PLAN_SELECT,
+        appointmentSettings: { select: { enabled: true } },
         publishedContent: { select: { publishedAt: true } },
         contents: {
           where: { status: { in: ['DRAFT', 'PUBLISHED'] } },
@@ -219,6 +220,7 @@ export class InternalSitesService {
       ),
       multiPage: this.multiPage(site),
       cityPages: this.cityPages(site),
+      appointments: this.appointments(site),
       preview: true,
     };
   }
@@ -236,6 +238,7 @@ export class InternalSitesService {
         primaryColor: true,
         leadRetentionMonths: true,
         ...SITE_PLAN_SELECT,
+        appointmentSettings: { select: { enabled: true } },
         publishedContent: { select: { data: true, schemaVersion: true, publishedAt: true } },
         domains: { select: SITE_DOMAIN_SELECT },
       },
@@ -271,6 +274,7 @@ export class InternalSitesService {
       ),
       multiPage: this.multiPage(site),
       cityPages: this.cityPages(site),
+      appointments: this.appointments(site),
     };
   }
 
@@ -313,6 +317,16 @@ export class InternalSitesService {
    */
   private multiPage(site: Parameters<typeof sitePlan>[0]): boolean {
     return hasFeature(sitePlan(site, this.stripe !== null), 'multiPage');
+  }
+
+  /** Réservation en ligne ouverte : droit de la formule (Premium) et réglage activé. */
+  private appointments(
+    site: Parameters<typeof sitePlan>[0] & { appointmentSettings: { enabled: boolean } | null },
+  ): boolean {
+    return (
+      site.appointmentSettings?.enabled === true &&
+      hasFeature(sitePlan(site, this.stripe !== null), 'appointments')
+    );
   }
 
   /** Droit aux pages par ville de la formule effective (Premium). */
