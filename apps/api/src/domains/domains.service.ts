@@ -16,8 +16,9 @@ import {
   dnsInstructions,
   type DomainOffer,
   domainCandidates,
-  INCLUDED_DOMAIN_HELD,
   includedDomainPaid,
+  includedDomainUsed,
+  TRANSFER_CODE_DELAY_MS,
   lockSiteDomains,
   newVerificationToken,
   type ParsedHostname,
@@ -65,6 +66,7 @@ type DomainRow = {
   managedByVitrio: boolean;
   verificationToken: string | null;
   expiresAt: Date | null;
+  registeredAt: Date | null;
   lastCheckedAt: Date | null;
   lastIssue: string | null;
   createdAt: Date;
@@ -79,6 +81,7 @@ const DOMAIN_SELECT = {
   managedByVitrio: true,
   verificationToken: true,
   expiresAt: true,
+  registeredAt: true,
   lastCheckedAt: true,
   lastIssue: true,
   createdAt: true,
@@ -107,19 +110,18 @@ export class DomainsService {
   ) {}
 
   async list(siteId: string): Promise<SiteDomainsResponse> {
-    const [domains, canPurchase] = await Promise.all([
+    const [domains, canPurchase, used] = await Promise.all([
       this.prisma.domain.findMany({
         where: { siteId },
         orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
         select: DOMAIN_SELECT,
       }),
       this.purchaseAllowed(siteId),
+      this.includedDomainUsed(siteId),
     ]);
     return {
       domains: domains.map((domain) => this.toDto(domain)),
-      includedDomainAvailable: !domains.some(
-        (domain) => domain.managedByVitrio && INCLUDED_DOMAIN_HELD.includes(domain.status),
-      ),
+      includedDomainAvailable: !used,
       canPurchase,
     };
   }
@@ -257,16 +259,24 @@ export class DomainsService {
     return this.toDto(domain);
   }
 
+  /** Abonnement en cours (le code de transfert est remis sans délai à la fin de l'abonnement). */
+  private async subscriptionActive(siteId: string): Promise<boolean> {
+    if (!this.stripe) return true;
+    const subscription = await this.prisma.subscription.findUnique({
+      where: { siteId },
+      select: { status: true },
+    });
+    return !!subscription && !['CANCELED', 'INCOMPLETE_EXPIRED'].includes(subscription.status);
+  }
+
   /** Achat possible maintenant (le worker applique la même règle avant de commander). */
   private purchaseAllowed(siteId: string): Promise<boolean> {
     return includedDomainPaid(this.prisma, siteId, this.stripe !== null);
   }
 
-  private async includedDomainUsed(siteId: string): Promise<boolean> {
-    const count = await this.prisma.domain.count({
-      where: { siteId, managedByVitrio: true, status: { in: INCLUDED_DOMAIN_HELD } },
-    });
-    return count > 0;
+  /** Droit au domaine inclus utilisé (domaine détenu, ou commandé depuis moins de 12 mois). */
+  private includedDomainUsed(siteId: string): Promise<boolean> {
+    return includedDomainUsed(this.prisma, siteId);
   }
 
   /**
@@ -461,6 +471,16 @@ export class DomainsService {
     const domain = await this.find(siteId, domainId);
     if (!domain.managedByVitrio || !['ACTIVE', 'PENDING_VERIFICATION'].includes(domain.status)) {
       throw new ConflictException('Ce domaine n’a pas de code de transfert.');
+    }
+    // Domaine payé par Vitrio : code remis 60 jours après l'achat, ou dès la fin de
+    // l'abonnement (le domaine reste alors à l'artisan).
+    const availableAt = domain.registeredAt
+      ? new Date(domain.registeredAt.getTime() + TRANSFER_CODE_DELAY_MS)
+      : null;
+    if (availableAt && availableAt > new Date() && (await this.subscriptionActive(siteId))) {
+      throw new ConflictException(
+        `Le code de transfert est disponible 60 jours après l’achat du domaine, à partir du ${availableAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' })}.`,
+      );
     }
     try {
       const code = await this.ctx.registrar.transferCode(domain.hostname);
