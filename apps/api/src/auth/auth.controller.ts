@@ -76,7 +76,10 @@ export class AuthController {
     @Req() req: AppRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    this.issue(res, await this.auth.login(dto, req.get('user-agent'), this.currentToken(req)));
+    this.issue(
+      res,
+      await this.auth.login(dto, req.ip ?? '', req.get('user-agent'), this.currentToken(req)),
+    );
   }
 
   /** Idempotente : 204 même sans session. */

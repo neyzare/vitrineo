@@ -22,6 +22,7 @@ import type { AuthUser, MeResponse, SiteSummary } from '@vitrio/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';
+import { ipFingerprint } from '../common/http/ip-fingerprint';
 import type { ApiEnv } from '../config/env';
 import type { LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto';
 import { PasswordHasher } from './password-hasher.service';
@@ -40,6 +41,8 @@ export interface IssuedSession {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly loginFailuresLimit: number;
+  private readonly loginFailuresLimitPerEmail: number;
+  private readonly ipHashSecret: string;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -50,6 +53,8 @@ export class AuthService {
     config: ConfigService<ApiEnv, true>,
   ) {
     this.loginFailuresLimit = config.get('LOGIN_FAILURES_LIMIT', { infer: true });
+    this.loginFailuresLimitPerEmail = config.get('LOGIN_FAILURES_LIMIT_PER_EMAIL', { infer: true });
+    this.ipHashSecret = config.get('IP_HASH_SECRET', { infer: true });
   }
 
   /**
@@ -83,18 +88,29 @@ export class AuthService {
   /**
    * Connexion par e-mail et mot de passe. Même message et même temps de réponse que le
    * compte existe ou non. Au-delà de LOGIN_FAILURES_LIMIT échecs en 15 minutes pour un
-   * e-mail, les tentatives sont refusées (brute force réparti sur plusieurs IP).
+   * e-mail depuis un même réseau, ou de LOGIN_FAILURES_LIMIT_PER_EMAIL tous réseaux
+   * confondus, les tentatives sont refusées.
    */
-  async login(dto: LoginDto, userAgent?: string, previousToken?: string): Promise<IssuedSession> {
+  async login(
+    dto: LoginDto,
+    clientIp: string,
+    userAgent?: string,
+    previousToken?: string,
+  ): Promise<IssuedSession> {
     // Compte les tentatives avant la vérification, de façon atomique : des requêtes lancées en
     // parallèle ne peuvent pas toutes passer le contrôle. Remis à zéro en cas de succès.
-    const failureKey = loginFailureKey(dto.email);
-    const [[, attempts]] = (await this.redis
+    // Deux compteurs : par e-mail et réseau (un tiers ne bloque que son propre réseau), et par
+    // e-mail tous réseaux confondus, avec un plafond bien plus haut (force brute répartie).
+    const networkKey = loginFailureKey(dto.email, ipFingerprint(this.ipHashSecret, clientIp));
+    const emailKey = loginFailureKey(dto.email);
+    const [[, fromNetwork], , [, overall]] = (await this.redis
       .multi()
-      .incr(failureKey)
-      .expire(failureKey, LOGIN_FAILURE_WINDOW_SECONDS, 'NX')
-      .exec()) as [[Error | null, number], [Error | null, number]];
-    if (attempts > this.loginFailuresLimit) {
+      .incr(networkKey)
+      .expire(networkKey, LOGIN_FAILURE_WINDOW_SECONDS, 'NX')
+      .incr(emailKey)
+      .expire(emailKey, LOGIN_FAILURE_WINDOW_SECONDS, 'NX')
+      .exec()) as [Error | null, number][];
+    if (fromNetwork > this.loginFailuresLimit || overall > this.loginFailuresLimitPerEmail) {
       throw new HttpException(
         'Trop de tentatives. Réessayez dans quelques minutes.',
         HttpStatus.TOO_MANY_REQUESTS,
@@ -110,7 +126,7 @@ export class AuthService {
       throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
     }
 
-    await this.redis.del(failureKey);
+    await this.redis.del(networkKey, emailKey);
     if (previousToken) await this.sessions.revokeToken(previousToken);
     return this.sessions.create(user.id, userAgent);
   }
@@ -244,11 +260,13 @@ export class AuthService {
         where: { userId: token.userId, purpose: 'PASSWORD_RESET', id: { not: token.id } },
       });
     });
-    // Le compte a prouvé la possession de l'adresse : on lève un éventuel blocage de connexion.
+    // Le compte a prouvé la possession de l'adresse : on lève le blocage tous réseaux confondus
+    // (les compteurs par réseau expirent d'eux-mêmes en 15 minutes).
     await this.redis.del(loginFailureKey(candidate.user.email));
   }
 }
 
-function loginFailureKey(email: string): string {
-  return `login-fail:${sha256(email)}`;
+/** Compteur d'échecs d'un e-mail (tous réseaux), ou d'un e-mail depuis un réseau. */
+function loginFailureKey(email: string, network?: string): string {
+  return network ? `login-fail:${sha256(email)}:${network}` : `login-fail:${sha256(email)}`;
 }

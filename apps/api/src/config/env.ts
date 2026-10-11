@@ -43,7 +43,13 @@ export const apiEnvSchema = z
     /** Requêtes par minute et par IP sur les routes d'authentification. */
     AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
     /** Échecs de connexion tolérés par e-mail sur 15 minutes (brute force réparti sur plusieurs IP). */
+    /** Échecs de connexion tolérés en 15 minutes pour un e-mail depuis un même réseau. */
     LOGIN_FAILURES_LIMIT: z.coerce.number().int().positive().default(10),
+    /**
+     * Plafond pour un e-mail tous réseaux confondus (force brute répartie) : bien plus haut,
+     * pour qu'un tiers ne puisse pas bloquer la connexion d'un client depuis son réseau.
+     */
+    LOGIN_FAILURES_LIMIT_PER_EMAIL: z.coerce.number().int().positive().default(100),
     /** « Continuer avec Google » : les trois variables ensemble, ou aucune. */
     GOOGLE_OAUTH_CLIENT_ID: optionalString,
     GOOGLE_OAUTH_CLIENT_SECRET: optionalString,
