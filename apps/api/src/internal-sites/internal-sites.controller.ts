@@ -34,6 +34,13 @@ export class ByHostQueryDto {
   host!: string;
 }
 
+/** Créneaux libres : site par le Host, IP du visiteur pour la limite de débit (jamais stockée). */
+export class AvailabilityQueryDto extends ByHostQueryDto {
+  @IsString()
+  @MaxLength(64)
+  clientIp!: string;
+}
+
 export class PreviewQueryDto {
   @IsString()
   @MaxLength(300)
@@ -86,8 +93,8 @@ export class InternalSitesController {
 
   /** Prestations et créneaux libres de la page `/rendez-vous` (jamais mis en cache). */
   @Get('appointments/availability')
-  availability(@Query() query: ByHostQueryDto): Promise<InternalAvailabilityResponse> {
-    return this.appointments.availability(query.host);
+  availability(@Query() query: AvailabilityQueryDto): Promise<InternalAvailabilityResponse> {
+    return this.appointments.availability(query.host, query.clientIp);
   }
 
   /** Réservation envoyée depuis la page `/rendez-vous` d'un site. */

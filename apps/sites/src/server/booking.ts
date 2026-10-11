@@ -40,16 +40,13 @@ async function call(
 /** Créneaux libres ; `null` si l'API ne répond pas (la page invite alors à appeler). */
 export async function fetchAvailability(
   host: string,
+  clientIp: string,
   env: InternalApiEnv,
   fetcher?: typeof fetch,
 ): Promise<InternalAvailabilityResponse | null> {
   try {
-    const response = await call(
-      env,
-      `appointments/availability?host=${encodeURIComponent(host)}`,
-      {},
-      fetcher,
-    );
+    const query = `host=${encodeURIComponent(host)}&clientIp=${encodeURIComponent(clientIp)}`;
+    const response = await call(env, `appointments/availability?${query}`, {}, fetcher);
     return response.ok ? ((await response.json()) as InternalAvailabilityResponse) : null;
   } catch {
     return null;
