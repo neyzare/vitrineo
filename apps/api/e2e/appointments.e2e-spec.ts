@@ -121,7 +121,9 @@ describe('Prise de rendez-vous, Premium (e2e)', () => {
     expect(render.body).toMatchObject({ appointments: true });
 
     const availability = (
-      await internal().get(`appointments/availability?host=${host}`).expect(200)
+      await internal()
+        .get(`appointments/availability?host=${host}&clientIp=${nextIp()}`)
+        .expect(200)
     ).body as InternalAvailabilityResponse;
     expect(availability.services).toContain('Dépannage et fuites');
     const slot = availability.days[1];
@@ -144,8 +146,11 @@ describe('Prise de rendez-vous, Premium (e2e)', () => {
       .post('appointments', booking(host, slot.day, '03:00'))
       .expect(409);
 
-    const after = (await internal().get(`appointments/availability?host=${host}`).expect(200))
-      .body as InternalAvailabilityResponse;
+    const after = (
+      await internal()
+        .get(`appointments/availability?host=${host}&clientIp=${nextIp()}`)
+        .expect(200)
+    ).body as InternalAvailabilityResponse;
     expect(after.days.find((day) => day.day === slot.day)?.times).not.toContain(time);
 
     const appointment = await e2e.prisma.appointment.findFirstOrThrow({
@@ -169,16 +174,43 @@ describe('Prise de rendez-vous, Premium (e2e)', () => {
       .set('Cookie', cookie)
       .set('Origin', ORIGIN)
       .expect(204);
-    const freed = (await internal().get(`appointments/availability?host=${host}`).expect(200))
-      .body as InternalAvailabilityResponse;
+    const freed = (
+      await internal()
+        .get(`appointments/availability?host=${host}&clientIp=${nextIp()}`)
+        .expect(200)
+    ).body as InternalAvailabilityResponse;
     expect(freed.days.find((day) => day.day === slot.day)?.times).toContain(time);
+  });
+
+  it('limite les rendez-vous à venir par adresse e-mail (agenda impossible à remplir)', async () => {
+    const { host } = await seedSite('premium', OPEN);
+    const { days } = (
+      await internal()
+        .get(`appointments/availability?host=${host}&clientIp=${nextIp()}`)
+        .expect(200)
+    ).body as InternalAvailabilityResponse;
+    const slots = days.flatMap((day) => day.times.map((time) => ({ day: day.day, time })));
+    for (const slot of slots.slice(0, 3)) {
+      await internal()
+        .post('appointments', booking(host, slot.day, slot.time))
+        .expect(204);
+    }
+    const fourth = slots[3];
+    if (!fourth) throw new Error('créneaux insuffisants');
+    const refused = await internal()
+      .post('appointments', booking(host, fourth.day, fourth.time))
+      .expect(409);
+    expect(refused.body.message).toContain('plusieurs rendez-vous');
   });
 
   it('annule par le lien de l’e-mail, seulement sur le site qui l’a émis', async () => {
     const { siteId, host } = await seedSite('premium', OPEN);
     const other = await seedSite('premium', OPEN);
-    const { days } = (await internal().get(`appointments/availability?host=${host}`).expect(200))
-      .body as InternalAvailabilityResponse;
+    const { days } = (
+      await internal()
+        .get(`appointments/availability?host=${host}&clientIp=${nextIp()}`)
+        .expect(200)
+    ).body as InternalAvailabilityResponse;
     const slot = days[2];
     if (!slot?.times[0]) throw new Error('aucun créneau');
     await internal()
@@ -208,10 +240,14 @@ describe('Prise de rendez-vous, Premium (e2e)', () => {
       .set('Cookie', pro.cookie)
       .expect(403);
     expect(refused.body).toMatchObject({ code: 'PLAN_REQUIRED', plan: 'premium' });
-    await internal().get(`appointments/availability?host=${pro.host}`).expect(404);
+    await internal()
+      .get(`appointments/availability?host=${pro.host}&clientIp=${nextIp()}`)
+      .expect(404);
 
     const closed = await seedSite('premium');
-    await internal().get(`appointments/availability?host=${closed.host}`).expect(404);
+    await internal()
+      .get(`appointments/availability?host=${closed.host}&clientIp=${nextIp()}`)
+      .expect(404);
     // Réglages : une durée hors liste est refusée, une ouverture sans plage aussi.
     const put = (body: object) =>
       e2e
@@ -224,6 +260,8 @@ describe('Prise de rendez-vous, Premium (e2e)', () => {
     await put({ ...OPEN, hours: [] }).expect(400);
     await put(OPEN).expect(200);
     // Ouverture : le cache du site est invalidé, la page de réservation répond.
-    await internal().get(`appointments/availability?host=${closed.host}`).expect(200);
+    await internal()
+      .get(`appointments/availability?host=${closed.host}&clientIp=${nextIp()}`)
+      .expect(200);
   });
 });

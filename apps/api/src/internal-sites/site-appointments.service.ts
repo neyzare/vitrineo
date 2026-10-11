@@ -35,9 +35,15 @@ import { SiteRateLimiter } from './rate-limiter';
 import { SiteAnalyticsService } from './site-analytics.service';
 import { TurnstileService } from './turnstile.service';
 
-/** Réservations par IP et par site sur 10 minutes, et par site sur une heure. */
-const BOOKING_LIMIT_PER_IP = 5;
-const BOOKING_LIMIT_PER_SITE = 30;
+/**
+ * Limites contre les fausses réservations (un concurrent qui remplirait l'agenda) : par réseau
+ * et par site sur une heure, par site sur une heure, et rendez-vous à venir par adresse e-mail.
+ */
+const BOOKING_LIMIT_PER_IP = 3;
+const BOOKING_LIMIT_PER_SITE = 12;
+const UPCOMING_PER_EMAIL = 3;
+/** Consultations des créneaux par réseau et par minute (page jamais mise en cache). */
+const AVAILABILITY_LIMIT_PER_IP = 30;
 /** Rappel envoyé la veille (24 h avant), s'il reste au moins une heure d'ici là. */
 const REMINDER_BEFORE_MS = 24 * 3_600_000;
 
@@ -62,8 +68,18 @@ export class SiteAppointmentsService {
   ) {}
 
   /** Prestations et créneaux libres (page de réservation, jamais mise en cache). */
-  async availability(host: string, now = new Date()): Promise<InternalAvailabilityResponse> {
+  async availability(
+    host: string,
+    clientIp: string,
+    now = new Date(),
+  ): Promise<InternalAvailabilityResponse> {
     const site = await this.bookableSite(host);
+    await this.limiter.hit(
+      'availability-ip',
+      `${site.siteId}:${this.limiter.ipKey(clientIp)}`,
+      AVAILABILITY_LIMIT_PER_IP,
+      60,
+    );
     const settings = await this.settings(site.siteId);
     const busy = await this.busy(this.prisma, site.siteId, now);
     return {
@@ -79,7 +95,7 @@ export class SiteAppointmentsService {
       'booking-ip',
       `${site.siteId}:${this.limiter.ipKey(request.clientIp)}`,
       BOOKING_LIMIT_PER_IP,
-      10 * 60,
+      60 * 60,
     );
     await this.turnstile.verify(request.turnstileToken, request.clientIp, request.host);
     await this.limiter.hit(
@@ -99,6 +115,20 @@ export class SiteAppointmentsService {
       await lockSite(tx, site.siteId);
       const settings = await this.settings(site.siteId, tx);
       const busy = await this.busy(tx, site.siteId, now);
+      // Une même adresse ne bloque pas plus de quelques créneaux à l'avance.
+      const upcoming = await tx.appointment.count({
+        where: {
+          siteId: site.siteId,
+          status: 'CONFIRMED',
+          startsAt: { gt: now },
+          lead: { email: { equals: request.email, mode: 'insensitive' } },
+        },
+      });
+      if (upcoming >= UPCOMING_PER_EMAIL) {
+        throw new ConflictException(
+          'Vous avez déjà plusieurs rendez-vous à venir. Appelez-nous pour en prendre un autre.',
+        );
+      }
       if (!isAvailable(settings, busy, now, request.day, request.time)) {
         throw new ConflictException(
           'Ce créneau vient d’être réservé ou n’est plus disponible. Choisissez-en un autre.',

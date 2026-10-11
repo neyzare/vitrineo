@@ -357,7 +357,7 @@ app.get(/^\/rendez-vous\/?$/, (req, res, next) => {
     next();
     return;
   }
-  fetchAvailability(req.headers.host ?? '', env)
+  fetchAvailability(req.headers.host ?? '', clientIp(req), env)
     .then((availability) => renderBooking(req, res, req.originalUrl, { availability }))
     .catch(next);
 });
@@ -406,7 +406,7 @@ app.post(
           outcome.status === 409
             ? `prestation=${encodeURIComponent(request.service)}&jour=${request.day}`
             : query;
-        const availability = await fetchAvailability(req.headers.host ?? '', env);
+        const availability = await fetchAvailability(req.headers.host ?? '', clientIp(req), env);
         return renderBooking(
           req,
           res,
