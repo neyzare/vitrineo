@@ -4,6 +4,7 @@ import { BillingProcessor } from '../billing/billing.processor';
 import { InternalApiClient } from '../billing/internal-api.client';
 import { StripeSyncService, WORKER_STRIPE } from '../billing/stripe-sync.service';
 import { AiCopyService } from '../ai/ai-copy.service';
+import { AppointmentMailService } from '../appointments/appointment-mail.service';
 import { CityPagesService } from '../ai/city-pages.service';
 import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
@@ -207,6 +208,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       },
     },
     AiCopyService,
+    AppointmentMailService,
     CityPagesService,
     AiProcessor,
     {
