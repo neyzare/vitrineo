@@ -4,6 +4,8 @@ import { provideServerRendering, withRoutes } from '@angular/ssr';
 import { appConfig } from './app.config';
 import { serverRoutes } from './app.routes.server';
 import {
+  BOOKING,
+  type BookingState,
   FORM_CONFIG,
   type FormConfig,
   HOSTING,
@@ -16,6 +18,7 @@ type RenderContext = {
   site?: RenderedSite;
   hosting?: HostingProvider;
   form?: FormConfig;
+  booking?: BookingState;
   /** Aperçu du brouillon : base des liens (`/apercu/<jeton>/`). */
   baseHref?: string;
 } | null;
@@ -46,6 +49,13 @@ const serverConfig: ApplicationConfig = {
       useFactory: () => {
         const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
         return context?.baseHref ?? '/';
+      },
+    },
+    {
+      provide: BOOKING,
+      useFactory: () => {
+        const context = inject(REQUEST_CONTEXT, { optional: true }) as RenderContext;
+        return context?.booking ?? {};
       },
     },
     {

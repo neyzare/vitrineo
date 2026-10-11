@@ -47,7 +47,14 @@ import { isSignature } from '../signature/signature';
           {{ section().subtitle }}
         </p>
         <div class="flex flex-col gap-3 sm:flex-row">
-          @if (contact; as target) {
+          @if (booking) {
+            <!-- Réservation en ligne ouverte (Premium) : l'appel principal mène au calendrier. -->
+            <a
+              routerLink="/rendez-vous"
+              class="style-button inline-flex h-[54px] items-center justify-center rounded-tile bg-accent px-6 text-base font-semibold text-ink hover:bg-accent-hover"
+              >Prendre rendez-vous</a
+            >
+          } @else if (contact; as target) {
             <!-- routerLink + fragment : relatif à la base (site, aperçu), page du contact comprise. -->
             <a
               [routerLink]="target.route"
@@ -173,6 +180,8 @@ export class HeroSection {
 
   private readonly site = inject(SITE);
   protected readonly signature = isSignature(this.site.style);
+  /** Réservation en ligne ouverte (Premium, réglage activé). */
+  protected readonly booking = this.site.appointments === true;
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly rating = ratingLabel(findSection(this.site.content, 'reviews'));
   /** Le bouton principal mène au formulaire de contact s'il est affiché, sinon appelle. */

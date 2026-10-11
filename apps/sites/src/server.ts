@@ -17,6 +17,15 @@ import type { Server } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import pino from 'pino';
 import { fileURLToPath } from 'node:url';
+import type { BookingState } from './app/core/site';
+import {
+  appointmentByToken,
+  bookingValues,
+  cancelAppointment,
+  fetchAvailability,
+  submitAppointment,
+  toAppointmentRequest,
+} from './server/booking';
 import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './server/collect';
 import {
   FORBIDDEN_PAGE,
@@ -298,6 +307,158 @@ app.post('/demande', express.urlencoded({ extended: false, limit: '16kb' }), (re
     })
     .catch(next);
 });
+
+// --- Réservation en ligne (Premium) ------------------------------------------------------
+// Pages rendues avec les données de l'API interne (créneaux, envoi refusé, lien d'annulation),
+// jamais mises en cache : les créneaux changent à chaque réservation.
+const BOOKING_CACHE_CONTROL = 'private, no-store';
+
+async function renderBooking(
+  req: express.Request,
+  res: express.Response,
+  path: string,
+  booking: BookingState,
+  status = 200,
+): Promise<void> {
+  const site = res.locals['site'] as RenderedSite;
+  const page = await angularApp.handle(
+    new Request(`http://${req.headers.host ?? 'localhost'}${path}`, {
+      headers: { host: req.headers.host ?? '', accept: 'text/html' },
+    }),
+    {
+      site,
+      hosting: env.hosting,
+      booking,
+      form: env.turnstileSiteKey ? { turnstileSiteKey: env.turnstileSiteKey } : {},
+    },
+  );
+  if (!page) {
+    res
+      .status(404)
+      .setHeader('cache-control', NOT_FOUND_CACHE_CONTROL)
+      .type('html')
+      .send(NOT_FOUND_PAGE);
+    return;
+  }
+  res
+    .status(page.status === 200 ? status : page.status)
+    .setHeader('cache-control', BOOKING_CACHE_CONTROL)
+    .type('html')
+    .send(stripClientScripts(await page.text()));
+}
+
+app.get(/^\/rendez-vous\/?$/, (req, res, next) => {
+  const site = res.locals['site'] as RenderedSite;
+  // Réservation fermée : 404 d'Angular (la route ne correspond pas).
+  if (site.appointments !== true) {
+    next();
+    return;
+  }
+  fetchAvailability(req.headers.host ?? '', env)
+    .then((availability) => renderBooking(req, res, req.originalUrl, { availability }))
+    .catch(next);
+});
+
+app.post(
+  '/rendez-vous',
+  express.urlencoded({ extended: false, limit: '16kb' }),
+  (req, res, next) => {
+    const site = res.locals['site'] as RenderedSite;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    if (!isSameSiteRequest(req.headers as Record<string, string>)) {
+      res
+        .status(403)
+        .setHeader('cache-control', ERROR_CACHE_CONTROL)
+        .type('html')
+        .send(FORBIDDEN_PAGE);
+      return;
+    }
+    const request = toAppointmentRequest(
+      body,
+      req.headers.host ?? '',
+      clientIp(req),
+      req.get('user-agent'),
+    );
+    const query = new URLSearchParams({
+      prestation: request.service,
+      jour: request.day,
+      heure: request.time,
+    }).toString();
+    if (isSpamTrap(body)) {
+      res.redirect(303, `/rendez-vous/confirme?${query}`);
+      return;
+    }
+    if (site.appointments !== true) {
+      next();
+      return;
+    }
+    submitAppointment(request, env)
+      .then(async (outcome) => {
+        if (outcome.kind === 'booked') return res.redirect(303, `/rendez-vous/confirme?${query}`);
+        if (outcome.kind === 'unknown-site') {
+          return res.status(404).type('html').send(NOT_FOUND_PAGE);
+        }
+        // Créneau pris entre-temps : retour au choix du jour, sans l'heure.
+        const back =
+          outcome.status === 409
+            ? `prestation=${encodeURIComponent(request.service)}&jour=${request.day}`
+            : query;
+        const availability = await fetchAvailability(req.headers.host ?? '', env);
+        return renderBooking(
+          req,
+          res,
+          `/rendez-vous?${back}`,
+          { availability, submission: { error: outcome.message, values: bookingValues(body) } },
+          outcome.status,
+        );
+      })
+      .catch(next);
+  },
+);
+
+app.get(/^\/rendez-vous\/annuler\/([A-Za-z0-9_-]{20,100})\/?$/, (req, res, next) => {
+  const token = req.path.split('/')[3] ?? '';
+  appointmentByToken(req.headers.host ?? '', token, env)
+    .then((appointment) =>
+      renderBooking(
+        req,
+        res,
+        req.path,
+        { cancellation: { appointment, done: false } },
+        appointment ? 200 : 404,
+      ),
+    )
+    .catch(next);
+});
+
+app.post(
+  /^\/rendez-vous\/annuler\/([A-Za-z0-9_-]{20,100})\/?$/,
+  express.urlencoded({ extended: false, limit: '1kb' }),
+  (req, res, next) => {
+    if (!isSameSiteRequest(req.headers as Record<string, string>)) {
+      res
+        .status(403)
+        .setHeader('cache-control', ERROR_CACHE_CONTROL)
+        .type('html')
+        .send(FORBIDDEN_PAGE);
+      return;
+    }
+    const host = req.headers.host ?? '';
+    const token = req.path.split('/')[3] ?? '';
+    cancelAppointment(host, token, env)
+      .then(async (done) => {
+        const appointment = await appointmentByToken(host, token, env);
+        return renderBooking(
+          req,
+          res,
+          req.path,
+          { cancellation: { appointment, done } },
+          done ? 200 : 503,
+        );
+      })
+      .catch(next);
+  },
+);
 
 // Page d'un site multipage qui n'est plus affichée (formule sans le multipage, sections
 // désactivées) : redirection temporaire (302, l'état peut s'inverser) vers sa première

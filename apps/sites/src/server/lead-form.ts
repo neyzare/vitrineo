@@ -132,7 +132,7 @@ export async function submitLead(
  * Message précis de l'API (« Numéro de téléphone invalide. »), rédigé pour les visiteurs ;
  * sinon le message générique.
  */
-async function apiMessage(response: Response, fallback: string): Promise<string> {
+export async function apiMessage(response: Response, fallback: string): Promise<string> {
   try {
     const body = (await response.json()) as { message?: unknown };
     const message = Array.isArray(body.message) ? body.message[0] : body.message;
