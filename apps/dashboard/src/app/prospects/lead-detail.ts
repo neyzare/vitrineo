@@ -60,6 +60,7 @@ import { LeadsApi } from './leads-api';
 const CHANNEL_ORIGINS: Readonly<Record<LeadChannel, string>> = {
   QUOTE_FORM: 'Formulaire de devis',
   CONTACT_FORM: 'Formulaire de contact',
+  APPOINTMENT: 'Rendez-vous réservé en ligne',
   PHONE_CALL: 'Appel depuis le site',
   MISSED_CALL: 'Appel manqué depuis le site',
   MANUAL: 'Ajouté à la main',

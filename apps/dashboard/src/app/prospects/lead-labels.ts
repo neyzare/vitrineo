@@ -13,6 +13,7 @@ export const STATUS_TABS: readonly { status: LeadStatus | null; label: string; s
 const SHORT_CHANNELS: Readonly<Record<LeadChannel, string>> = {
   QUOTE_FORM: 'Devis',
   CONTACT_FORM: 'Contact',
+  APPOINTMENT: 'Rendez-vous',
   PHONE_CALL: 'Appel',
   MISSED_CALL: 'Appel manqué',
   MANUAL: 'Ajout manuel',
