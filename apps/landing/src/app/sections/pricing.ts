@@ -37,8 +37,8 @@ export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
     { text: 'Tout Pro' },
     { text: '2 modifications par mois faites pour vous' },
     { text: 'Éditeur avancé : sections et pages' },
-    { text: 'Pages par ville (référencement local)', soon: true },
-    { text: 'Prise de rendez-vous en ligne', soon: true },
+    { text: 'Pages par ville (référencement local)' },
+    { text: 'Prise de rendez-vous en ligne' },
   ],
 };
 
