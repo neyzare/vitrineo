@@ -54,8 +54,8 @@ import { OnboardingStore } from './onboarding-store';
               id="plan-required"
               class="rounded-tile border border-primary-border bg-primary-soft px-4 py-3 text-[13px] text-ink-2"
             >
-              Le style <strong class="font-semibold text-ink">{{ styleLabel() }}</strong> demande
-              la formule {{ details[requiredPlan()].label }} ou supérieure. Pour une autre formule,
+              Le style <strong class="font-semibold text-ink">{{ styleLabel() }}</strong> demande la
+              formule {{ details[requiredPlan()].label }} ou supérieure. Pour une autre formule,
               choisissez un autre style à l’étape Style.
             </p>
           }
