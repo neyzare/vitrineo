@@ -240,8 +240,17 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
     const maintenance = new PrivacyMaintenanceService(prisma, storage);
     const martin = await createSite('Plomberie Martin');
     const other = await createSite('Autre site');
-    await createLead(martin.siteId, 'Sophie Lemoine');
+    const sophie = await createLead(martin.siteId, 'Sophie Lemoine');
     await createLead(other.siteId, 'Client Étranger');
+    await prisma.appointment.create({
+      data: {
+        siteId: martin.siteId,
+        leadId: sophie.id,
+        service: 'Dépannage',
+        startsAt: new Date('2026-10-14T07:30:00Z'),
+        endsAt: new Date('2026-10-14T08:30:00Z'),
+      },
+    });
     await prisma.dailyStat.create({
       data: { siteId: martin.siteId, date: new Date('2026-09-15T00:00:00Z'), visits: 42, leads: 3 },
     });
@@ -287,6 +296,8 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
       'prospects.json',
       'rapports.json',
       'recherches-google.csv',
+      'rendez-vous.csv',
+      'rendez-vous.json',
       'statistiques-quotidiennes.csv',
     ]);
     const read = (name: string) => strFromU8(files[name]!);
@@ -297,6 +308,8 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
       expect.objectContaining({ name: 'Sophie Lemoine', events: [expect.anything()] }),
     ]);
     expect(read('statistiques-quotidiennes.csv')).toContain('2026-09-15;42;0;0;0;0;3');
+    // Rendez-vous réservés en ligne, avec le client (portabilité).
+    expect(read('rendez-vous.csv')).toContain('Dépannage;Confirmé;;Sophie Lemoine');
     const account = read('compte.json');
     expect(JSON.parse(account)).toMatchObject({
       site: { name: 'Plomberie Martin' },
