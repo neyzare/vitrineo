@@ -1,4 +1,10 @@
-import { findSection, sectionRoute, visiblePages } from '@vitrio/site-schema';
+import {
+  cityPagePath,
+  findSection,
+  sectionRoute,
+  visibleCityPages,
+  visiblePages,
+} from '@vitrio/site-schema';
 import type { RenderedSite } from './site-api';
 
 /**
@@ -21,7 +27,10 @@ export function sitemapXml(site: RenderedSite): string {
   const pages = visiblePages(site.content, site.multiPage === true).map(
     (page) => `/${escapeXml(page.slug)}`,
   );
-  const urls = [SITE_PAGES[0], ...pages, ...SITE_PAGES.slice(1)]
+  const cities = visibleCityPages(site.content, site.cityPages === true).map(
+    (page) => `/${escapeXml(cityPagePath(page))}`,
+  );
+  const urls = [SITE_PAGES[0], ...pages, ...cities, ...SITE_PAGES.slice(1)]
     .map(
       (path) => `  <url><loc>https://${escapeXml(site.canonicalHost)}${path}</loc>${lastmod}</url>`,
     )
@@ -142,4 +151,13 @@ export function hiddenPageRedirect(site: RenderedSite, slug: string): string | n
 export function formPagePath(site: RenderedSite): string {
   const contact = findSection(site.content, 'contact');
   return `/${contact ? sectionRoute(site.content, contact.id, site.multiPage === true) : ''}`;
+}
+
+/**
+ * Page par ville qui n'est plus servie (formule sans le droit) : redirection vers l'accueil ;
+ * `null` si elle est servie, ou si la ville est inconnue (404).
+ */
+export function hiddenCityPageRedirect(site: RenderedSite, slug: string): string | null {
+  const exists = (site.content.cityPages ?? []).some((page) => page.slug === slug);
+  return exists && site.cityPages !== true ? '/' : null;
 }

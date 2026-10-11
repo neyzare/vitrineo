@@ -1,11 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
+import {
+  cityPagePath,
+  citySlug,
+  effectiveVariant,
+  type SectionOf,
+  visibleCityPages,
+} from '@vitrio/site-schema';
+import { SITE } from '../core/site';
 
 /** Zone d'intervention : communes desservies. Dispositions : `chips` (pastilles), `split`. */
 @Component({
   selector: 'vs-area-section',
-  imports: [NgIcon],
+  imports: [NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block bg-surface' },
   template: `
@@ -28,7 +36,13 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
         </div>
         <ul class="columns-1 gap-8 text-base leading-loose text-ink-2 sm:columns-2 lg:columns-3">
           @for (city of section().cities; track city) {
-            <li class="break-inside-avoid">{{ city }}</li>
+            <li class="break-inside-avoid">
+              @if (link(city); as path) {
+                <a [routerLink]="path" class="underline-offset-4 hover:underline">{{ city }}</a>
+              } @else {
+                {{ city }}
+              }
+            </li>
           }
         </ul>
       </div>
@@ -50,7 +64,14 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
             <li
               class="flex items-center gap-1.5 rounded-full border border-line bg-background px-3.5 py-2 text-sm font-medium text-ink-2"
             >
-              <ng-icon name="lucideMapPin" size="14" aria-hidden="true" />{{ city }}
+              <ng-icon name="lucideMapPin" size="14" aria-hidden="true" />
+              @if (link(city); as path) {
+                <a [routerLink]="path" class="underline-offset-4 hover:text-ink hover:underline">{{
+                  city
+                }}</a>
+              } @else {
+                {{ city }}
+              }
             </li>
           }
         </ul>
@@ -61,4 +82,17 @@ import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
 export class AreaSection {
   readonly section = input.required<SectionOf<'area'>>();
   protected readonly variant = computed(() => effectiveVariant(this.section()));
+
+  private readonly site = inject(SITE);
+  /** Pages par ville servies, par ville (maillage interne : la commune devient un lien). */
+  private readonly cityPages = new Map(
+    visibleCityPages(this.site.content, this.site.cityPages === true).map((page) => [
+      citySlug(page.city),
+      `/${cityPagePath(page)}`,
+    ]),
+  );
+
+  protected link(city: string): string | null {
+    return this.cityPages.get(citySlug(city)) ?? null;
+  }
 }

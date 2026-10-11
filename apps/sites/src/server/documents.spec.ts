@@ -3,6 +3,7 @@ import { siteFixture } from '../testing/site-fixture';
 import {
   errorPage,
   formPagePath,
+  hiddenCityPageRedirect,
   hiddenPageRedirect,
   robotsTxt,
   sitemapXml,
@@ -115,5 +116,32 @@ describe('robots.txt d’un site d’exemple', () => {
   it('interdit toute indexation quand le site est rendu comme un aperçu', () => {
     expect(robotsTxt({ ...siteFixture(), preview: true })).toBe('User-agent: *\nDisallow: /\n');
     expect(robotsTxt(siteFixture())).toContain('Allow: /');
+  });
+});
+
+describe('pages par ville côté serveur', () => {
+  const PAGE = {
+    slug: 'amboise',
+    city: 'Amboise',
+    title: 'Plombier à Amboise',
+    intro: 'Texte.',
+    seo: { title: 'Plombier à Amboise', description: 'Dépannage à Amboise.' },
+  };
+  function site(cityPages: boolean) {
+    const base = siteFixture('Plomberie Martin', 'plomberie-martin.fr');
+    return { ...base, cityPages, content: { ...base.content, cityPages: [PAGE] } };
+  }
+
+  it('les met au sitemap seulement avec le droit de la formule', () => {
+    expect(sitemapXml(site(true))).toContain(
+      '<loc>https://plomberie-martin.fr/ville/amboise</loc>',
+    );
+    expect(sitemapXml(site(false))).not.toContain('/ville/');
+  });
+
+  it('redirige vers l’accueil une page qui n’est plus servie, jamais une ville inconnue', () => {
+    expect(hiddenCityPageRedirect(site(false), 'amboise')).toBe('/');
+    expect(hiddenCityPageRedirect(site(true), 'amboise')).toBeNull();
+    expect(hiddenCityPageRedirect(site(false), 'inconnue')).toBeNull();
   });
 });

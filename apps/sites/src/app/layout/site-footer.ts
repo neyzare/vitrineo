@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { formatDays, formatTime, telHref } from '../core/format';
+import { cityPagePath, visibleCityPages } from '@vitrio/site-schema';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';
 
@@ -11,7 +12,10 @@ import { isSignature } from '../signature/signature';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'on-dark block bg-ink text-surface', role: 'contentinfo' },
   template: `
-    <div class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8 md:grid-cols-3">
+    <div
+      class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:px-8"
+      [class]="cities.length ? 'md:grid-cols-4' : 'md:grid-cols-3'"
+    >
       <div class="flex flex-col gap-2">
         <p class="font-display text-lg font-bold">{{ business.name }}</p>
         <address class="text-sm leading-relaxed text-surface/75 not-italic">
@@ -46,6 +50,23 @@ import { isSignature } from '../signature/signature';
             }
           </ul>
         </div>
+      }
+      @if (cities.length) {
+        <!-- Pages par ville (Premium) : liens sur toutes les pages (maillage interne). -->
+        <nav class="flex flex-col gap-2 text-sm" aria-labelledby="pied-villes">
+          <p id="pied-villes" class="font-semibold">Villes desservies</p>
+          <ul class="flex flex-col">
+            @for (city of cities; track city.path) {
+              <li>
+                <a
+                  [routerLink]="city.path"
+                  class="inline-flex min-h-9 items-center text-surface/85 hover:text-surface"
+                  >{{ city.name }}</a
+                >
+              </li>
+            }
+          </ul>
+        </nav>
       }
     </div>
     @if (signature) {
@@ -83,6 +104,9 @@ export class SiteFooter {
   private readonly site = inject(SITE);
   protected readonly business = this.site.content.business;
   protected readonly signature = isSignature(this.site.style);
+  protected readonly cities = visibleCityPages(this.site.content, this.site.cityPages === true).map(
+    (page) => ({ name: page.city, path: `/${cityPagePath(page)}` }),
+  );
   protected readonly tel = telHref(this.business.phone);
   protected readonly year = new Date().getFullYear();
   protected readonly hours = this.business.hours.map(
