@@ -2,6 +2,7 @@ import { BillingMailService } from '../billing/billing-mail.service';
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import {
+  type AppointmentJob,
   type BillingNotificationJob,
   type LeadReceivedJob,
   type MonthlyReportMailJob,
@@ -15,6 +16,7 @@ import {
 } from '@vitrio/server-queues';
 import { parisDay } from '@vitrio/shared-types';
 import type { Job, Queue } from 'bullmq';
+import { AppointmentMailService } from '../appointments/appointment-mail.service';
 import { WeeklyDigestService } from '../digest/weekly-digest.service';
 import { LeadNotificationsService } from '../leads/lead-notifications.service';
 import { SiteInvitationService } from '../privacy/site-invitation.service';
@@ -36,6 +38,7 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
     private readonly reports: ReportMailService,
     private readonly invitations: SiteInvitationService,
     private readonly digest: WeeklyDigestService,
+    private readonly appointments: AppointmentMailService,
     @InjectQueue(QUEUES.notifications) private readonly queue: Queue<NotificationJob | undefined>,
   ) {
     super();
@@ -68,6 +71,12 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
         return this.reports.send(job.data as MonthlyReportMailJob);
       case NOTIFICATION_JOBS.siteInvitation:
         return this.invitations.send(job.data as SiteInvitationJob);
+      case NOTIFICATION_JOBS.appointmentBooked:
+        return this.appointments.booked(job.data as AppointmentJob);
+      case NOTIFICATION_JOBS.appointmentReminder:
+        return this.appointments.reminder(job.data as AppointmentJob);
+      case NOTIFICATION_JOBS.appointmentCancelled:
+        return this.appointments.cancelled(job.data as AppointmentJob);
       case NOTIFICATION_JOBS.scheduleWeeklyDigest: {
         const week = parisDay(new Date());
         const siteIds = await this.digest.eligibleSiteIds();
