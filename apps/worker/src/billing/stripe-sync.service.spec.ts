@@ -37,6 +37,7 @@ function setup(options: {
   subscription?: ReturnType<typeof stripeSubscription>;
   existing?: object | null;
   event?: object | null;
+  refunds?: { status: string }[];
 }) {
   const site = {
     id: SITE_ID,
@@ -79,7 +80,10 @@ function setup(options: {
       retrieve: vi.fn().mockResolvedValue(options.subscription ?? stripeSubscription('active')),
       cancel: vi.fn().mockResolvedValue({}),
     },
-    refunds: { create: vi.fn().mockResolvedValue({}) },
+    refunds: {
+      create: vi.fn().mockResolvedValue({}),
+      list: vi.fn().mockResolvedValue({ data: options.refunds ?? [] }),
+    },
     invoices: {
       retrieve: vi.fn().mockResolvedValue({
         payments: { data: [{ status: 'paid', payment: { payment_intent: 'pi_2' } }] },
@@ -220,6 +224,29 @@ describe('StripeSyncService', () => {
       { idempotencyKey: 'refund-duplicate-sub_2-pi_2' },
     );
     expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+  });
+
+  it('retente le remboursement au rejeu, même si l’abonnement en double est déjà résilié', async () => {
+    const { service, stripe } = setup({
+      subscription: stripeSubscription('canceled', { id: 'sub_2', latest_invoice: 'in_2' }),
+      existing: { stripeSubscriptionId: 'sub_1', status: 'ACTIVE', pastDueSince: null },
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(stripe.subscriptions.cancel).not.toHaveBeenCalled();
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      { payment_intent: 'pi_2', reason: 'duplicate' },
+      { idempotencyKey: 'refund-duplicate-sub_2-pi_2' },
+    );
+  });
+
+  it('ne rembourse pas deux fois un paiement déjà remboursé', async () => {
+    const { service, stripe } = setup({
+      subscription: stripeSubscription('canceled', { id: 'sub_2', latest_invoice: 'in_2' }),
+      existing: { stripeSubscriptionId: 'sub_1', status: 'ACTIVE', pastDueSince: null },
+      refunds: [{ status: 'succeeded' }],
+    });
+    await service.processEvent({ eventId: 'evt_1' });
+    expect(stripe.refunds.create).not.toHaveBeenCalled();
   });
 
   it('remplace un abonnement impayé par le nouvel abonnement payé', async () => {
