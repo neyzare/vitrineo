@@ -1,6 +1,10 @@
 import { InjectionToken } from '@angular/core';
 import type { SiteContent } from '@vitrio/site-schema';
-import type { SiteRenderResponse } from '@vitrio/shared-types';
+import type {
+  InternalAppointmentByToken,
+  InternalAvailabilityResponse,
+  SiteRenderResponse,
+} from '@vitrio/shared-types';
 
 /** Site publié en cours de rendu (réponse de l'API interne). */
 export type RenderedSite = SiteRenderResponse<SiteContent>;
@@ -43,3 +47,26 @@ export interface FormSubmission {
 }
 
 export const FORM_CONFIG = new InjectionToken<FormConfig>('FORM_CONFIG');
+
+/** Saisie d'une réservation refusée, renvoyée dans le formulaire. */
+export interface BookingValues {
+  name?: string;
+  phone?: string;
+  email?: string;
+  message?: string;
+}
+
+/**
+ * Réservation en ligne (Premium) : données lues par server.ts pour cette requête (créneaux,
+ * envoi refusé, lien d'annulation). Jamais mises en cache.
+ */
+export interface BookingState {
+  /** Prestations et créneaux libres ; `null` si l'API ne répond pas. */
+  availability?: InternalAvailabilityResponse | null;
+  /** Réservation refusée : message, saisie du visiteur. */
+  submission?: { error: string; values: BookingValues };
+  /** Page d'annulation : le rendez-vous du lien (`null` : lien inconnu), et s'il vient d'être annulé. */
+  cancellation?: { appointment: InternalAppointmentByToken | null; done: boolean };
+}
+
+export const BOOKING = new InjectionToken<BookingState>('BOOKING');

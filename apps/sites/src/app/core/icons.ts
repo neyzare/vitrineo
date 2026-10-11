@@ -1,5 +1,6 @@
 import {
   lucideBath,
+  lucideCalendar,
   lucideCheck,
   lucideChevronDown,
   lucideClock,
@@ -16,6 +17,7 @@ import {
 /** Icônes des sites clients (rendues en SVG par le serveur, aucun JS côté navigateur). */
 export const SITE_ICONS = {
   lucideBath,
+  lucideCalendar,
   lucideCheck,
   lucideChevronDown,
   lucideClock,

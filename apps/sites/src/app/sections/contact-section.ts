@@ -1,18 +1,11 @@
-import { DOCUMENT } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  RendererFactory2,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { LEAD_FORM_LIMITS, LEAD_PHONE_HTML_PATTERN } from '@vitrio/shared-types';
 import { effectiveVariant, findSection, type SectionOf } from '@vitrio/site-schema';
 import { formatDays, formatTime, telHref } from '../core/format';
 import { FORM_CONFIG, SITE } from '../core/site';
+import { addTurnstileScript } from '../core/turnstile';
 
 const FIELD =
   'w-full rounded-field border border-field-border bg-surface px-3.5 text-base text-ink placeholder:text-faint focus-visible:border-primary';
@@ -60,6 +53,15 @@ const FIELD =
           <ng-icon name="lucidePhone" size="18" aria-hidden="true" />Appeler le
           {{ business.phone }}
         </a>
+        @if (booking) {
+          <a
+            routerLink="/rendez-vous"
+            class="style-button inline-flex h-[54px] items-center justify-center gap-2 rounded-tile border border-(--band-line) px-6 text-base font-semibold text-(--band-ink) hover:bg-(--band-hover)"
+            [class.self-start]="!centered()"
+          >
+            <ng-icon name="lucideCalendar" size="18" aria-hidden="true" />Réserver en ligne
+          </a>
+        }
         <ul
           class="flex gap-4 text-[15px] text-(--band-muted)"
           [class]="
@@ -304,24 +306,14 @@ export class ContactSection {
     'Autre demande',
   ];
 
+  /** Réservation en ligne ouverte (Premium) : lien vers le calendrier. */
+  protected readonly booking = this.site.appointments === true;
+
   /** Envoi refusé rendu à nouveau : message et saisie du visiteur. */
   protected readonly submission = inject(FORM_CONFIG).submission;
   protected readonly values = this.submission?.values ?? {};
 
   constructor() {
-    if (this.turnstileSiteKey) this.addTurnstileScript();
-  }
-
-  /** Script Turnstile (Cloudflare), ajouté une fois dans le <head> quand il est configuré. */
-  private addTurnstileScript(): void {
-    const document = inject(DOCUMENT);
-    if (document.head.querySelector('script[data-turnstile]')) return;
-    const renderer = inject(RendererFactory2).createRenderer(null, null);
-    const script = renderer.createElement('script') as HTMLScriptElement;
-    renderer.setAttribute(script, 'src', 'https://challenges.cloudflare.com/turnstile/v0/api.js');
-    renderer.setAttribute(script, 'async', '');
-    renderer.setAttribute(script, 'defer', '');
-    renderer.setAttribute(script, 'data-turnstile', '');
-    renderer.appendChild(document.head, script);
+    if (this.turnstileSiteKey) addTurnstileScript();
   }
 }
