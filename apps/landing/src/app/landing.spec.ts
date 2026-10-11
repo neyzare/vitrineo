@@ -107,15 +107,16 @@ describe('Page d’accueil', () => {
     expect(proFeatures).toEqual(['Suivi des demandes', 'Rapport mensuel IA']);
   });
 
-  it('annonce « Bientôt » les fonctionnalités qui n’existent pas encore', () => {
+  it('présente les pages par ville et la prise de rendez-vous comme disponibles', () => {
     const { page } = render(HomePage);
-    const soon = [...page.querySelectorAll('#tarifs li li')]
-      .filter((item) => item.textContent?.includes('Bientôt'))
-      .map((item) => item.textContent?.replace('Bientôt', '').trim());
-    expect(soon).toEqual([
-      'Pages par ville (référencement local)',
-      'Prise de rendez-vous en ligne',
-    ]);
+    const items = [...page.querySelectorAll('#tarifs li li')].map((item) => item.textContent ?? '');
+    expect(items.some((text) => text.includes('Bientôt'))).toBe(false);
+    expect(items.map((text) => text.trim())).toEqual(
+      expect.arrayContaining([
+        'Pages par ville (référencement local)',
+        'Prise de rendez-vous en ligne',
+      ]),
+    );
   });
 
   it('affiche les prix réels des formules et mène à l’inscription', () => {
@@ -180,7 +181,7 @@ describe('Pages légales et 404', () => {
 });
 
 describe('Données structurées', () => {
-  it('décrit les trois formules en euros HT par mois, sans fonctionnalité à venir', () => {
+  it('décrit les trois formules en euros HT par mois, avec les fonctionnalités Premium', () => {
     const offers = (
       homeJsonLd(ENV)[1] as {
         offers: {
@@ -195,7 +196,8 @@ describe('Données structurées', () => {
       valueAddedTaxIncluded: false,
       unitCode: 'MON',
     });
-    expect(offers[2]?.description).not.toMatch(/ville|rendez-vous/);
+    expect(offers[2]?.description).toMatch(/ville/);
+    expect(offers[2]?.description).toMatch(/rendez-vous/);
     expect(serializeJsonLd({ text: '</script><b>' })).not.toContain('<');
   });
 });
