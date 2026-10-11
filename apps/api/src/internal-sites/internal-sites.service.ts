@@ -218,6 +218,7 @@ export class InternalSitesService {
         stockMediaMatcher(this.mediaPublicUrl),
       ),
       multiPage: this.multiPage(site),
+      cityPages: this.cityPages(site),
       preview: true,
     };
   }
@@ -269,6 +270,7 @@ export class InternalSitesService {
         stockMediaMatcher(this.mediaPublicUrl),
       ),
       multiPage: this.multiPage(site),
+      cityPages: this.cityPages(site),
     };
   }
 
@@ -300,6 +302,7 @@ export class InternalSitesService {
       retentionMonths: 36,
       content,
       multiPage: true,
+      cityPages: true,
       preview: true,
     };
   }
@@ -310,6 +313,11 @@ export class InternalSitesService {
    */
   private multiPage(site: Parameters<typeof sitePlan>[0]): boolean {
     return hasFeature(sitePlan(site, this.stripe !== null), 'multiPage');
+  }
+
+  /** Droit aux pages par ville de la formule effective (Premium). */
+  private cityPages(site: Parameters<typeof sitePlan>[0]): boolean {
+    return hasFeature(sitePlan(site, this.stripe !== null), 'cityPages');
   }
 
   /**

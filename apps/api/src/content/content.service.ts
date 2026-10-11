@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
+  cityPagesChanged,
   parseSiteContent,
   STOCK_IMAGES,
   stockMedia,
@@ -130,6 +131,7 @@ export class ContentService {
         sslActive: !!primaryHost,
       },
       uploadsEnabled,
+      trade: site.trade,
       // Banque d'ambiance du métier (étape 22) : en-tête et services seulement.
       stockPhotos: mediaPublicUrl
         ? (STOCK_IMAGES[site.trade as TradeId] ?? []).map((image) =>
@@ -177,6 +179,11 @@ export class ContentService {
       if (!hasFeature(plan, 'advancedEditor')) throw planRequired('advancedEditor');
       const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
       if (issues.length) throw new BadRequestException(issues[0]);
+    }
+    // Pages par ville (Premium) : modifiées seulement avec le droit ; gardées telles quelles
+    // après un retour à une formule inférieure (le rendu ne les sert plus).
+    if (cityPagesChanged(reference, content) && !hasFeature(plan, 'cityPages')) {
+      throw planRequired('cityPages');
     }
     const data = {
       data: content as Prisma.InputJsonValue,
