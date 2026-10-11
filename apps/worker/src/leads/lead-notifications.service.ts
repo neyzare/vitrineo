@@ -58,7 +58,11 @@ export class LeadNotificationsService {
 
   async leadReceived({ siteId, leadId }: LeadReceivedJob): Promise<void> {
     const loaded = await this.load(siteId, leadId);
-    if (!loaded) return;
+    if (!loaded) {
+      // Site fermé ou demande supprimée entre-temps : plus rien à envoyer, ni à reprendre.
+      await this.markNotified(siteId, leadId);
+      return;
+    }
     const { settings, owners, context, smsPhone } = loaded;
     const failures: unknown[] = [];
 
@@ -105,7 +109,44 @@ export class LeadNotificationsService {
         `Notification incomplète de la demande ${leadId} : ${failures.map(String).join(' ; ')}`,
       );
     }
+    await this.markNotified(siteId, leadId);
     this.logger.log(`Demande ${leadId} notifiée (site ${siteId})`);
+  }
+
+  /**
+   * Demandes reçues depuis plus de 5 minutes (moins de 24 h) sans notification : leur mise en
+   * file a échoué (Redis indisponible à la réception). Remises en file ; l'identifiant fixe du
+   * job évite un doublon si la notification est seulement en attente ou en échec.
+   */
+  async recoverMissed(now = new Date()): Promise<number> {
+    const missed = await this.prisma.lead.findMany({
+      where: {
+        notifiedAt: null,
+        channel: { in: ['QUOTE_FORM', 'APPOINTMENT'] },
+        receivedAt: {
+          lt: new Date(now.getTime() - 5 * 60_000),
+          gt: new Date(now.getTime() - 86_400_000),
+        },
+      },
+      select: { id: true, siteId: true },
+      take: 500,
+    });
+    for (const lead of missed) {
+      await this.queue.add(
+        NOTIFICATION_JOBS.leadReceived,
+        { siteId: lead.siteId, leadId: lead.id },
+        { ...DEFAULT_JOB_OPTIONS, jobId: leadJobId.received(lead.id) },
+      );
+    }
+    if (missed.length) this.logger.warn(`${missed.length} notification(s) de demande reprise(s).`);
+    return missed.length;
+  }
+
+  private async markNotified(siteId: string, leadId: string): Promise<void> {
+    await this.prisma.lead.updateMany({
+      where: { id: leadId, siteId, notifiedAt: null },
+      data: { notifiedAt: new Date() },
+    });
   }
 
   /** Relance : seulement si la demande est toujours « Nouveau » et sans premier contact. */

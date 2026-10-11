@@ -49,6 +49,14 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
 
   async onApplicationBootstrap(): Promise<void> {
     await this.queue.upsertJobScheduler(
+      NOTIFICATION_JOBS.recoverLeadNotifications,
+      { every: 5 * 60_000 },
+      {
+        name: NOTIFICATION_JOBS.recoverLeadNotifications,
+        opts: { attempts: 1, removeOnComplete: true, removeOnFail: { age: 86_400 } },
+      },
+    );
+    await this.queue.upsertJobScheduler(
       NOTIFICATION_JOBS.scheduleWeeklyDigest,
       { pattern: '0 8 * * 1', tz: 'Europe/Paris' },
       {
@@ -66,6 +74,9 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
         return this.emailVerification.handle(job.data as EmailVerificationJob);
       case NOTIFICATION_JOBS.leadReceived:
         return this.leads.leadReceived(job.data as LeadReceivedJob);
+      case NOTIFICATION_JOBS.recoverLeadNotifications:
+        await this.leads.recoverMissed();
+        return;
       case NOTIFICATION_JOBS.leadFollowUp:
         return this.leads.followUp(job.data as LeadReceivedJob);
       case NOTIFICATION_JOBS.paymentFailed:

@@ -42,7 +42,13 @@ function setup(options: {
     },
   };
   const sent = new Set(options.sent ?? []);
-  const prisma = { lead: { findUnique: vi.fn().mockResolvedValue(lead) } };
+  const prisma = {
+    lead: {
+      findUnique: vi.fn().mockResolvedValue(lead),
+      findMany: vi.fn().mockResolvedValue([{ id: 'lead-9', siteId: 'site-1' }]),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+  };
   const mailer = { send: vi.fn().mockResolvedValue(undefined) };
   const sms = {
     send: options.smsError
@@ -95,6 +101,32 @@ describe('LeadNotificationsService', () => {
     await service.leadReceived(job);
     expect(JSON.stringify(prisma.lead.findUnique.mock.calls[0]?.[0])).toContain(
       '"where":{"role":"OWNER","user":{"emailVerifiedAt":{"not":null}}}',
+    );
+  });
+
+  it('marque la demande notifiée une fois les envois faits', async () => {
+    const { service, prisma } = setup({});
+    await service.leadReceived(job);
+    expect(prisma.lead.updateMany).toHaveBeenCalledWith({
+      where: { id: 'lead-1', siteId: expect.any(String), notifiedAt: null },
+      data: { notifiedAt: expect.any(Date) },
+    });
+  });
+
+  it('remet en file les demandes restées sans notification (devis et rendez-vous)', async () => {
+    const { service, prisma, queue } = setup({});
+    const now = new Date('2026-10-11T12:00:00Z');
+    expect(await service.recoverMissed(now)).toBe(1);
+    const where = prisma.lead.findMany.mock.calls[0]?.[0]?.where;
+    expect(where).toMatchObject({
+      notifiedAt: null,
+      channel: { in: ['QUOTE_FORM', 'APPOINTMENT'] },
+      receivedAt: { lt: new Date('2026-10-11T11:55:00Z'), gt: new Date('2026-10-10T12:00:00Z') },
+    });
+    expect(queue.add).toHaveBeenCalledWith(
+      'lead-received',
+      { siteId: 'site-1', leadId: 'lead-9' },
+      expect.objectContaining({ jobId: 'lead-received-lead-9' }),
     );
   });
 

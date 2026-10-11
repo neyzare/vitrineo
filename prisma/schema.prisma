@@ -491,6 +491,9 @@ model Lead {
   receivedAt      DateTime       @default(now())
   /// Premier rappel ou réponse : sert au « délai moyen de rappel ».
   firstContactAt  DateTime?
+  /// Notification au professionnel traitée (e-mail, SMS) : une demande restée sans notification
+  /// (file indisponible à la réception) est reprise par le worker.
+  notifiedAt      DateTime?
   statusChangedAt DateTime       @default(now())
   /// Dernière activité (événement, changement de statut) : point de départ de la purge RGPD.
   lastActivityAt  DateTime       @default(now())
@@ -506,6 +509,7 @@ model Lead {
   @@index([siteId, status, receivedAt])
   @@index([siteId, receivedAt])
   @@index([siteId, nextFollowUpAt])
+  @@index([notifiedAt, receivedAt])
   @@index([siteId, lastActivityAt])
   /// Agrégation quotidienne des statistiques (demandes du jour, tous sites).
   @@index([receivedAt])

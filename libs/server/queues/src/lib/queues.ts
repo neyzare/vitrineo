@@ -26,6 +26,8 @@ export const NOTIFICATION_JOBS = {
   emailVerification: 'email-verification',
   leadReceived: 'lead-received',
   leadFollowUp: 'lead-follow-up',
+  /** Toutes les 5 minutes : demandes restées sans notification (file indisponible), reprises. */
+  recoverLeadNotifications: 'recover-lead-notifications',
   /** Paiement refusé : e-mail au propriétaire avec le lien de mise à jour de la carte. */
   paymentFailed: 'payment-failed',
   /** Site mis en pause (impayé ou fin d'abonnement). */
