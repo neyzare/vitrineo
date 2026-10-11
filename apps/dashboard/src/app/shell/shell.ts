@@ -1,3 +1,4 @@
+import { EmailBanner } from './email-banner';
 import { BillingBanner } from '../billing/billing-banner';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -32,6 +33,7 @@ import { SiteContext } from '../core/site/site-context';
 @Component({
   selector: 'vt-shell',
   imports: [
+    EmailBanner,
     RouterOutlet,
     RouterLink,
     NgTemplateOutlet,
@@ -126,6 +128,11 @@ import { SiteContext } from '../core/site/site-context';
       </div>
       @if (billingAlert(); as alert) {
         <vt-billing-banner [alert]="alert" />
+      }
+      @if (store.user(); as user) {
+        @if (!user.emailVerified) {
+          <vt-email-banner [email]="user.email" />
+        }
       }
       <main id="contenu" class="contents">
         <router-outlet />

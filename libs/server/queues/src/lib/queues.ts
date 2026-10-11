@@ -22,6 +22,8 @@ export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 /** Jobs de la file `notifications`. */
 export const NOTIFICATION_JOBS = {
   passwordReset: 'password-reset',
+  /** Vérification de l'adresse e-mail d'un compte (lien de confirmation). */
+  emailVerification: 'email-verification',
   leadReceived: 'lead-received',
   leadFollowUp: 'lead-follow-up',
   /** Paiement refusé : e-mail au propriétaire avec le lien de mise à jour de la carte. */
@@ -144,6 +146,7 @@ export interface PasswordResetJob {
 
 export type NotificationJob =
   | PasswordResetJob
+  | EmailVerificationJob
   | LeadReceivedJob
   | BillingNotificationJob
   | MonthlyReportMailJob
@@ -488,6 +491,16 @@ export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
  * 5 minutes, même quand le job précédent a déjà été traité (la clé de dédoublonnement de
  * BullMQ survit au job). `emailHash` est le SHA-256 de l'e-mail normalisé.
  */
+/** Vérification de l'adresse : le worker tire le jeton (seul son hash est stocké) et l'envoie. */
+export interface EmailVerificationJob {
+  userId: string;
+}
+
+/** Au plus un e-mail de vérification par compte et par tranche de 2 minutes (renvois). */
+export function emailVerificationDeduplication(userId: string): { id: string; ttl: number } {
+  return { id: `verify-${userId}`, ttl: 2 * 60_000 };
+}
+
 export function passwordResetDeduplication(emailHash: string): { id: string; ttl: number } {
   return { id: `reset-${emailHash}`, ttl: 5 * 60_000 };
 }

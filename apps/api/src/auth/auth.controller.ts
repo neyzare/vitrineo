@@ -19,7 +19,13 @@ import type { AppRequest, RequestUser } from '../common/http/request';
 import type { ApiEnv } from '../config/env';
 import { AuthService, type IssuedSession } from './auth.service';
 import { CurrentUser, Public } from './decorators';
-import { ForgotPasswordDto, LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto';
+import {
+  ForgotPasswordDto,
+  LoginDto,
+  ResetPasswordDto,
+  SignupDto,
+  VerifyEmailDto,
+} from './dto/auth.dto';
 import { GoogleAuthService, type OAuthFlow } from './google-auth.service';
 import {
   clearOauthCookie,
@@ -92,6 +98,21 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: RequestUser): Promise<MeResponse> {
     return this.auth.me(user.id);
+  }
+
+  /** Confirmation de l'adresse e-mail (lien reçu après l'inscription). */
+  @Public()
+  @Post('email/verify')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  verifyEmail(@Body() dto: VerifyEmailDto): Promise<void> {
+    return this.auth.verifyEmail(dto.token);
+  }
+
+  /** Renvoi du lien de confirmation (compte connecté ; limité par la file : un envoi par 2 min). */
+  @Post('email/resend')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resendEmailVerification(@CurrentUser() user: RequestUser): Promise<void> {
+    return this.auth.sendEmailVerification(user.id);
   }
 
   /** Toujours 204, que le compte existe ou non. */

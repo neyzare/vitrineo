@@ -171,7 +171,8 @@ export class LeadNotificationsService {
             notificationSettings: true,
             domains: { select: { hostname: true, isPrimary: true, type: true } },
             members: {
-              where: { role: 'OWNER' },
+              // Adresses confirmées seulement : aucune donnée de prospect vers une adresse non vérifiée.
+              where: { role: 'OWNER', user: { emailVerifiedAt: { not: null } } },
               select: { user: { select: { email: true, phone: true } } },
             },
           },

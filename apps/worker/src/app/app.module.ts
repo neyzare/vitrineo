@@ -51,6 +51,7 @@ import { SiteInvitationService } from '../privacy/site-invitation.service';
 import { MailerService } from '../notifications/mailer.service';
 import { NotificationsProcessor } from '../notifications/notifications.processor';
 import { PasswordResetService } from '../notifications/password-reset.service';
+import { EmailVerificationService } from '../notifications/email-verification.service';
 import { MediaProcessingService, WORKER_STORAGE } from '../media/media-processing.service';
 import { MediaProcessor } from '../media/media.processor';
 import { CdnPurger, CloudflareCdnPurger, LoggingCdnPurger } from '../sites/cdn-purger';
@@ -99,6 +100,7 @@ import { SitesProcessor } from '../sites/sites.processor';
   providers: [
     MailerService,
     PasswordResetService,
+    EmailVerificationService,
     NotificationsProcessor,
     AuthCleanupTask,
     {

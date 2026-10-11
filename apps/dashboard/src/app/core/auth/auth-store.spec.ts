@@ -12,6 +12,7 @@ const ME: MeResponse = {
     lastName: 'Martin',
     phone: null,
     hasPassword: true,
+    emailVerified: true,
   },
   sites: [
     {

@@ -5,6 +5,7 @@ import {
   PASSWORD_MIN_LENGTH,
   type ResetPasswordRequest,
   type SignupRequest,
+  type VerifyEmailRequest,
 } from '@vitrio/shared-types';
 import { normalizeEmail } from '@vitrio/server-queues';
 import { Transform } from 'class-transformer';
@@ -59,6 +60,12 @@ export class ForgotPasswordDto implements ForgotPasswordRequest {
   @IsEmail({}, { message: 'Adresse e-mail invalide.' })
   @MaxLength(254)
   email!: string;
+}
+
+export class VerifyEmailDto implements VerifyEmailRequest {
+  @IsString()
+  @Length(20, 100)
+  token!: string;
 }
 
 export class ResetPasswordDto implements ResetPasswordRequest {

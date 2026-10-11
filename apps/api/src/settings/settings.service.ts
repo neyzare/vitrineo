@@ -81,10 +81,15 @@ export class SettingsService {
         lastName: true,
         phone: true,
         passwordHash: true,
+        emailVerifiedAt: true,
       },
     });
-    const { passwordHash, ...profile } = user;
-    return { ...profile, hasPassword: passwordHash !== null };
+    const { passwordHash, emailVerifiedAt, ...profile } = user;
+    return {
+      ...profile,
+      hasPassword: passwordHash !== null,
+      emailVerified: emailVerifiedAt !== null,
+    };
   }
 }
 

@@ -66,7 +66,7 @@ function setup(options: {
     queue as never,
     config as never,
   );
-  return { service, mailer, sms, queue, sent };
+  return { service, mailer, sms, queue, sent, prisma };
 }
 
 const job = { siteId: 'site-1', leadId: 'lead-1' };
@@ -87,6 +87,14 @@ describe('LeadNotificationsService', () => {
         attempts: 5,
         removeOnComplete: true,
       }),
+    );
+  });
+
+  it('n’écrit qu’aux propriétaires dont l’adresse est confirmée', async () => {
+    const { service, prisma } = setup({});
+    await service.leadReceived(job);
+    expect(JSON.stringify(prisma.lead.findUnique.mock.calls[0]?.[0])).toContain(
+      '"where":{"role":"OWNER","user":{"emailVerifiedAt":{"not":null}}}',
     );
   });
 

@@ -24,6 +24,11 @@ export interface ForgotPasswordRequest {
   email: string;
 }
 
+/** Confirmation de l'adresse e-mail (lien reçu après l'inscription). */
+export interface VerifyEmailRequest {
+  token: string;
+}
+
 export interface ResetPasswordRequest {
   token: string;
   password: string;
@@ -38,6 +43,11 @@ export interface AuthUser {
   /** Numéro de téléphone du compte (SMS des demandes urgentes), s'il est renseigné. */
   phone: string | null;
   hasPassword: boolean;
+  /**
+   * Adresse confirmée (lien reçu à l'inscription). Sans confirmation, aucune notification
+   * contenant des données de prospects n'est envoyée.
+   */
+  emailVerified: boolean;
 }
 
 /** Site accessible à l'utilisateur, pour le sélecteur de site. */
