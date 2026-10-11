@@ -263,7 +263,9 @@ export class StripeSyncService {
     });
 
     if (outcome.kind === 'duplicate') {
-      if (!ENDED.includes(data.status)) await this.cancelDuplicate(stripe, subscription, site.id);
+      // Remboursement tenté même si l'abonnement est déjà résilié : un rejeu après un
+      // remboursement en échec doit le retenter (sinon le client reste débité deux fois).
+      await this.cancelDuplicate(stripe, subscription, site.id, !ENDED.includes(data.status));
       return;
     }
     if (outcome.kind === 'stale') return;
@@ -281,14 +283,17 @@ export class StripeSyncService {
 
   /**
    * Second abonnement payé pour un site qui en a déjà un : résilié tout de suite et remboursé,
-   * puis signalé (journal d'erreur) pour vérification.
+   * puis signalé (journal d'erreur) pour vérification. Rejouable sans risque : un paiement déjà
+   * remboursé n'est pas remboursé deux fois (vérifié chez Stripe, la clé d'idempotence
+   * n'étant valable que 24 h) ; un remboursement en échec fait échouer le job, qui est retenté.
    */
   private async cancelDuplicate(
     stripe: Stripe,
     subscription: Stripe.Subscription,
     siteId: string,
+    active: boolean,
   ): Promise<void> {
-    await stripe.subscriptions.cancel(subscription.id);
+    if (active) await stripe.subscriptions.cancel(subscription.id);
     const invoiceId = stripeId(subscription.latest_invoice);
     let refunded = false;
     if (invoiceId) {
@@ -296,6 +301,12 @@ export class StripeSyncService {
       for (const payment of invoice.payments?.data ?? []) {
         const intent = stripeId(payment.payment.payment_intent);
         if (payment.status !== 'paid' || !intent) continue;
+        const existing = await stripe.refunds.list({ payment_intent: intent, limit: 1 });
+        if (
+          existing.data.some((refund) => refund.status !== 'failed' && refund.status !== 'canceled')
+        ) {
+          continue;
+        }
         await stripe.refunds.create(
           { payment_intent: intent, reason: 'duplicate' },
           { idempotencyKey: `refund-duplicate-${subscription.id}-${intent}` },
