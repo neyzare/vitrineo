@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { Media } from '@vitrio/site-schema';
+import type { CityPage, Media } from '@vitrio/site-schema';
 import {
+  type CityPagesGenerationRequest,
+  type CityPagesGenerationResponse,
   MEDIA_MAX_BYTES,
   MEDIA_UPLOAD_TYPES,
   type MediaResponse,
@@ -50,6 +52,23 @@ export class SiteEditorApi {
       this.http.post<PublishResponse>(
         `/api/sites/${siteId}/content/versions/${version}/restore`,
         {},
+      ),
+    );
+  }
+
+  requestCityPages(siteId: string, cities: string[]): Promise<CityPagesGenerationResponse<CityPage>> {
+    return firstValueFrom(
+      this.http.post<CityPagesGenerationResponse<CityPage>>(
+        `/api/sites/${siteId}/city-pages/generation`,
+        { cities } satisfies CityPagesGenerationRequest,
+      ),
+    );
+  }
+
+  cityPagesGeneration(siteId: string, id: string): Promise<CityPagesGenerationResponse<CityPage>> {
+    return firstValueFrom(
+      this.http.get<CityPagesGenerationResponse<CityPage>>(
+        `/api/sites/${siteId}/city-pages/generation/${id}`,
       ),
     );
   }
