@@ -74,6 +74,8 @@ export interface UpdateProfileRequest {
 /** Suppression du compte : le nom du site recopié à l'identique. */
 export interface DeleteAccountRequest {
   confirmation: string;
+  /** Mot de passe du compte (nouvelle authentification) ; absent pour un compte Google seul. */
+  password?: string;
 }
 
 // --- Accès --------------------------------------------------------------------
@@ -156,4 +158,6 @@ export const SETTINGS_ERRORS = {
   exportPending: 'EXPORT_PENDING',
   /** Suppression refusée tant qu'un export est en préparation. */
   deletionExportPending: 'DELETION_EXPORT_PENDING',
+  /** Compte Google seul : se reconnecter avec Google (moins de 15 min) avant de supprimer. */
+  reauthRequired: 'REAUTH_REQUIRED',
 } as const;

@@ -4,6 +4,7 @@ import { QUEUES } from '@vitrio/server-queues';
 import { SiteCacheModule } from '../site-cache/site-cache.module';
 import { SitesModule } from '../sites/sites.module';
 import { StorageModule } from '../storage/storage.module';
+import { PasswordHasher } from '../auth/password-hasher.service';
 import { GdprController } from './gdpr.controller';
 import { GdprService } from './gdpr.service';
 
@@ -15,6 +16,7 @@ import { GdprService } from './gdpr.service';
     BullModule.registerQueue({ name: QUEUES.privacy }),
   ],
   controllers: [GdprController],
-  providers: [GdprService],
+  // Hachage des mots de passe (nouvelle authentification avant suppression), sans état.
+  providers: [GdprService, PasswordHasher],
 })
 export class GdprModule {}

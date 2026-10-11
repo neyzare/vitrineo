@@ -11,8 +11,12 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import type { DataExportItem, DeleteAccountRequest } from '@vitrio/shared-types';
-import { IsString, MaxLength } from 'class-validator';
+import {
+  type DataExportItem,
+  type DeleteAccountRequest,
+  PASSWORD_MAX_LENGTH,
+} from '@vitrio/shared-types';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';
@@ -23,6 +27,11 @@ export class DeleteAccountDto implements DeleteAccountRequest {
   @IsString()
   @MaxLength(200)
   confirmation!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  password?: string;
 }
 
 /** Onglet Données et RGPD : export et suppression, réservés aux propriétaires. */
@@ -59,7 +68,15 @@ export class GdprController {
 
   @Post('deletion')
   @HttpCode(HttpStatus.ACCEPTED)
-  requestDeletion(@CurrentSite() site: RequestSite, @Body() body: DeleteAccountDto): Promise<void> {
-    return this.gdpr.requestDeletion(site.id, body.confirmation);
+  requestDeletion(
+    @CurrentSite() site: RequestSite,
+    @CurrentUser() user: RequestUser,
+    @Body() body: DeleteAccountDto,
+  ): Promise<void> {
+    return this.gdpr.requestDeletion(site.id, body.confirmation, {
+      userId: user.id,
+      sessionId: user.sessionId,
+      password: body.password,
+    });
   }
 }
