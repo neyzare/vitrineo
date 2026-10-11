@@ -1,4 +1,5 @@
-import { networkOf, SiteRateLimiter } from './rate-limiter';
+import { networkOf } from '../common/http/ip-fingerprint';
+import { SiteRateLimiter } from './rate-limiter';
 
 describe('networkOf', () => {
   it('garde une IPv4 et ramène une IPv6 à son /64', () => {

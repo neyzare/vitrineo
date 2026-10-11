@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac } from 'node:crypto';
 import type Redis from 'ioredis';
+import { ipFingerprint } from '../common/http/ip-fingerprint';
 import { REDIS } from '../common/redis.module';
 import type { ApiEnv } from '../config/env';
 
@@ -60,22 +60,6 @@ export class SiteRateLimiter {
    * ramenée à son /64 : un même abonné en change librement à l'intérieur.
    */
   ipKey(ip: string): string {
-    return createHmac('sha256', this.secret).update(networkOf(ip)).digest('hex').slice(0, 32);
+    return ipFingerprint(this.secret, ip);
   }
-}
-
-/** Réseau d'une IP pour la limitation : IPv4 telle quelle, IPv6 réduite à son préfixe /64. */
-export function networkOf(ip: string): string {
-  const address = ip.replace(/^::ffff:/i, '').toLowerCase();
-  if (!address.includes(':')) return address;
-  const [head = '', tail = ''] = address.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const groups = address.includes('::')
-    ? [...left, ...Array<string>(8 - left.length - right.length).fill('0'), ...right]
-    : left;
-  return `${groups
-    .slice(0, 4)
-    .map((group) => group.replace(/^0+(?=.)/, ''))
-    .join(':')}::/64`;
 }
