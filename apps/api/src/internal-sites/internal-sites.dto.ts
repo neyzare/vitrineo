@@ -1,5 +1,7 @@
 import {
   ANALYTICS_LIMITS,
+  APPOINTMENT_FORM_LIMITS,
+  type InternalAppointmentRequest,
   type InternalCollectRequest,
   type InternalLeadRequest,
   LEAD_FORM_LIMITS,
@@ -158,4 +160,71 @@ export class InternalCollectDto implements InternalCollectRequest {
   @IsString()
   @MaxLength(ANALYTICS_LIMITS.city)
   city?: string;
+}
+
+/** Réservation envoyée par la page `/rendez-vous` d'un site (relayée par le serveur de rendu). */
+export class InternalAppointmentDto implements InternalAppointmentRequest {
+  @IsString()
+  @MaxLength(260)
+  host!: string;
+
+  @IsString()
+  @MaxLength(64)
+  clientIp!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(LEAD_FORM_LIMITS.turnstileToken)
+  turnstileToken?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  userAgent?: string;
+
+  @trim()
+  @IsString()
+  @IsNotEmpty({ message: 'Choisissez une prestation.' })
+  @MaxLength(APPOINTMENT_FORM_LIMITS.service)
+  service!: string;
+
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Jour invalide.' })
+  day!: string;
+
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'Heure invalide.' })
+  time!: string;
+
+  @trim()
+  @IsString()
+  @IsNotEmpty({ message: 'Indiquez votre nom.' })
+  @MaxLength(APPOINTMENT_FORM_LIMITS.name)
+  name!: string;
+
+  @trim()
+  @IsString()
+  @Matches(LEAD_PHONE, { message: 'Numéro de téléphone invalide.' })
+  phone!: string;
+
+  /** Obligatoire : la confirmation et le lien d'annulation partent par e-mail. */
+  @trim()
+  @IsEmail({}, { message: 'Adresse e-mail invalide.' })
+  @MaxLength(APPOINTMENT_FORM_LIMITS.email)
+  email!: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(APPOINTMENT_FORM_LIMITS.message)
+  message?: string;
+}
+
+/** Lien d'annulation d'un rendez-vous (jeton de l'e-mail), sur le domaine du site. */
+export class InternalAppointmentTokenDto {
+  @IsString()
+  @MaxLength(260)
+  host!: string;
+
+  @IsString()
+  @Matches(/^[A-Za-z0-9_-]{20,100}$/)
+  token!: string;
 }
