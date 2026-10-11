@@ -182,6 +182,7 @@ model Site {
   notificationSettings NotificationSettings?
   integrations         Integration[]
   aiGenerations        AiGeneration[]
+  cityPagesGenerations CityPagesGeneration[]
   invitations          SiteInvitation[]
   dataExports          DataExport[]
 
@@ -854,6 +855,34 @@ enum AiGenerationStatus {
 /// Rédaction des textes d'un site par l'IA (onboarding). Le worker n'écrit que la copie
 /// (`output`) et le journal de coût ; l'API construit le contenu du site à partir d'elle.
 /// Une seule génération en cours par site (index unique partiel, migration SQL).
+/// Rédaction des pages par ville (Premium) par l'IA : demandée depuis l'éditeur, écrite par le
+/// worker ; l'éditeur verse les pages dans le brouillon. Une seule en cours par site (index
+/// unique partiel, migration).
+model CityPagesGeneration {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  siteId       String             @db.Uuid
+  status       AiGenerationStatus @default(QUEUED)
+  /// Données envoyées à l'IA (`cityPagesInputSchema`) : métier, entreprise, services, villes.
+  input        Json
+  /// Pages validées par `cityPagesOutputSchema`.
+  output       Json?
+  model        String?
+  attempts     Int                @default(0)
+  inputTokens  Int                @default(0)
+  outputTokens Int                @default(0)
+  costMicroUsd Int                @default(0)
+  /// Cause de l'échec, pour le support (jamais affichée telle quelle).
+  error        String?
+  createdAt    DateTime           @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([id, siteId])
+  @@index([siteId, createdAt])
+}
+
 model AiGeneration {
   id           String             @id @default(uuid(7)) @db.Uuid
   siteId       String             @db.Uuid

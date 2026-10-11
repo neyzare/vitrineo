@@ -3,7 +3,14 @@
  * (`/sites/:siteId/media/*`). Le contenu est typé par `TContent` (`SiteContent` de
  * `@vitrio/site-schema` côté dashboard), validé par `siteContentSchema` côté API.
  */
-import { type MediaStatus, type SiteFont, type SiteStatus, SITE_STYLES, type SiteStyle } from './enums';
+import {
+  type AiGenerationStatus,
+  type MediaStatus,
+  type SiteFont,
+  type SiteStatus,
+  SITE_STYLES,
+  type SiteStyle,
+} from './enums';
 import { hasFeature, type PlanFeature, type PlanId, planFor } from './plans';
 import type { IsoDateTime } from './models';
 
@@ -220,6 +227,8 @@ export interface SiteEditorResponse<TContent = unknown> {
    * pour la galerie ; vide sans stockage configuré.
    */
   stockPhotos: readonly { url: string; alt: string; width: number; height: number }[];
+  /** Métier du site (pages par ville simples, sans IA). */
+  trade: string;
 }
 
 /** `PUT /sites/:siteId/content/draft` (enregistrement automatique). */
@@ -301,4 +310,22 @@ export interface MediaResponse {
   url: string | null;
   width: number | null;
   height: number | null;
+}
+
+/** Rédaction des pages par ville demandée depuis l'éditeur (Premium). */
+export interface CityPagesGenerationRequest {
+  /** Villes à rédiger (1 à 10), en plus de celles déjà rédigées. */
+  cities: string[];
+}
+
+/**
+ * État d'une rédaction de pages par ville (suivie par polling). `pages` : rédigées, à verser
+ * dans le brouillon par l'éditeur (`TPage` : `CityPage` de `@vitrio/site-schema`).
+ */
+export interface CityPagesGenerationResponse<TPage = unknown> {
+  id: string;
+  status: AiGenerationStatus;
+  pages: TPage[] | null;
+  /** Rédactions encore possibles aujourd'hui pour ce site. */
+  remainingToday: number;
 }

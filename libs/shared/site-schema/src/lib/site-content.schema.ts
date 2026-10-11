@@ -287,6 +287,26 @@ export const sitePageSchema = z
   .strict();
 export type SitePage = z.infer<typeof sitePageSchema>;
 
+/** Pages par ville au plus (formule Premium). */
+export const CITY_PAGES_MAX = 10;
+
+/**
+ * Page par ville (formule Premium, référencement local) : `/ville/<slug>`, rédigée pour une
+ * commune desservie (titre, introduction propre à la ville, titre et description Google). Les
+ * services, avis et contact du site y sont repris. Sans le droit, elle n'est pas servie.
+ */
+export const cityPageSchema = z
+  .object({
+    slug: z.string().regex(PAGE_SLUG_PATTERN),
+    city: text(60),
+    title: text(90),
+    /** Un ou deux paragraphes (séparés par une ligne vide), propres à cette ville. */
+    intro: text(900),
+    seo: z.object({ title: text(70), description: text(170) }),
+  })
+  .strict();
+export type CityPage = z.infer<typeof cityPageSchema>;
+
 export const siteContentSchema = z
   .object({
     version: z.literal(SITE_CONTENT_VERSION),
@@ -308,6 +328,8 @@ export const siteContentSchema = z
       }),
     /** Pages en plus de l'accueil (sans effet en Essentiel : tout reste sur l'accueil). */
     pages: z.array(sitePageSchema).max(6).default([]),
+    /** Pages par ville (Premium) ; sans le droit, gardées sans être servies. */
+    cityPages: z.array(cityPageSchema).max(CITY_PAGES_MAX).default([]),
   })
   .superRefine((content, ctx) => {
     const types = new Map(content.sections.map((section) => [section.id, section.type]));
@@ -327,6 +349,9 @@ export const siteContentSchema = z
     });
     if (!unique(content.pages.map((page) => page.slug))) {
       ctx.addIssue({ code: 'custom', path: ['pages'], message: 'Adresses de page en double.' });
+    }
+    if (!unique(content.cityPages.map((page) => page.slug))) {
+      ctx.addIssue({ code: 'custom', path: ['cityPages'], message: 'Villes en double.' });
     }
   });
 
