@@ -24,7 +24,9 @@ import {
   withSlugs,
 } from '@vitrio/site-schema';
 import type { CityPagesGenerationResponse } from '@vitrio/shared-types';
+import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
+import type { ApiEnv } from '../config/env';
 import { isUniqueViolation } from '../common/prisma-errors';
 
 /** Rédactions de pages par ville par jour et par site (coût de l'IA). */
@@ -40,10 +42,15 @@ const GENERATION_TIMEOUT_MS = 15 * 60_000;
 export class CityPagesService {
   private readonly logger = new Logger(CityPagesService.name);
 
+  private readonly dailyLimit: number;
+
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue(QUEUES.ai) private readonly queue: Queue<GenerateCityPagesJob>,
-  ) {}
+    config: ConfigService<ApiEnv, true>,
+  ) {
+    this.dailyLimit = config.get('CITY_PAGES_DAILY_LIMIT', { infer: true });
+  }
 
   async request(siteId: string, cities: string[]): Promise<CityPagesGenerationResponse<CityPage>> {
     // Villes dédoublonnées par adresse ; une ville sans adresse possible est refusée.
@@ -66,6 +73,16 @@ export class CityPagesService {
     if ((await this.remainingToday(siteId)) <= 0) {
       throw new ConflictException(
         'Vous avez utilisé les rédactions du jour. Réessayez demain, ou rédigez vos pages vous-même.',
+      );
+    }
+    // Coupe-circuit global (coût de l'IA) : un simple compteur, qui ne renvoie aucune donnée
+    // d'un autre site (exception assumée au filtre `siteId`, comme à l'inscription).
+    const today = await this.prisma.cityPagesGeneration.count({
+      where: { createdAt: { gte: startOfUtcDay() }, NOT: { status: 'FAILED', attempts: 0 } },
+    });
+    if (today >= this.dailyLimit) {
+      throw new ConflictException(
+        'La rédaction automatique est très demandée aujourd’hui. Réessayez demain, ou rédigez vos pages vous-même.',
       );
     }
 
@@ -170,4 +187,9 @@ export class CityPagesService {
       data: { status: 'FAILED', error: 'Rédaction expirée.', finishedAt: new Date() },
     });
   }
+}
+
+function startOfUtcDay(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
