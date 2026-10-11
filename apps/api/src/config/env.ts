@@ -145,6 +145,11 @@ export const apiEnvSchema = z
     /** Coupe-circuit : générations IA par jour, tous sites confondus. */
     AI_DAILY_GENERATION_LIMIT: z.coerce.number().int().positive().default(500),
     /**
+     * Coupe-circuit de coût des pages par ville (Premium) : rédactions par jour, tous sites
+     * confondus (une rédaction compte jusqu'à 10 pages).
+     */
+    CITY_PAGES_DAILY_LIMIT: z.coerce.number().int().positive().default(200),
+    /**
      * Annuaire des entreprises (pré-remplissage des mentions légales depuis le SIRET). Vide :
      * saisie manuelle uniquement.
      */
