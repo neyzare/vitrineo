@@ -21,6 +21,7 @@ Les fichiers JSON contiennent les mêmes données, complètes, pour une reprise 
 
 - compte.json : votre site, ses accès et vos préférences.
 - prospects.csv / prospects.json : vos demandes et leur historique.
+- rendez-vous.csv / rendez-vous.json : les rendez-vous réservés en ligne sur votre site.
 - statistiques-quotidiennes.csv : visites, appels et demandes, jour par jour (anonymes).
 - recherches-google.csv : recherches Google qui ont affiché votre site (Search Console).
 - contenu-site.json : toutes les versions des textes de votre site.
@@ -121,150 +122,183 @@ export class DataExportService {
 
   /** Rassemble les données du site et les compresse. */
   async build(siteId: string, now = new Date()): Promise<BuiltExport> {
-    const [site, leads, stats, queries, contents, media, reports, advices, reviews, invoices] =
-      await Promise.all([
-        this.prisma.site.findUniqueOrThrow({
-          where: { id: siteId },
-          select: {
-            name: true,
-            slug: true,
-            trade: true,
-            status: true,
-            style: true,
-            font: true,
-            primaryColor: true,
-            leadRetentionMonths: true,
-            onboarding: true,
-            createdAt: true,
-            members: {
-              select: {
-                role: true,
-                createdAt: true,
-                user: { select: { firstName: true, lastName: true, email: true, phone: true } },
-              },
-            },
-            notificationSettings: { omit: { siteId: true } },
-            domains: {
-              select: {
-                hostname: true,
-                type: true,
-                status: true,
-                isPrimary: true,
-                managedByVitrio: true,
-                registeredAt: true,
-                expiresAt: true,
-                createdAt: true,
-              },
-            },
-            subscription: {
-              select: {
-                plan: true,
-                interval: true,
-                status: true,
-                currentPeriodStart: true,
-                currentPeriodEnd: true,
-                cancelAtPeriodEnd: true,
-                canceledAt: true,
-                createdAt: true,
-              },
-            },
-            integrations: {
-              // Jamais les jetons chiffrés.
-              select: { provider: true, status: true, accountEmail: true, lastSyncedAt: true },
+    const [
+      site,
+      leads,
+      stats,
+      queries,
+      contents,
+      media,
+      reports,
+      advices,
+      reviews,
+      invoices,
+      appointments,
+    ] = await Promise.all([
+      this.prisma.site.findUniqueOrThrow({
+        where: { id: siteId },
+        select: {
+          name: true,
+          slug: true,
+          trade: true,
+          status: true,
+          style: true,
+          font: true,
+          primaryColor: true,
+          leadRetentionMonths: true,
+          onboarding: true,
+          createdAt: true,
+          members: {
+            select: {
+              role: true,
+              createdAt: true,
+              user: { select: { firstName: true, lastName: true, email: true, phone: true } },
             },
           },
-        }),
-        this.prisma.lead.findMany({
-          where: { siteId },
-          orderBy: { receivedAt: 'asc' },
-          omit: { siteId: true },
-          include: {
-            events: {
-              where: { siteId },
-              orderBy: { occurredAt: 'asc' },
-              select: { type: true, data: true, occurredAt: true },
+          notificationSettings: { omit: { siteId: true } },
+          appointmentSettings: { omit: { siteId: true } },
+          domains: {
+            select: {
+              hostname: true,
+              type: true,
+              status: true,
+              isPrimary: true,
+              managedByVitrio: true,
+              registeredAt: true,
+              expiresAt: true,
+              createdAt: true,
             },
           },
-        }),
-        this.prisma.dailyStat.findMany({ where: { siteId }, orderBy: { date: 'asc' } }),
-        this.prisma.searchQueryStat.findMany({
-          where: { siteId },
-          orderBy: [{ date: 'asc' }, { query: 'asc' }],
-        }),
-        this.prisma.siteContent.findMany({
-          where: { siteId },
-          orderBy: { version: 'asc' },
-          select: {
-            version: true,
-            status: true,
-            data: true,
-            primaryColor: true,
-            style: true,
-            font: true,
-            publishedAt: true,
-            createdAt: true,
+          subscription: {
+            select: {
+              plan: true,
+              interval: true,
+              status: true,
+              currentPeriodStart: true,
+              currentPeriodEnd: true,
+              cancelAtPeriodEnd: true,
+              canceledAt: true,
+              createdAt: true,
+            },
           },
-        }),
-        this.prisma.media.findMany({
-          where: { siteId, status: 'READY' },
-          orderBy: { createdAt: 'asc' },
-          select: { url: true, width: true, height: true, createdAt: true },
-        }),
-        this.prisma.monthlyReport.findMany({
-          where: { siteId },
-          orderBy: { month: 'asc' },
-          select: {
-            month: true,
-            headline: true,
-            summary: true,
-            highlights: true,
-            metrics: true,
-            sentAt: true,
+          integrations: {
+            // Jamais les jetons chiffrés.
+            select: { provider: true, status: true, accountEmail: true, lastSyncedAt: true },
           },
-        }),
-        this.prisma.advice.findMany({
-          where: { siteId },
-          orderBy: { createdAt: 'asc' },
-          select: {
-            title: true,
-            body: true,
-            expectedEffect: true,
-            impact: true,
-            status: true,
-            createdAt: true,
-            resolvedAt: true,
+        },
+      }),
+      this.prisma.lead.findMany({
+        where: { siteId },
+        orderBy: { receivedAt: 'asc' },
+        omit: { siteId: true },
+        include: {
+          events: {
+            where: { siteId },
+            orderBy: { occurredAt: 'asc' },
+            select: { type: true, data: true, occurredAt: true },
           },
-        }),
-        this.prisma.review.findMany({
-          where: { siteId },
-          orderBy: { publishedAt: 'asc' },
-          select: {
-            authorName: true,
-            rating: true,
-            comment: true,
-            publishedAt: true,
-            reply: true,
-            repliedAt: true,
-          },
-        }),
-        this.prisma.invoice.findMany({
-          where: { siteId },
-          orderBy: { issuedAt: 'asc' },
-          select: {
-            number: true,
-            status: true,
-            amountExclTaxCents: true,
-            taxCents: true,
-            amountInclTaxCents: true,
-            issuedAt: true,
-            paidAt: true,
-            pdfUrl: true,
-          },
-        }),
-      ]);
+        },
+      }),
+      this.prisma.dailyStat.findMany({ where: { siteId }, orderBy: { date: 'asc' } }),
+      this.prisma.searchQueryStat.findMany({
+        where: { siteId },
+        orderBy: [{ date: 'asc' }, { query: 'asc' }],
+      }),
+      this.prisma.siteContent.findMany({
+        where: { siteId },
+        orderBy: { version: 'asc' },
+        select: {
+          version: true,
+          status: true,
+          data: true,
+          primaryColor: true,
+          style: true,
+          font: true,
+          publishedAt: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.media.findMany({
+        where: { siteId, status: 'READY' },
+        orderBy: { createdAt: 'asc' },
+        select: { url: true, width: true, height: true, createdAt: true },
+      }),
+      this.prisma.monthlyReport.findMany({
+        where: { siteId },
+        orderBy: { month: 'asc' },
+        select: {
+          month: true,
+          headline: true,
+          summary: true,
+          highlights: true,
+          metrics: true,
+          sentAt: true,
+        },
+      }),
+      this.prisma.advice.findMany({
+        where: { siteId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          title: true,
+          body: true,
+          expectedEffect: true,
+          impact: true,
+          status: true,
+          createdAt: true,
+          resolvedAt: true,
+        },
+      }),
+      this.prisma.review.findMany({
+        where: { siteId },
+        orderBy: { publishedAt: 'asc' },
+        select: {
+          authorName: true,
+          rating: true,
+          comment: true,
+          publishedAt: true,
+          reply: true,
+          repliedAt: true,
+        },
+      }),
+      this.prisma.invoice.findMany({
+        where: { siteId },
+        orderBy: { issuedAt: 'asc' },
+        select: {
+          number: true,
+          status: true,
+          amountExclTaxCents: true,
+          taxCents: true,
+          amountInclTaxCents: true,
+          issuedAt: true,
+          paidAt: true,
+          pdfUrl: true,
+        },
+      }),
+      this.prisma.appointment.findMany({
+        where: { siteId },
+        orderBy: { startsAt: 'asc' },
+        select: {
+          service: true,
+          startsAt: true,
+          endsAt: true,
+          status: true,
+          cancelledBy: true,
+          cancelledAt: true,
+          createdAt: true,
+          lead: { select: { name: true, phone: true, email: true } },
+        },
+      }),
+    ]);
 
-    const { members, notificationSettings, domains, subscription, integrations, ...siteInfo } =
-      site;
+    const {
+      members,
+      notificationSettings,
+      appointmentSettings,
+      domains,
+      subscription,
+      integrations,
+      ...siteInfo
+    } = site;
     const json = (value: unknown) => strToU8(`${JSON.stringify(value, null, 2)}\n`);
     const files: Record<string, Uint8Array> = {
       'LISEZ-MOI.txt': strToU8(README),
@@ -273,10 +307,27 @@ export class DataExportService {
         site: siteInfo,
         members: members.map(({ user, ...member }) => ({ ...user, ...member })),
         notifications: notificationSettings,
+        appointments: appointmentSettings,
         integrations,
       }),
       'prospects.csv': strToU8(leadsToCsv(leads)),
       'prospects.json': json(leads),
+      'rendez-vous.csv': strToU8(
+        toCsv(
+          ['Début', 'Fin', 'Prestation', 'Statut', 'Annulé par', 'Client', 'Téléphone', 'E-mail'],
+          appointments.map((row) => [
+            row.startsAt.toISOString(),
+            row.endsAt.toISOString(),
+            row.service,
+            row.status === 'CONFIRMED' ? 'Confirmé' : 'Annulé',
+            row.cancelledBy === 'CUSTOMER' ? 'Client' : row.cancelledBy === 'OWNER' ? 'Vous' : '',
+            row.lead.name,
+            row.lead.phone ?? '',
+            row.lead.email ?? '',
+          ]),
+        ),
+      ),
+      'rendez-vous.json': json(appointments),
       'statistiques-quotidiennes.csv': strToU8(
         toCsv(
           ['Jour', 'Visites', 'Pages vues', 'Appels', 'E-mails', 'Formulaires', 'Demandes'],
