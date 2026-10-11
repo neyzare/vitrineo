@@ -2,7 +2,7 @@
  * Rendu des sites clients : contrat de l'API interne `GET /api/internal/sites/by-host`
  * (appelée par le SSR de apps/sites uniquement) et règles communes de résolution des domaines.
  */
-import type { DomainStatus, SiteFont, SiteStyle } from './enums';
+import type { DomainStatus, DomainType, SiteFont, SiteStyle } from './enums';
 import type { IsoDateTime } from './models';
 
 /**
@@ -92,6 +92,8 @@ export interface SiteRenderResponse<TContent = unknown> {
    * réponses mises en cache avant son ajout : aucune.
    */
   cityPages?: boolean;
+  /** Réservation en ligne ouverte (droit Premium et réglage activé) : page `/rendez-vous`. */
+  appointments?: boolean;
   /** Aperçu du brouillon (éditeur) : jamais indexé, ni formulaire ni statistiques. */
   preview?: boolean;
 }
@@ -120,3 +122,23 @@ export interface SuspendedSiteResponse {
 /** Réponse de `GET /api/internal/sites/by-host`. */
 export type SiteHostResponse<TContent = unknown> =
   SiteRenderResponse<TContent> | SuspendedSiteResponse;
+
+export interface SiteDomainRow {
+  hostname: string;
+  type: DomainType;
+  status: DomainStatus;
+  isPrimary: boolean;
+}
+
+/**
+ * Domaine canonique d'un site parmi ses domaines actifs : le principal, sinon le sous-domaine
+ * Vitrio, sinon le premier. `null` quand aucun domaine n'est servi.
+ */
+export function canonicalHostname(domains: readonly SiteDomainRow[]): string | null {
+  const active = domains.filter((domain) => isServableDomain(domain.status));
+  const canonical =
+    active.find((domain) => domain.isPrimary) ??
+    active.find((domain) => domain.type === 'SUBDOMAIN') ??
+    active[0];
+  return canonical?.hostname ?? null;
+}

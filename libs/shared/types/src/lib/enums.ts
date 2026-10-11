@@ -71,11 +71,18 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const LEAD_CHANNELS = [
   'QUOTE_FORM',
   'CONTACT_FORM',
+  'APPOINTMENT',
   'PHONE_CALL',
   'MISSED_CALL',
   'MANUAL',
 ] as const;
 export type LeadChannel = (typeof LEAD_CHANNELS)[number];
+
+export const APPOINTMENT_STATUSES = ['CONFIRMED', 'CANCELLED'] as const;
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
+
+export const APPOINTMENT_CANCELLERS = ['CUSTOMER', 'OWNER'] as const;
+export type AppointmentCanceller = (typeof APPOINTMENT_CANCELLERS)[number];
 
 export const TRAFFIC_SOURCES = [
   'GOOGLE_SEARCH',
