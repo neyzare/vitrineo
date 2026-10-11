@@ -183,6 +183,13 @@ export const appRoutes: Route[] = [
         loadComponent: () => import('./advice/reviews-page').then((m) => m.ReviewsPage),
       },
       {
+        path: 'rendez-vous',
+        canActivate: [hasSiteGuard, featureGuard('appointments')],
+        title: 'Rendez-vous - Vitrio',
+        loadComponent: () =>
+          import('./appointments/appointments-page').then((m) => m.AppointmentsPage),
+      },
+      {
         path: 'abonnement',
         canActivate: [hasSiteGuard],
         title: 'Abonnement - Vitrio',

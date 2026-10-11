@@ -179,6 +179,12 @@ export class Shell {
         badgeLabel: 'à faire',
         locked: !!layout && !hasFeature(layout.plan, 'advice'),
       },
+      {
+        label: 'Rendez-vous',
+        icon: 'lucideCalendar',
+        link: '/rendez-vous',
+        locked: !!layout && !hasFeature(layout.plan, 'appointments'),
+      },
       { label: 'Abonnement', icon: 'lucideCreditCard', link: '/abonnement' },
       { label: 'Paramètres', icon: 'lucideSettings', link: '/parametres' },
     ];
