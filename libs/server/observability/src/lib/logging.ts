@@ -1,23 +1,49 @@
 import type { LoggerOptions } from 'pino';
 
 /**
- * Paramètres d'URL jamais journalisés : jeton interne de `ask` (Caddy), jeton d'invitation ou
- * de réinitialisation, jeton d'aperçu.
+ * Paramètres d'URL dont la valeur peut être journalisée : pagination, filtres et choix sans
+ * donnée personnelle. Tous les autres sont masqués (recherche d'un prospect `q`, jetons,
+ * adresses e-mail…) : un paramètre ajouté plus tard ne fuit pas par oubli.
  */
-const SECRET_PARAMS = ['token', 'jeton', 'key', 'code', 'state', 'signature'];
+const SAFE_PARAMS = new Set([
+  'page',
+  'pagesize',
+  'status',
+  'source',
+  'period',
+  'host',
+  'domain',
+  'hostname',
+  'slug',
+  'v',
+  'error',
+  'fonction',
+  'paiement',
+  'modele',
+  // Réservation en ligne : prestation, jour et heure choisis (aucune donnée personnelle).
+  'prestation',
+  'jour',
+  'heure',
+]);
 
-/** Jeton d'aperçu dans le chemin (`/apercu/<jeton>/…`, PREVIEW_PATH_PREFIX). */
-const PREVIEW_PATH = /\/apercu\/[^/?#]+/;
+/**
+ * Jetons portés par le chemin : aperçu du brouillon (`/apercu/<jeton>/…`, PREVIEW_PATH_PREFIX)
+ * et lien d'annulation d'un rendez-vous (`/rendez-vous/annuler/<jeton>`).
+ */
+const SECRET_PATHS: readonly [RegExp, string][] = [
+  [/\/apercu\/[^/?#]+/, '/apercu/[masqué]'],
+  [/\/rendez-vous\/annuler\/[^/?#]+/, '/rendez-vous/annuler/[masqué]'],
+];
 
-/** URL sans les valeurs des paramètres secrets (`?token=[masqué]`, `/apercu/[masqué]`). */
+/** URL sans secret ni donnée personnelle (`?q=[masqué]`, `/apercu/[masqué]`). */
 export function sanitizeUrl(url: string | undefined): string | undefined {
   if (!url) return url;
-  url = url.replace(PREVIEW_PATH, '/apercu/[masqué]');
+  for (const [pattern, replacement] of SECRET_PATHS) url = url.replace(pattern, replacement);
   const query = url.indexOf('?');
   if (query === -1) return url;
   const params = new URLSearchParams(url.slice(query + 1));
-  for (const name of [...params.keys()]) {
-    if (SECRET_PARAMS.includes(name.toLowerCase())) params.set(name, '[masqué]');
+  for (const name of [...new Set(params.keys())]) {
+    if (!SAFE_PARAMS.has(name.toLowerCase())) params.set(name, '[masqué]');
   }
   const rest = params.toString();
   return rest ? `${url.slice(0, query)}?${decodeURIComponent(rest)}` : url.slice(0, query);

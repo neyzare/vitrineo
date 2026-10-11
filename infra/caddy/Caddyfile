@@ -36,7 +36,11 @@
 				request>headers>X-Forwarded-For delete
 				request>headers>Cookie delete
 				request>headers>Authorization delete
-				request>uri query token replace [masqué]
+				# Paramètres (recherches, jetons) et jeton d'annulation d'un rendez-vous retirés
+				# de l'adresse : seul le chemin reste.
+				request>uri regexp "\?.*$" ""
+				request>uri regexp "/rendez-vous/annuler/[^/]+" "/rendez-vous/annuler/[masqué]"
+				request>uri regexp "/apercu/[^/]+" "/apercu/[masqué]"
 			}
 		}
 	}
