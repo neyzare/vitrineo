@@ -177,6 +177,25 @@ function sameName(a: string, b: string): boolean {
                 (input)="confirmation.set($any($event.target).value)"
               />
             </vt-field>
+            @if (hasPassword()) {
+              <!-- Nouvelle authentification : une session ouverte ne suffit pas à tout effacer. -->
+              <vt-field
+                #p="vtField"
+                class="max-w-[420px]"
+                label="Votre mot de passe"
+                controlId="delete-password"
+              >
+                <input
+                  vtInput
+                  id="delete-password"
+                  type="password"
+                  autocomplete="current-password"
+                  [attr.aria-describedby]="p.describedBy()"
+                  [value]="password()"
+                  (input)="password.set($any($event.target).value)"
+                />
+              </vt-field>
+            }
             <div class="flex flex-wrap items-center gap-2">
               <button
                 vtButton
@@ -212,6 +231,9 @@ export class DataTab {
   protected readonly retentionText = retentionLabel;
   protected readonly confirming = signal(false);
   protected readonly confirmation = signal('');
+  protected readonly password = signal('');
+  /** Compte avec mot de passe : il est redemandé ; compte Google seul : connexion récente. */
+  protected readonly hasPassword = computed(() => this.store.user()?.hasPassword ?? true);
   protected readonly deleting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
 
@@ -257,6 +279,7 @@ export class DataTab {
   /** Ouvre le panneau et y place le focus (lecteurs d'écran, clavier). */
   protected openConfirm(): void {
     this.confirmation.set('');
+    this.password.set('');
     this.deleteError.set(null);
     this.confirming.set(true);
     afterNextRender(() => this.confirmationInput()?.nativeElement.focus(), {
@@ -277,10 +300,14 @@ export class DataTab {
       this.deleteError.set('Recopiez exactement le nom de votre site.');
       return;
     }
+    if (this.hasPassword() && !this.password()) {
+      this.deleteError.set('Saisissez votre mot de passe pour confirmer.');
+      return;
+    }
     this.deleting.set(true);
     this.deleteError.set(null);
     try {
-      await this.api.deleteAccount(siteId, this.confirmation());
+      await this.api.deleteAccount(siteId, this.confirmation(), this.password() || undefined);
       await this.store.refresh();
       // Plus aucun site : la session va disparaître avec le compte.
       if (this.store.sites().length === 0) await this.store.logout();

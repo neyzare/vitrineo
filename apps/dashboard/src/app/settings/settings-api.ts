@@ -57,8 +57,14 @@ export class SettingsApi {
     return firstValueFrom(this.http.post<DataExportItem>(`/api/sites/${siteId}/exports`, {}));
   }
 
-  deleteAccount(siteId: string, confirmation: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`/api/sites/${siteId}/deletion`, { confirmation }));
+  /** Suppression : nom du site recopié et mot de passe (nouvelle authentification). */
+  deleteAccount(siteId: string, confirmation: string, password?: string): Promise<void> {
+    return firstValueFrom(
+      this.http.post<void>(`/api/sites/${siteId}/deletion`, {
+        confirmation,
+        ...(password ? { password } : {}),
+      }),
+    );
   }
 
   previewInvitation(token: string): Promise<InvitationPreviewResponse> {

@@ -262,19 +262,46 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
     await send('post', `/api/sites/${martin.siteId}/exports`, martin.cookie).expect(503);
   });
 
+  it('compte Google seul : suppression après une connexion récente uniquement', async () => {
+    const martin = await owner(e2e, 'suppression-google');
+    // Compte sans mot de passe (Google) : la session doit dater de moins de 15 minutes.
+    await e2e.prisma.user.update({ where: { id: martin.userId }, data: { passwordHash: null } });
+    await e2e.prisma.session.updateMany({
+      where: { userId: martin.userId },
+      data: { createdAt: new Date(Date.now() - 60 * 60_000) },
+    });
+    const stale = await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
+      .send({ confirmation: 'site suppression-google' })
+      .expect(403);
+    expect(stale.body.code).toBe('REAUTH_REQUIRED');
+    await e2e.prisma.session.updateMany({
+      where: { userId: martin.userId },
+      data: { createdAt: new Date() },
+    });
+    await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
+      .send({ confirmation: 'site suppression-google' })
+      .expect(202);
+  });
+
   it('ferme le site à la demande de suppression et met la suppression en file', async () => {
     const queue = e2e.app.get<Queue>(getQueueToken(QUEUES.privacy));
     const martin = await owner(e2e, 'suppression');
 
     await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
-      .send({ confirmation: 'Autre nom' })
+      .send({ confirmation: 'Autre nom', password: PASSWORD })
       .expect(400);
+    // Nouvelle authentification : une session volée ne suffit pas à supprimer le compte.
+    for (const password of [undefined, 'mauvais-mot-de-passe']) {
+      await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
+        .send({ confirmation: 'site suppression', ...(password ? { password } : {}) })
+        .expect(403);
+    }
     expect((await e2e.prisma.site.findUniqueOrThrow({ where: { id: martin.siteId } })).status).toBe(
       'ACTIVE',
     );
 
     await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
-      .send({ confirmation: '  site   SUPPRESSION ' })
+      .send({ confirmation: '  site   SUPPRESSION ', password: PASSWORD })
       .expect(202);
     const site = await e2e.prisma.site.findUniqueOrThrow({ where: { id: martin.siteId } });
     expect(site.status).toBe('CLOSED');
@@ -353,13 +380,13 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
     const pending = await e2e.prisma.dataExport.create({ data: { siteId: martin.siteId } });
 
     const refused = await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
-      .send({ confirmation: 'Site ferme' })
+      .send({ confirmation: 'Site ferme', password: PASSWORD })
       .expect(409);
     expect(refused.body.code).toBe('DELETION_EXPORT_PENDING');
 
     await e2e.prisma.dataExport.update({ where: { id: pending.id }, data: { status: 'READY' } });
     await send('post', `/api/sites/${martin.siteId}/deletion`, martin.cookie)
-      .send({ confirmation: 'Site ferme' })
+      .send({ confirmation: 'Site ferme', password: PASSWORD })
       .expect(202);
     await e2e
       .http()
