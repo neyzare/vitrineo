@@ -470,40 +470,42 @@
 <ng-template #dangerZone>
   <div class="flex flex-wrap items-center gap-2">
     <span class="flex-1 text-xs text-faint">Données conservées {{ retention() }} (RGPD)</span>
-    @if (confirmDelete()) {
-      <span class="flex items-center gap-2" role="group" aria-label="Confirmer la suppression">
+    @if (canDelete()) {
+      @if (confirmDelete()) {
+        <span class="flex items-center gap-2" role="group" aria-label="Confirmer la suppression">
+          <button
+            #cancelDelete
+            vtButton
+            variant="ghost"
+            size="sm"
+            class="max-lg:min-h-11"
+            (click)="askDelete(false)"
+          >
+            Annuler
+          </button>
+          <button
+            vtButton
+            variant="danger"
+            size="sm"
+            class="max-lg:min-h-11"
+            [attr.aria-disabled]="deleting() || null"
+            (click)="remove()"
+          >
+            {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
+          </button>
+        </span>
+      } @else {
         <button
-          #cancelDelete
+          #deleteButton
           vtButton
           variant="ghost"
           size="sm"
-          class="max-lg:min-h-11"
-          (click)="askDelete(false)"
+          class="text-danger-ink hover:text-danger-ink-hover max-lg:min-h-11"
+          (click)="askDelete(true)"
         >
-          Annuler
+          Supprimer ce prospect
         </button>
-        <button
-          vtButton
-          variant="danger"
-          size="sm"
-          class="max-lg:min-h-11"
-          [attr.aria-disabled]="deleting() || null"
-          (click)="remove()"
-        >
-          {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
-        </button>
-      </span>
-    } @else {
-      <button
-        #deleteButton
-        vtButton
-        variant="ghost"
-        size="sm"
-        class="text-danger-ink hover:text-danger-ink-hover max-lg:min-h-11"
-        (click)="askDelete(true)"
-      >
-        Supprimer ce prospect
-      </button>
+      }
     }
   </div>
 </ng-template>

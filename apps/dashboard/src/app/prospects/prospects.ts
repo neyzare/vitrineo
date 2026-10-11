@@ -128,9 +128,10 @@ export class Prospects {
     this.state.showBoard() ? !!this.state.board.error() : !!this.state.list.error(),
   );
 
+  /** Export CSV : propriétaire seulement (l'API refuse un collaborateur). */
   protected readonly exportUrl = computed(() => {
     const id = this.site.siteId();
-    if (!id) return null;
+    if (!id || this.site.site()?.role !== 'OWNER') return null;
     const { status, source, q } = this.filters();
     const params = new URLSearchParams({
       ...(status ? { status } : {}),

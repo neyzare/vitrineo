@@ -473,5 +473,26 @@ describe('Prospects (e2e)', () => {
     it('exige une session', async () => {
       await e2e.http().get(url(siteA)).expect(401);
     });
+
+    it('réserve l’export et la suppression au propriétaire (collaborateur : 403)', async () => {
+      const email = uniqueEmail('crm-editeur');
+      const editor = await createUser(e2e.prisma, email, 'un-mot-de-passe');
+      await e2e.prisma.siteMember.create({
+        data: { siteId: siteA, userId: editor.id, role: 'EDITOR' },
+      });
+      const cookie = await login(e2e, email, 'un-mot-de-passe');
+      // Le collaborateur suit les prospects…
+      await e2e.http().get(url(siteA)).set('Cookie', cookie).expect(200);
+      // … sans pouvoir les emporter ni les effacer.
+      await e2e.http().get(url(siteA, '/export.csv')).set('Cookie', cookie).expect(403);
+      const lead = await e2e.prisma.lead.findFirstOrThrow({ where: { siteId: siteA } });
+      await e2e
+        .http()
+        .delete(url(siteA, `/${lead.id}`))
+        .set('Cookie', cookie)
+        .set('Origin', ORIGIN)
+        .expect(403);
+      expect(await e2e.prisma.lead.count({ where: { id: lead.id } })).toBe(1);
+    });
   });
 });
