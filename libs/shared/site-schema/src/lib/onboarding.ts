@@ -568,7 +568,8 @@ export function siteComposition(
   if (!proposed || compositionIssues(proposed, allowed).length) return fallback;
   // Style conseillé par l'IA : seulement un style proposé de la formule Essentiel (un style Pro
   // présélectionné imposerait sa formule sans que le client l'ait choisi).
-  const essential = OFFERED_SITE_STYLES.includes(proposed.style) && styleAllowed(proposed.style, null);
+  const essential =
+    OFFERED_SITE_STYLES.includes(proposed.style) && styleAllowed(proposed.style, null);
   return essential ? proposed : { ...proposed, style: fallback.style };
 }
 

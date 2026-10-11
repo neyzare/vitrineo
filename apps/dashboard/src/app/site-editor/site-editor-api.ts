@@ -56,7 +56,10 @@ export class SiteEditorApi {
     );
   }
 
-  requestCityPages(siteId: string, cities: string[]): Promise<CityPagesGenerationResponse<CityPage>> {
+  requestCityPages(
+    siteId: string,
+    cities: string[],
+  ): Promise<CityPagesGenerationResponse<CityPage>> {
     return firstValueFrom(
       this.http.post<CityPagesGenerationResponse<CityPage>>(
         `/api/sites/${siteId}/city-pages/generation`,
