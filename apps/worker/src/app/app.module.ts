@@ -4,6 +4,7 @@ import { BillingProcessor } from '../billing/billing.processor';
 import { InternalApiClient } from '../billing/internal-api.client';
 import { StripeSyncService, WORKER_STRIPE } from '../billing/stripe-sync.service';
 import { AiCopyService } from '../ai/ai-copy.service';
+import { CityPagesService } from '../ai/city-pages.service';
 import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
 import { BullModule } from '@nestjs/bullmq';
@@ -206,6 +207,7 @@ import { SitesProcessor } from '../sites/sites.processor';
       },
     },
     AiCopyService,
+    CityPagesService,
     AiProcessor,
     {
       // Stripe si la clé est fournie ; sinon les événements restent en attente (journal).

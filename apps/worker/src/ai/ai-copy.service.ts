@@ -20,7 +20,7 @@ import { correctionPrompt, systemPrompt, userPrompt } from './prompts';
 export const MAX_CALLS = 3;
 
 /** Coordonnées dans un texte rédigé : interdites (ajoutées par le site, jamais par l'IA). */
-const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b|\+33/i;
+export const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b|\+33/i;
 
 /**
  * `textsOnly` : les textes sont valides, seule la composition ne l'est pas. Au dernier appel,
