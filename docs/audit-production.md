@@ -99,3 +99,34 @@ Avant l'ouverture au public ; acceptables pour quelques clients pilotes prévenu
 3. **Préproduction** : parcours complet avec de vrais services (paiement, domaine, e-mails de
    rendez-vous), test de restauration d'une sauvegarde, test de retour en arrière, Lighthouse.
 4. **Ouverture à 3 à 5 clients pilotes**, puis I3, I4, I6, I7 avant l'ouverture au public.
+
+## 7. Suivi des corrections (12 octobre 2026)
+
+Chaque point est corrigé dans sa propre branche, avec ses tests, à partir de
+`feat/27-rendez-vous`. Fusion d'essai de toutes les branches : aucun conflit, lint, typecheck et
+tests des 16 projets, 151 tests e2e de l'API, 9 tests d'intégration du worker et build des 5
+applications au vert.
+
+| Point | Branche | Correctif |
+| ----- | ------- | --------- |
+| B1 | `fix/angular-ssr-dos` | Angular 22.2.2 (faille SSR du routeur corrigée), plugin de test Analog 2.8. |
+| B2, B3 | `fix/log-masking` | Liste blanche des paramètres d'URL journalisables (tout le reste masqué, dont `q`) ; jeton d'annulation masqué dans les journaux, Sentry et Caddy. |
+| B4 | `fix/lead-export-owner-only` | Export et suppression des prospects réservés au propriétaire (API et dashboard). |
+| B5 | `fix/stripe-duplicate-refund` | Remboursement retenté au rejeu, jamais deux fois (vérifié chez Stripe). |
+| B6 | `fix/included-domain-once-a-year` | Un domaine inclus par 12 mois, même transféré puis retiré ; code de transfert 60 jours après l'achat ou à la fin de l'abonnement. Migration avec reprise des sites existants. |
+| B7 | `fix/login-lockout` | Échecs comptés par e-mail et réseau (empreinte, jamais l'IP) ; plafond par e-mail plus haut (`LOGIN_FAILURES_LIMIT_PER_EMAIL`). |
+| I1 | `fix/security-headers` | En-têtes de sécurité des sites ; CSP sûre appliquée sur le dashboard, CSP complète en observation (`Report-Only`). |
+| I2 | `fix/export-appointments` | Rendez-vous et réglages de réservation dans l'export des données. |
+| I3 | `fix/email-verification` | Lien de confirmation à l'inscription ; aucune donnée de prospect vers une adresse non confirmée ; bandeau et renvoi dans le dashboard. Comptes existants considérés comme confirmés. |
+| I4, I5 | `fix/booking-abuse` | Limites de réservation resserrées, trois rendez-vous à venir par e-mail, limite de débit sur la page des créneaux. |
+| I6 | `fix/city-pages-cost-cap` | Plafond quotidien global des rédactions de pages par ville (`CITY_PAGES_DAILY_LIMIT`). |
+| I7 | `fix/lead-notification-recovery` | Date de notification sur chaque demande, rattrapage toutes les 5 minutes des demandes jamais mises en file. Dépend de `fix/email-verification`. |
+| I7 | `fix/account-deletion-reauth` | Mot de passe (ou connexion Google de moins de 15 minutes) exigé pour supprimer un compte. |
+| I7 | `fix/checkout-double-click` | Double clic : la page de paiement déjà ouverte pour la même demande est reprise. |
+
+Restent hors code : la section 2 (juridique), le déplacement du dépôt hors d'iCloud (section 4),
+la mise à jour des dépendances de build, et le passage de la CSP du dashboard en mode appliqué
+après un parcours sans violation en préproduction. Un test e2e de l'éditeur
+(`site-editor.e2e-spec.ts`, publication) et un des statistiques ont échoué une fois chacun sur
+plusieurs exécutions complètes : fragilité intermittente à investiguer, sans lien établi avec ces
+correctifs.
