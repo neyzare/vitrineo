@@ -57,6 +57,9 @@ export type CheckoutPurpose = 'onboarding' | 'subscribe';
  * L'état en base n'est écrit que par le traitement des webhooks (worker), jamais ici.
  * `siteId` vient toujours du SiteAccessGuard.
  */
+/** Métadonnée de la session de paiement : demande (raison, formule, périodicité). */
+const CHECKOUT_OFFER_KEY = 'vitrio_offer';
+
 @Injectable()
 export class BillingService {
   private readonly appUrl: string;
@@ -100,6 +103,13 @@ export class BillingService {
       stripe.client.checkout.sessions.list({ customer, status: 'open', limit: 20 }),
     ]);
     if (subscriptions.data.some((item) => STRIPE_OPEN.has(item.status))) throw alreadySubscribed();
+    // Même demande déjà ouverte (double clic, retour arrière) : la même page de paiement, plutôt
+    // qu'une page expirée par la demande suivante.
+    const offer = `${purpose}:${request.plan}:${request.interval}`;
+    const same = sessions.data.find(
+      (open) => open.metadata?.[CHECKOUT_OFFER_KEY] === offer && open.url,
+    );
+    if (same?.url) return { url: same.url };
     // Une seule page de paiement ouverte par site : les précédentes (autre onglet, autre
     // formule) ne peuvent plus aboutir à un second abonnement.
     await Promise.all(
@@ -124,7 +134,8 @@ export class BillingService {
         // Payments », que Stripe active par défaut sur les nouveaux comptes et qui refuse les
         // taux de TVA fournis.
         managed_payments: { enabled: false },
-        metadata,
+        // Offre demandée, pour reconnaître une page déjà ouverte pour la même demande.
+        metadata: { ...metadata, [CHECKOUT_OFFER_KEY]: offer },
         // Factures conformes (B2B) : adresse obligatoire, numéro de TVA proposé.
         billing_address_collection: 'required',
         tax_id_collection: { enabled: true },

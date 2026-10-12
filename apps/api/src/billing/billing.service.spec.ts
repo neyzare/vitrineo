@@ -13,6 +13,7 @@ function setup(
     customerId?: string | null;
     siteStatus?: string;
     stripeSubscriptions?: { status: string }[];
+    openSessions?: { id: string; url?: string; metadata?: Record<string, string> }[];
   } = {},
 ) {
   const prisma = {
@@ -32,7 +33,7 @@ function setup(
     checkout: {
       sessions: {
         create: vi.fn().mockResolvedValue({ url: 'https://checkout' }),
-        list: vi.fn().mockResolvedValue({ data: [{ id: 'cs_old' }] }),
+        list: vi.fn().mockResolvedValue({ data: options.openSessions ?? [{ id: 'cs_old' }] }),
         expire: vi.fn().mockResolvedValue({}),
       },
     },
@@ -84,6 +85,40 @@ describe('BillingService', () => {
     expect(options.idempotencyKey).toMatch(/^checkout-.+-onboarding-pro-YEAR-/);
     // La page de paiement précédente ne peut plus aboutir à un second abonnement.
     expect(client.checkout.sessions.expire).toHaveBeenCalledWith('cs_old');
+  });
+
+  it('double clic : reprend la page de paiement déjà ouverte pour la même demande', async () => {
+    const { service, client } = setup({
+      openSessions: [
+        {
+          id: 'cs_same',
+          url: 'https://checkout/same',
+          metadata: { vitrio_offer: 'onboarding:pro:YEAR' },
+        },
+      ],
+    });
+    await expect(
+      service.checkout(SITE_ID, 'a@b.fr', { plan: 'pro', interval: 'YEAR' }, 'onboarding'),
+    ).resolves.toEqual({ url: 'https://checkout/same' });
+    expect(client.checkout.sessions.expire).not.toHaveBeenCalled();
+    expect(client.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  it('autre formule : expire la page ouverte et en crée une nouvelle', async () => {
+    const { service, client } = setup({
+      openSessions: [
+        {
+          id: 'cs_pro',
+          url: 'https://checkout/pro',
+          metadata: { vitrio_offer: 'onboarding:pro:YEAR' },
+        },
+      ],
+    });
+    await service.checkout(SITE_ID, 'a@b.fr', { plan: 'premium', interval: 'YEAR' }, 'onboarding');
+    expect(client.checkout.sessions.expire).toHaveBeenCalledWith('cs_pro');
+    expect(client.checkout.sessions.create.mock.calls[0]?.[0]).toMatchObject({
+      metadata: { vitrio_offer: 'onboarding:premium:YEAR' },
+    });
   });
 
   it('refuse le Checkout si Stripe a déjà un abonnement en cours (base pas encore à jour)', async () => {
