@@ -28,7 +28,7 @@ describe('Confirmation de l’adresse e-mail (e2e)', () => {
     const user = await e2e.prisma.user.findUniqueOrThrow({ where: { email } });
     expect(user.emailVerifiedAt).toBeNull();
 
-    const jobs = await queue.getJobs(['waiting', 'delayed', 'prioritized', 'paused']);
+    const jobs = await queue.getJobs(['waiting', 'delayed', 'prioritized']);
     expect(
       jobs.some(
         (job) => job.name === NOTIFICATION_JOBS.emailVerification && job.data?.userId === user.id,
