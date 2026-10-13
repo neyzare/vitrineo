@@ -30,6 +30,7 @@ import { formatAgo } from '../core/format';
 import { injectIsDesktop } from '../core/layout/viewport';
 import { SiteContext } from '../core/site/site-context';
 import { IdentityCard } from './identity-card';
+import { CityPagesCard } from './city-pages-card';
 import { PagesCard } from './pages-card';
 import { PreviewCard, type PreviewDevice } from './preview-card';
 import { SectionForm } from './section-form';
@@ -52,6 +53,7 @@ import { VersionHistory } from './version-history';
     PageHeader,
     Skeleton,
     IdentityCard,
+    CityPagesCard,
     PagesCard,
     PreviewCard,
     SectionForm,

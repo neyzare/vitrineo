@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { SiteShell } from './layout/site-shell';
+import { CityPageView, isCityPage } from './pages/city-page';
 import { HomePage } from './pages/home-page';
 import { LegalNoticePage } from './pages/legal-notice-page';
 import { NotFoundPage } from './pages/not-found-page';
@@ -18,6 +19,8 @@ export const appRoutes: Route[] = [
       { path: 'mentions-legales', component: LegalNoticePage },
       { path: 'confidentialite', component: PrivacyPage },
       { path: 'merci', component: ThanksPage },
+      // Pages par ville (Premium) : `ville` est une adresse réservée, jamais une page du site.
+      { path: 'ville/:slug', canMatch: [isCityPage], component: CityPageView },
       // Pages d'un site multipage (après les pages fixes, dont les adresses sont réservées).
       { path: ':slug', canMatch: [isSitePage], component: SitePage },
       { path: '**', component: NotFoundPage },

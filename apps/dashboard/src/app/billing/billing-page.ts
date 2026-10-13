@@ -43,6 +43,8 @@ const FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = {
   appointments: 'La prise de rendez-vous',
   multiPage: 'Le site sur plusieurs pages',
   advancedEditor: 'L’éditeur avancé',
+  proModels: 'Les modèles Pro',
+  premiumModels: 'Les modèles Premium',
 };
 
 const INVOICE_BADGES: Readonly<Record<InvoiceStatus, { label: string; tone: Tone }>> = {
@@ -304,8 +306,8 @@ export function frenchDate(
               </div>
             }
             <div class="flex gap-2">
-              <dt class="w-28 shrink-0 text-muted">Engagement</dt>
-              <dd class="font-medium">Aucun, résiliable en ligne</dd>
+              <dt class="w-28 shrink-0 text-muted">Résiliation</dt>
+              <dd class="font-medium">En ligne, à la fin de la période payée</dd>
             </div>
           </dl>
         </vt-card>

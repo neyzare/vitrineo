@@ -3,6 +3,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import { siteColor } from '@vitrio/shared-types';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
+import { isSignature } from '../signature/signature';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
@@ -18,6 +19,8 @@ import { SiteHeader } from './site-header';
     '[attr.data-font]': 'font',
     // Style du site (styles.css, maquette SiteStyles) : arrondis, fonds, bandeaux, titres.
     '[attr.data-style]': 'style',
+    // Mise en page signature des styles Premium (blocs en plus, apparitions au défilement).
+    '[attr.data-signature]': 'signature || null',
   },
   template: `
     <!-- Lien d'évitement : page courante (routerLink vide), jamais l'accueil via <base>. -->
@@ -41,6 +44,7 @@ export class SiteShell {
   protected readonly color = siteColor(this.site.primaryColor);
   protected readonly font = this.site.font ?? 'MODERN';
   protected readonly style = this.site.style ?? 'MODERN';
+  protected readonly signature = isSignature(this.site.style);
 
   constructor() {
     inject(Seo).addStructuredData();

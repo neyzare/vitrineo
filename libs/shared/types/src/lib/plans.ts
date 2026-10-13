@@ -62,6 +62,7 @@ export const PLAN_DETAILS: Readonly<Record<PlanId, PlanDetails>> = {
       'Suivi des prospects et mini-CRM',
       'Statistiques avancées et Search Console',
       'Rapport mensuel et conseils IA',
+      'Modèles Pro : Éditorial, Atelier noir, Bistrot',
       'Alertes SMS pour les urgences',
       'Adresse e-mail pro',
     ],
@@ -76,6 +77,7 @@ export const PLAN_DETAILS: Readonly<Record<PlanId, PlanDetails>> = {
       'Pages par ville pour le référencement local',
       'Prise de rendez-vous en ligne',
       'Éditeur avancé : sections et pages à votre main',
+      'Modèles Premium : Prestige, Galerie, Horizon',
       'Réponses aux avis assistées',
       '2 modifications par mois faites pour vous',
       'Support prioritaire par téléphone',
@@ -94,12 +96,14 @@ export const PLAN_FEATURES = [
   'appointments',
   'multiPage',
   'advancedEditor',
+  'proModels',
+  'premiumModels',
 ] as const;
 export type PlanFeature = (typeof PLAN_FEATURES)[number];
 
 const ENTITLEMENTS: Readonly<Record<PlanId, readonly PlanFeature[]>> = {
   essentiel: [],
-  pro: ['leads', 'advice', 'searchConsole', 'smsAlerts', 'multiPage'],
+  pro: ['leads', 'advice', 'searchConsole', 'smsAlerts', 'multiPage', 'proModels'],
   premium: [
     'leads',
     'advice',
@@ -109,6 +113,8 @@ const ENTITLEMENTS: Readonly<Record<PlanId, readonly PlanFeature[]>> = {
     'appointments',
     'multiPage',
     'advancedEditor',
+    'proModels',
+    'premiumModels',
   ],
 };
 

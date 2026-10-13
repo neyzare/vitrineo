@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
 import { SERVICE_ICONS } from '../core/icons';
+import { SITE } from '../core/site';
+import { isSignature } from '../signature/signature';
 
 /**
  * Services (maquette SiteDispositions) : `cards` (grille avec photo ou illustration), `list`
@@ -16,7 +18,7 @@ import { SERVICE_ICONS } from '../core/icons';
   template: `
     <div
       class="mx-auto max-w-6xl gap-8 px-5 py-14 sm:px-8 lg:py-20"
-      [class]="variant() === 'list' ? 'grid md:grid-cols-[2fr_3fr] md:gap-14' : 'flex flex-col'"
+      [class]="variant() === 'list' && !signature ? 'grid md:grid-cols-[2fr_3fr] md:gap-14' : 'flex flex-col'"
     >
       <h2
         [id]="section().id + '-titre'"
@@ -24,7 +26,34 @@ import { SERVICE_ICONS } from '../core/icons';
       >
         {{ section().title }}
       </h2>
-      @switch (variant()) {
+      @switch (signature ? 'signature' : variant()) {
+        @case ('signature') {
+          <!-- Styles Premium : index numéroté (photo, numéro, titre en grand, description). -->
+          <ol class="sig-services">
+            @for (service of section().items; track $index; let i = $index) {
+              <li class="sig-service">
+                @if (service.image; as image) {
+                  <img
+                    class="sig-service-image"
+                    [src]="image.url"
+                    [alt]="image.alt"
+                    [width]="image.width"
+                    [height]="image.height"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                }
+                <span class="sig-service-number font-display" aria-hidden="true">{{
+                  number(i)
+                }}</span>
+                <div class="sig-service-text flex flex-col gap-3">
+                  <h3 class="font-display text-ink">{{ service.title }}</h3>
+                  <p class="text-base leading-relaxed text-muted">{{ service.description }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        }
         @case ('list') {
           <ul class="grid content-start gap-x-8 sm:grid-cols-2">
             @for (service of section().items; track $index) {
@@ -114,6 +143,11 @@ import { SERVICE_ICONS } from '../core/icons';
 export class ServicesSection {
   readonly section = input.required<SectionOf<'services'>>();
   protected readonly variant = computed(() => effectiveVariant(this.section()));
+  protected readonly signature = isSignature(inject(SITE).style);
+
+  protected number(index: number): string {
+    return String(index + 1).padStart(2, '0');
+  }
 
   protected icon(index: number): string {
     return SERVICE_ICONS[index % SERVICE_ICONS.length] ?? 'lucideWrench';

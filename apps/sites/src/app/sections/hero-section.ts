@@ -11,6 +11,7 @@ import {
 } from '@vitrio/site-schema';
 import { formatRating, telHref } from '../core/format';
 import { SITE } from '../core/site';
+import { isSignature } from '../signature/signature';
 
 /**
  * Héros (maquettes AppMonSite et SiteDispositions) : accroche, deux appels à l'action, points
@@ -122,6 +123,20 @@ import { SITE } from '../core/site';
         <div class="mx-auto flex max-w-4xl flex-col px-5 py-16 text-center sm:px-8 lg:py-24">
           <ng-container *ngTemplateOutlet="text; context: { $implicit: true }" />
         </div>
+        @if (signature && section().image; as image) {
+          <!-- Styles Premium : la photo en large, sous le texte centré. -->
+          <div class="sig-hero-frame mx-auto max-w-6xl px-5 pb-16 sm:px-8 lg:pb-24">
+            <img
+              class="aspect-[21/9] w-full rounded-block object-cover"
+              [src]="image.url"
+              [alt]="image.alt"
+              [width]="image.width"
+              [height]="image.height"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+        }
       }
       @default {
         <div
@@ -157,6 +172,7 @@ export class HeroSection {
   protected readonly variant = computed(() => effectiveVariant(this.section()));
 
   private readonly site = inject(SITE);
+  protected readonly signature = isSignature(this.site.style);
   protected readonly tel = telHref(this.site.content.business.phone);
   protected readonly rating = ratingLabel(findSection(this.site.content, 'reviews'));
   /** Le bouton principal mène au formulaire de contact s'il est affiché, sinon appelle. */

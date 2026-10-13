@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@vitrio/server-prisma';
 import {
+  defaultComposition,
   mediaHostMatcher,
   stockMediaMatcher,
   MODEL_HOST_PREFIX,
@@ -26,6 +27,8 @@ import {
   siteColor,
   type SiteHostResponse,
   type SiteRenderResponse,
+  type SiteStyle,
+  styleAllowed,
 } from '@vitrio/shared-types';
 import { SITE_PLAN_SELECT } from '../billing/site-plan';
 import { STRIPE, type StripeContext } from '../billing/stripe.module';
@@ -203,7 +206,7 @@ export class InternalSitesService {
       siteId: site.id,
       name: site.name,
       trade: site.trade,
-      style: version.style,
+      style: this.style(site, version.style),
       font: version.font,
       primaryColor: siteColor(version.primaryColor),
       canonicalHost: canonicalHostname(site.domains) ?? this.previewHost,
@@ -215,6 +218,7 @@ export class InternalSitesService {
         stockMediaMatcher(this.mediaPublicUrl),
       ),
       multiPage: this.multiPage(site),
+      cityPages: this.cityPages(site),
       preview: true,
     };
   }
@@ -254,7 +258,7 @@ export class InternalSitesService {
       siteId: site.id,
       name: site.name,
       trade: site.trade,
-      style: site.style,
+      style: this.style(site, site.style),
       font: site.font,
       primaryColor: siteColor(site.primaryColor),
       canonicalHost,
@@ -266,6 +270,7 @@ export class InternalSitesService {
         stockMediaMatcher(this.mediaPublicUrl),
       ),
       multiPage: this.multiPage(site),
+      cityPages: this.cityPages(site),
     };
   }
 
@@ -297,6 +302,7 @@ export class InternalSitesService {
       retentionMonths: 36,
       content,
       multiPage: true,
+      cityPages: true,
       preview: true,
     };
   }
@@ -307,5 +313,23 @@ export class InternalSitesService {
    */
   private multiPage(site: Parameters<typeof sitePlan>[0]): boolean {
     return hasFeature(sitePlan(site, this.stripe !== null), 'multiPage');
+  }
+
+  /** Droit aux pages par ville de la formule effective (Premium). */
+  private cityPages(site: Parameters<typeof sitePlan>[0]): boolean {
+    return hasFeature(sitePlan(site, this.stripe !== null), 'cityPages');
+  }
+
+  /**
+   * Style rendu : un style Pro ou Premium hors de la formule effective (retour à une formule
+   * inférieure) laisse place au style Essentiel du métier ; il revient avec la formule.
+   */
+  private style(
+    site: Parameters<typeof sitePlan>[0] & { trade: string },
+    style: SiteStyle,
+  ): SiteStyle {
+    return styleAllowed(style, sitePlan(site, this.stripe !== null))
+      ? style
+      : defaultComposition(site.trade).style;
   }
 }

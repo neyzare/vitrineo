@@ -21,6 +21,7 @@ import { cityFromHeader, clientIpOf, submitCollect, toCollectRequest } from './s
 import {
   FORBIDDEN_PAGE,
   formPagePath,
+  hiddenCityPageRedirect,
   hiddenPageRedirect,
   NOT_FOUND_PAGE,
   PREVIEW_EXPIRED_PAGE,
@@ -305,6 +306,20 @@ app.get(/^\/([a-z0-9-]{1,40})\/?$/, (req, res, next) => {
   const target = hiddenPageRedirect(
     res.locals['site'] as RenderedSite,
     req.path.replace(/^\/|\/$/g, ''),
+  );
+  if (!target) {
+    next();
+    return;
+  }
+  res.setHeader('cache-control', PAGE_CACHE_CONTROL);
+  res.redirect(302, target);
+});
+
+// Page par ville qui n'est plus servie (formule sans le droit) : même principe, vers l'accueil.
+app.get(/^\/ville\/([a-z0-9-]{1,40})\/?$/, (req, res, next) => {
+  const target = hiddenCityPageRedirect(
+    res.locals['site'] as RenderedSite,
+    req.path.replace(/^\/ville\/|\/$/g, ''),
   );
   if (!target) {
     next();

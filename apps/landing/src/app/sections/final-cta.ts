@@ -28,5 +28,5 @@ export class FinalCta {
   protected readonly links = inject(LandingLinks);
   protected readonly subtitle = this.links.content.trialDays
     ? `10 minutes pour le créer, ${this.links.content.trialDays} jours pour l’essayer gratuitement.`
-    : '10 minutes pour le créer, sans engagement.';
+    : '10 minutes pour le créer, en ligne dans la foulée.';
 }

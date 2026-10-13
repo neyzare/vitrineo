@@ -1,14 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
+  modelPlan,
   SITE_MODELS,
   TRADE_CATEGORIES,
   type TradeCategory,
   tradeDefinition,
 } from '@vitrio/site-schema';
+import { PLAN_DETAILS, PLAN_MONTHLY_PRICE_CENTS, type PlanId } from '@vitrio/shared-types';
 import { LANDING_ENV } from '../core/landing-env';
 import { Seo } from '../core/seo';
 
-const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureux' } as const;
+/** Badge de formule de chaque carte (couleurs du design system). */
+const PLAN_BADGES: Readonly<Record<PlanId, string>> = {
+  essentiel: 'bg-badge-green text-badge-green-ink',
+  pro: 'bg-badge-blue text-badge-blue-ink',
+  premium: 'bg-badge-amber text-badge-amber-ink',
+};
 
 /**
  * Modèles de sites (étape 21) : galerie, aperçu sur un site d'exemple, et « Utiliser ce
@@ -81,8 +88,8 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
           Des modèles pour démarrer
         </h1>
         <p class="text-base leading-[1.55] text-muted sm:text-lg">
-          Choisissez une mise en page qui vous plaît : l’IA rédige vos textes. C’est facultatif,
-          sans modèle l’IA compose votre site selon votre activité.
+          Neuf identités, trois par formule : choisissez celle qui vous ressemble, l’IA rédige vos
+          textes. C’est facultatif, sans modèle l’IA compose votre site selon votre activité.
         </p>
       </div>
       <div class="flex flex-col gap-8">
@@ -114,8 +121,13 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
           @for (model of models; track model.id) {
             <li
               [attr.data-categories]="model.categories"
-              class="flex flex-col overflow-hidden rounded-card border border-line bg-surface"
+              class="relative flex flex-col overflow-hidden rounded-card border border-line bg-surface"
             >
+              <span
+                class="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-semibold"
+                [class]="model.planBadge"
+                >Formule {{ model.plan }}</span
+              >
               <img
                 [src]="'/modeles/' + model.id + '.jpg'"
                 [alt]="'Aperçu du modèle ' + model.name"
@@ -130,7 +142,9 @@ const STYLE_LABELS = { MODERN: 'Moderne', CLASSIC: 'Classique', WARM: 'Chaleureu
                   <h2 class="font-display text-2xl font-bold tracking-[-0.02em]">
                     {{ model.name }}
                   </h2>
-                  <span class="text-[13px] font-semibold text-muted">{{ model.style }}</span>
+                  <span class="text-[13px] font-semibold whitespace-nowrap text-muted"
+                    >dès {{ model.price }} HT/mois</span
+                  >
                 </div>
                 <p class="text-[15px] leading-[1.55] text-muted">{{ model.description }}</p>
                 <p class="text-[13px] text-ink-2">
@@ -177,7 +191,9 @@ export class ModelsPage {
       id: model.id,
       name: model.name,
       description: model.description,
-      style: STYLE_LABELS[model.composition.style],
+      plan: PLAN_DETAILS[modelPlan(model)].label,
+      planBadge: PLAN_BADGES[modelPlan(model)],
+      price: `${PLAN_MONTHLY_PRICE_CENTS[modelPlan(model)] / 100} €`,
       trades: model.trades.map((trade) => tradeDefinition(trade).label).join(', '),
       categories: [...categories].join(' '),
       siteUrl: modelSiteUrl(this.env.sitesUrl, model.id),

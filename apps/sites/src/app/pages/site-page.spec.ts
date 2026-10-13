@@ -96,7 +96,8 @@ describe('Site multipage', () => {
 
   it('réserve les adresses des pages fixes du site', () => {
     const fixed = (appRoutes[0]?.children ?? [])
-      .map((route) => route.path ?? '')
+      // Premier segment : `ville/:slug` réserve `ville`.
+      .map((route) => (route.path ?? '').split('/')[0] ?? '')
       .filter((path) => path && path !== '**' && !path.startsWith(':'));
     for (const path of [...fixed, 'demande', 'collect', 'e', 'healthz', 'apercu']) {
       expect(RESERVED_PAGE_SLUGS).toContain(path);

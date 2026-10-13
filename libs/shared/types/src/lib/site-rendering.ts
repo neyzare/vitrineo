@@ -87,6 +87,11 @@ export interface SiteRenderResponse<TContent = unknown> {
    * sur l'accueil. Absent des réponses mises en cache avant son ajout : monopage.
    */
   multiPage?: boolean;
+  /**
+   * Droit aux pages par ville (Premium) : sans lui, elles ne sont pas servies. Absent des
+   * réponses mises en cache avant son ajout : aucune.
+   */
+  cityPages?: boolean;
   /** Aperçu du brouillon (éditeur) : jamais indexé, ni formulaire ni statistiques. */
   preview?: boolean;
 }

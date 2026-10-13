@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
+  cityPagesChanged,
   parseSiteContent,
   STOCK_IMAGES,
   stockMedia,
@@ -25,6 +26,7 @@ import {
   type PublishResponse,
   type SaveDraftResponse,
   SITE_EDITOR_ERRORS,
+  SITE_STYLE_DETAILS,
   SITE_VERSIONS_KEPT,
   type SiteEditorResponse,
   type SiteStyle,
@@ -129,6 +131,7 @@ export class ContentService {
         sslActive: !!primaryHost,
       },
       uploadsEnabled,
+      trade: site.trade,
       // Banque d'ambiance du métier (étape 22) : en-tête et services seulement.
       stockPhotos: mediaPublicUrl
         ? (STOCK_IMAGES[site.trade as TradeId] ?? []).map((image) =>
@@ -151,10 +154,21 @@ export class ContentService {
     const content = this.publisher.validate(siteId, input);
     const draft = await this.prisma.siteContent.findFirst({
       where: { siteId, status: 'DRAFT' },
-      select: { id: true, revision: true, data: true, schemaVersion: true },
+      select: { id: true, revision: true, data: true, schemaVersion: true, style: true },
     });
     // Révision d'abord : un onglet périmé reçoit 409 (recharger), jamais un refus de formule.
     if (draft ? draft.revision !== revision : revision !== 0) throw staleDraft();
+
+    // Style Pro ou Premium (étape 25) : seulement avec sa formule. Celui déjà en place reste
+    // enregistrable après un retour à une formule inférieure (le rendu le remplace alors).
+    const styleFeature = SITE_STYLE_DETAILS[input.style].feature;
+    if (styleFeature && !hasFeature(plan, styleFeature)) {
+      const current =
+        draft?.style ??
+        (await this.prisma.site.findUnique({ where: { id: siteId }, select: { style: true } }))
+          ?.style;
+      if (input.style !== current) throw planRequired(styleFeature);
+    }
 
     // Structure (sections, ordre, dispositions, pages) : éditeur avancé, Premium (étape 23).
     // Sans ce droit, elle reste celle du brouillon, sinon de la version en ligne : un retour
@@ -165,6 +179,11 @@ export class ContentService {
       if (!hasFeature(plan, 'advancedEditor')) throw planRequired('advancedEditor');
       const issues = structureIssues(content, { leads: hasFeature(plan, 'leads') });
       if (issues.length) throw new BadRequestException(issues[0]);
+    }
+    // Pages par ville (Premium) : modifiées seulement avec le droit ; gardées telles quelles
+    // après un retour à une formule inférieure (le rendu ne les sert plus).
+    if (cityPagesChanged(reference, content) && !hasFeature(plan, 'cityPages')) {
+      throw planRequired('cityPages');
     }
     const data = {
       data: content as Prisma.InputJsonValue,

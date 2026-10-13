@@ -4,9 +4,11 @@ import {
   defaultCopy,
   activityStepSchema,
   legalAnswersSchema,
+  siteComposition,
 } from './onboarding';
 import { modelSampleContent } from './model-sample';
-import { modelComposition, SITE_MODELS, siteModel } from './models';
+import { defaultComposition } from './composition';
+import { modelComposition, modelPlan, SITE_MODELS, siteModel } from './models';
 import { siteContentSchema } from './site-content.schema';
 
 describe('modèles de sites', () => {
@@ -20,9 +22,9 @@ describe('modèles de sites', () => {
   });
 
   it('adapte la composition au métier (un coiffeur n’a ni urgences ni zone)', () => {
-    const atelier = siteModel('atelier');
-    if (!atelier) throw new Error('atelier');
-    const types = modelComposition(atelier, 'coiffeur', false).sections.map((s) => s.type);
+    const socle = siteModel('socle');
+    if (!socle) throw new Error('socle');
+    const types = modelComposition(socle, 'coiffeur', false).sections.map((s) => s.type);
     expect(types).not.toContain('area');
     expect(types).not.toContain('emergency');
     expect(types).toContain('contact');
@@ -55,11 +57,24 @@ describe('modèles de sites', () => {
       },
     });
     const content = buildOnboardingContent(
-      { trade: { trade: 'coiffeur' }, activity, legal, model: { model: 'cocon' } },
+      { trade: { trade: 'coiffeur' }, activity, legal, model: { model: 'eclat' } },
       copy,
     );
     const variants = content.sections.map((s) => `${s.type}:${s.variant}`);
-    expect(variants).toContain('hero:centered');
     expect(variants).toContain('services:list');
+    expect(variants).toContain('gallery:featured');
+  });
+
+  it('range les modèles par formule : trois de chaque', () => {
+    const count = (plan: string) => SITE_MODELS.filter((m) => modelPlan(m) === plan).length;
+    expect([count('essentiel'), count('pro'), count('premium')]).toEqual([3, 3, 3]);
+    // Un modèle par style : chaque modèle a son identité.
+    expect(new Set(SITE_MODELS.map((m) => m.composition.style)).size).toBe(SITE_MODELS.length);
+  });
+
+  it('ne garde pas un style Pro ou Premium conseillé par l’IA', () => {
+    const proposed = { ...defaultComposition('coiffeur', false), style: 'PRESTIGE' as const };
+    expect(siteComposition('coiffeur', false, proposed).style).toBe('ECLAT');
+    expect(siteComposition('coiffeur', false, { ...proposed, style: 'CLAIR' }).style).toBe('CLAIR');
   });
 });

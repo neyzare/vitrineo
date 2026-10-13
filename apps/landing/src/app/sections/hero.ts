@@ -157,7 +157,7 @@ const REQUEST_BARS = [13, 22, 18, 26, 22, 31, 35, 29, 40, 44];
 export class Hero {
   protected readonly links = inject(LandingLinks);
   protected readonly guarantees = [
-    'Sans engagement',
+    'Site sécurisé (HTTPS)',
     'Nom de domaine inclus',
     'Statistiques sans cookies',
   ];

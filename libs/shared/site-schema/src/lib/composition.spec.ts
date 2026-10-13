@@ -44,9 +44,9 @@ const layout = (trade: TradeId, composition?: Composition) =>
 
 describe('composition du site', () => {
   it('sans IA, deux métiers de catégories différentes ont des sites différents', () => {
-    expect(defaultComposition('plombier').style).toBe('MODERN');
-    expect(defaultComposition('coiffeur').style).toBe('WARM');
-    expect(defaultComposition('kinesitherapeute').style).toBe('CLASSIC');
+    expect(defaultComposition('plombier').style).toBe('SOCLE');
+    expect(defaultComposition('coiffeur').style).toBe('ECLAT');
+    expect(defaultComposition('kinesitherapeute').style).toBe('CLAIR');
     expect(layout('plombier')).not.toEqual(layout('coiffeur'));
   });
 

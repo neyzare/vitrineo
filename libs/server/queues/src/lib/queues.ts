@@ -400,7 +400,28 @@ export const DATA_EXPORT_STALE_MS = 60 * 60_000;
 export const AI_JOBS = {
   /** Rédaction des textes d'un site à l'onboarding (`AiGeneration`). */
   generateCopy: 'generate-copy',
+  /** Rédaction des pages par ville d'un site Premium (`CityPagesGeneration`). */
+  generateCityPages: 'generate-city-pages',
 } as const;
+
+/** Rédaction des pages par ville : le worker relit la génération, écrit les pages et le coût. */
+export interface GenerateCityPagesJob {
+  siteId: string;
+  generationId: string;
+}
+
+/** Mêmes règles que la rédaction de l'onboarding : 2 tentatives, jobId = génération. */
+export function generateCityPagesOptions(generationId: string): {
+  jobId: string;
+  attempts: number;
+  backoff: { type: 'exponential'; delay: number };
+} {
+  return {
+    jobId: `ai-city-pages-${generationId}`,
+    attempts: 2,
+    backoff: { type: 'exponential', delay: 10_000 },
+  };
+}
 
 /**
  * Le worker relit la génération et les réponses en base, appelle Claude, puis écrit la copie

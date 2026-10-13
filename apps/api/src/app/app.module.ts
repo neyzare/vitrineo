@@ -12,6 +12,7 @@ import type Redis from 'ioredis';
 import { AdviceModule } from '../advice/advice.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
+import { CityPagesModule } from '../city-pages/city-pages.module';
 import { ContentModule } from '../content/content.module';
 import { REDIS, RedisModule } from '../common/redis.module';
 import { RedisThrottlerStorage } from '../common/throttler/redis-throttler.storage';
@@ -82,6 +83,7 @@ import { SitesModule } from '../sites/sites.module';
     AnalyticsModule,
     IntegrationsModule,
     ContentModule,
+    CityPagesModule,
     MediaModule,
     OnboardingModule,
     StripeModule,

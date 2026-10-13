@@ -15,7 +15,7 @@ import {
   VARIANT_LABELS,
   visiblePages,
 } from '@vitrio/site-schema';
-import type { SiteStyle } from '@vitrio/shared-types';
+import { SITE_STYLE_LABELS } from '@vitrio/shared-types';
 import { Badge, Button } from '@vitrio/ui';
 import type { GenerationState } from './onboarding-api';
 
@@ -23,12 +23,6 @@ const CONTACT_LABELS: Readonly<Record<TradeContactMode, string>> = {
   quote: 'Formulaire de devis',
   appointment: 'Demande de rendez-vous',
   contact: 'Formulaire de contact',
-};
-
-const STYLE_LABELS: Readonly<Record<SiteStyle, string>> = {
-  MODERN: 'Moderne',
-  CLASSIC: 'Classique',
-  WARM: 'Chaleureux',
 };
 
 const SECTION_PREVIEW_LABELS: Partial<Record<Section['type'], string>> = {
@@ -222,7 +216,7 @@ export class AiPreview {
     if (!content || !hero) return null;
     const style = this.generation()?.recommendedStyle;
     return {
-      style: style ? STYLE_LABELS[style] : null,
+      style: style ? SITE_STYLE_LABELS[style] : null,
       hero: VARIANT_LABELS[`hero:${hero.variant}`] ?? null,
       // Pages qui seront affichées en Pro et Premium (une page sans contenu ne l'est pas).
       pages: visiblePages(content, true).map((page) => page.title),
