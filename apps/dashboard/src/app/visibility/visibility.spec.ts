@@ -24,6 +24,16 @@ const response: VisibilityResponse = {
   cities: [{ city: 'Orléans', visits: 10, share: 100 }],
   searches: [],
   searchesComparable: false,
+  advanced: {
+    consentRate: 60,
+    consentChoices: 10,
+    visitors: { value: 42, previous: 30 },
+    returningRate: 25,
+    bounceRate: 40,
+    funnel: { visits: 120, formStarts: 9, formSubmits: 4 },
+    campaigns: [{ campaign: 'soldes-hiver', visits: 12 }],
+    exitPages: [],
+  },
 };
 
 /** Le graphique (echarts, canvas) n'est pas rendu par jsdom : remplacé ici. */

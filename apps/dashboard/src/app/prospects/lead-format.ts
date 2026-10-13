@@ -206,3 +206,21 @@ function weekday(date: Date): string {
 function capitalize(value: string): string {
   return value.charAt(0).toLocaleUpperCase('fr-FR') + value.slice(1);
 }
+
+/**
+ * Historique du visiteur avant sa demande (mesure avancée, avec son consentement) :
+ * « 3e visite, première le 2 sept. (30 jours avant) ».
+ */
+export function formatVisitHistory(
+  visitCount: number | null,
+  firstVisitAt: string | null,
+  receivedAt: string,
+): string | null {
+  if (!visitCount) return null;
+  if (visitCount === 1) return 'Première visite';
+  if (!firstVisitAt) return `${visitCount}e visite`;
+  const days = Math.floor((Date.parse(receivedAt) - Date.parse(firstVisitAt)) / 86_400_000);
+  const delay = days < 1 ? 'le jour même' : `${days} jour${days > 1 ? 's' : ''} avant`;
+  const day = formatEventDate(firstVisitAt).split(',')[0];
+  return `${visitCount}e visite, première le ${day} (${delay})`;
+}

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import type {
+  AdvancedAudience,
   CityShare,
   PageViews,
   SearchConsoleStatus,
@@ -82,6 +83,100 @@ export class CitiesCard {
   /** La première commune occupe presque toute la largeur (maquette). */
   protected readonly scale = computed(
     () => Math.max(1, ...this.cities().map((city) => city.share)) / 0.95,
+  );
+}
+
+/**
+ * « Analyse avancée » : visiteurs ayant accepté la mesure avancée dans le bandeau du site
+ * (visiteurs récurrents, rebond, pages de sortie), entonnoir de contact et campagnes.
+ */
+@Component({
+  selector: 'vt-advanced-card',
+  imports: [Card, ProgressBar],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <vt-card
+      title="Analyse avancée"
+      subtitle="Visiteurs ayant accepté la mesure dans le bandeau de votre site"
+    >
+      <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        @for (tile of tiles(); track tile.label) {
+          <div class="flex flex-col gap-1 rounded-tile bg-background p-3.5">
+            <dt class="text-xs font-semibold text-faint">{{ tile.label }}</dt>
+            <dd class="font-display text-xl font-bold text-ink">{{ tile.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      <div class="mt-5 grid gap-6 lg:grid-cols-3">
+        <section class="flex flex-col gap-2.5" aria-labelledby="entonnoir">
+          <h3 id="entonnoir" class="text-[13px] font-semibold text-ink">Du passage au contact</h3>
+          @for (step of funnel(); track step.label) {
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between gap-3 text-[13px]">
+                <span class="text-ink-2">{{ step.label }}</span>
+                <span class="font-semibold text-ink">{{ integer(step.value) }}</span>
+              </div>
+              <vt-progress-bar
+                tone="green"
+                [value]="step.value"
+                [max]="funnelMax()"
+                [aria-label]="step.label + ' : ' + integer(step.value)"
+              />
+            </div>
+          }
+        </section>
+        <section class="flex flex-col gap-2" aria-labelledby="campagnes">
+          <h3 id="campagnes" class="text-[13px] font-semibold text-ink">Campagnes</h3>
+          @for (row of advanced().campaigns; track row.campaign) {
+            <p class="flex justify-between gap-3 text-[13px]">
+              <span class="truncate text-ink-2">{{ row.campaign }}</span>
+              <span class="font-semibold text-ink">{{ integer(row.visits) }}</span>
+            </p>
+          } @empty {
+            <p class="text-sm text-muted">
+              Ajoutez utm_campaign à vos liens (publicité, réseaux, e-mails) pour les suivre ici.
+            </p>
+          }
+        </section>
+        <section class="flex flex-col gap-2" aria-labelledby="sorties">
+          <h3 id="sorties" class="text-[13px] font-semibold text-ink">Pages de sortie</h3>
+          @for (page of advanced().exitPages; track page.path) {
+            <p class="flex justify-between gap-3 text-[13px]">
+              <span class="truncate text-ink-2">{{ page.label }}</span>
+              <span class="font-semibold text-ink">{{ integer(page.views) }}</span>
+            </p>
+          } @empty {
+            <p class="text-sm text-muted">Pas encore de visite suivie sur cette période.</p>
+          }
+        </section>
+      </div>
+    </vt-card>
+  `,
+})
+export class AdvancedCard {
+  readonly advanced = input.required<AdvancedAudience>();
+  protected readonly integer = formatInteger;
+  protected readonly tiles = computed(() => {
+    const data = this.advanced();
+    const percent = (value: number | null) => (value === null ? '-' : `${value} %`);
+    return [
+      { label: 'Visiteurs', value: formatInteger(data.visitors.value) },
+      { label: 'Visiteurs revenus', value: percent(data.returningRate) },
+      { label: 'Visites d’une page', value: percent(data.bounceRate) },
+      { label: 'Accord au bandeau', value: percent(data.consentRate) },
+    ];
+  });
+  protected readonly funnel = computed(() => {
+    const { visits, formStarts, formSubmits } = this.advanced().funnel;
+    return [
+      { label: 'Visites', value: visits },
+      { label: 'Formulaire commencé', value: formStarts },
+      { label: 'Demande envoyée', value: formSubmits },
+    ];
+  });
+  protected readonly funnelMax = computed(() =>
+    Math.max(1, ...this.funnel().map((step) => step.value)),
   );
 }
 

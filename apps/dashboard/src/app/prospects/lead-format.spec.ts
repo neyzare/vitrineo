@@ -1,5 +1,11 @@
 import type { LeadListItem } from '@vitrio/shared-types';
-import { cardFooter, formatAmount, formatDuration, parseAmount } from './lead-format';
+import {
+  cardFooter,
+  formatAmount,
+  formatDuration,
+  formatVisitHistory,
+  parseAmount,
+} from './lead-format';
 
 const NBSP = ' ';
 
@@ -92,5 +98,17 @@ describe('cardFooter', () => {
     );
     expect(cardFooter(lead({ status: 'NEW' }), now)).toBeNull();
     expect(cardFooter(lead({ status: 'WON' }), now)).toBeNull();
+  });
+});
+
+describe('formatVisitHistory', () => {
+  it('résume les visites avant la demande', () => {
+    expect(formatVisitHistory(null, null, '2026-10-02T10:00:00Z')).toBeNull();
+    expect(formatVisitHistory(1, '2026-10-02T09:00:00Z', '2026-10-02T10:00:00Z')).toBe(
+      'Première visite',
+    );
+    expect(formatVisitHistory(3, '2026-09-02T09:00:00Z', '2026-10-02T10:00:00Z')).toBe(
+      '3e visite, première le 2 sept. (30 jours avant)',
+    );
   });
 });

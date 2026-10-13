@@ -37,7 +37,13 @@ import { injectIsDesktop } from '../core/layout/viewport';
 import { variation } from '../core/format';
 import { SiteContext } from '../core/site/site-context';
 import { AudienceChart } from './audience-chart';
-import { CitiesCard, PagesCard, SearchConsoleCard, SearchesTable } from './visibility-cards';
+import {
+  AdvancedCard,
+  CitiesCard,
+  PagesCard,
+  SearchConsoleCard,
+  SearchesTable,
+} from './visibility-cards';
 import {
   durationChange,
   formatDecimal,
@@ -95,6 +101,7 @@ const CONNECTION_MESSAGES: Readonly<Record<string, { text: string; tone: Tone }>
     AudienceChart,
     CitiesCard,
     PagesCard,
+    AdvancedCard,
     SearchConsoleCard,
     SearchesTable,
   ],

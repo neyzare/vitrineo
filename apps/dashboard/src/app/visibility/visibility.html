@@ -95,6 +95,8 @@
       <vt-cities-card [cities]="stats.cities" />
     </div>
 
+    <vt-advanced-card [advanced]="stats.advanced" />
+
     @if (stats.searches.length) {
       <vt-searches-table
         [searches]="stats.searches"
@@ -112,8 +114,9 @@
     >
       <vt-icon-tile icon="lucideShieldCheck" tone="primary" size="sm" />
       <p class="flex-1 text-sm text-primary-dark">
-        Ces statistiques sont anonymes et mesurées sans cookies : aucun bandeau de consentement
-        n’est nécessaire sur votre site.
+        Statistiques anonymes et sans cookie pour tous vos visiteurs. L’analyse avancée ne concerne
+        que ceux qui l’acceptent dans le bandeau de votre site, avec un refus aussi simple que
+        l’accord.
       </p>
       <vt-badge tone="green" class="self-start sm:self-auto">Conforme RGPD</vt-badge>
     </div>

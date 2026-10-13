@@ -51,6 +51,7 @@ import {
   formatLongDate,
   formatOnDate,
   formatQuoteViews,
+  formatVisitHistory,
   fromDateTimeLocal,
   parseAmount,
   toDateTimeLocal,
@@ -149,6 +150,10 @@ export class LeadDetail {
     return TRAFFIC_SOURCE_LABELS[trafficSource];
   });
   protected readonly pages = computed(() => this.lead().pagesViewed.map(pageName).join(', puis '));
+  protected readonly visits = computed(() => {
+    const { visitCount, firstVisitAt, receivedAt } = this.lead();
+    return formatVisitHistory(visitCount, firstVisitAt, receivedAt);
+  });
   protected readonly followUp = computed(() => {
     const at = this.lead().nextFollowUpAt;
     return at ? formatLongDate(at) : null;

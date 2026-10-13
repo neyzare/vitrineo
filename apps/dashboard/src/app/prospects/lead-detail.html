@@ -226,6 +226,18 @@
           [ngTemplateOutletContext]="{ label: 'Pages vues', value: pages() }"
         />
       }
+      @if (lead().campaign) {
+        <ng-container
+          [ngTemplateOutlet]="row"
+          [ngTemplateOutletContext]="{ label: 'Campagne', value: lead().campaign }"
+        />
+      }
+      @if (visits()) {
+        <ng-container
+          [ngTemplateOutlet]="row"
+          [ngTemplateOutletContext]="{ label: 'Visites', value: visits() }"
+        />
+      }
     </dl>
   </section>
 
