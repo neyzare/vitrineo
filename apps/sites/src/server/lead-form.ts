@@ -35,11 +35,6 @@ export function toLeadRequest(
   clientIp: string,
   userAgent?: string,
 ): InternalLeadRequest {
-  const pagesViewed = text(body, 'pagesViewed', 2_000)
-    .split(',')
-    .map((path) => path.trim())
-    .filter((path) => SITE_PATH.test(path) && path.length <= LEAD_FORM_LIMITS.path)
-    .slice(-LEAD_FORM_LIMITS.pagesViewed);
   const landingPath = text(body, 'landingPath', LEAD_FORM_LIMITS.path);
   const referrer = text(body, 'referrer', LEAD_FORM_LIMITS.referrer);
   const email = text(body, 'email', LEAD_FORM_LIMITS.email);
@@ -57,7 +52,6 @@ export function toLeadRequest(
     isUrgent: body['isUrgent'] === 'oui',
     ...(SITE_PATH.test(landingPath) ? { landingPath } : {}),
     ...(referrer ? { referrer } : {}),
-    ...(pagesViewed.length ? { pagesViewed } : {}),
     ...(turnstileToken ? { turnstileToken } : {}),
     ...(userAgent ? { userAgent: userAgent.slice(0, 500) } : {}),
   };

@@ -49,6 +49,18 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Site : textes, coordonnées professionnelles, photos (les métadonnées de position sont retirées).',
         'Demandes reçues par les sites : nom, coordonnées et message du visiteur, historique des échanges.',
         'Statistiques de visite : anonymes, sans cookie, sans adresse IP conservée, sans identifiant de visiteur.',
+        'Demandes reçues par les sites : la page depuis laquelle la demande est envoyée et sa provenance (moteur de recherche, Google Maps, lien direct), pour que le professionnel sache comment le client l’a trouvé.',
+      ],
+    },
+    {
+      title: 'Cookies et traceurs',
+      paragraphs: [
+        'Vitrio n’utilise aucun cookie publicitaire, de mesure d’audience ou de réseau social, et n’affiche donc pas de bandeau : les seuls traceurs utilisés sont exemptés de consentement (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL).',
+      ],
+      items: [
+        'vitrio.fr (présentation, modèles) : aucun cookie, aucun traceur.',
+        'Espace client : un cookie de session qui vous garde connecté (supprimé à la déconnexion, 30 jours au plus), un cookie temporaire qui sécurise la connexion avec Google (10 minutes), et, dans le stockage de votre navigateur, le site que vous avez choisi d’afficher et le modèle choisi avant l’inscription (7 jours).',
+        'Sites des professionnels : aucun cookie. La mesure d’audience est anonyme et réservée au site ; elle garde, le temps de l’onglet, la provenance de la visite. Elle ne fonctionne pas si votre navigateur demande à ne pas être suivi (Global Privacy Control, Do Not Track). Les formulaires sont protégés des robots par Cloudflare Turnstile (sécurité).',
       ],
     },
     {
@@ -64,7 +76,7 @@ export const PRIVACY_POLICY: LegalDocument = {
       items: [
         'Compte et site : tant que le compte existe, y compris après la fin de l’abonnement [durée maximale à définir] ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
         'Demandes reçues : supprimées automatiquement après la durée choisie par le professionnel (6 mois à 3 ans sans activité, 3 ans par défaut).',
-        'Statistiques brutes : 13 mois au plus, ensuite seuls des totaux quotidiens anonymes restent.',
+        'Statistiques brutes : 13 mois au plus (jamais plus de 25 mois), ensuite seuls des totaux quotidiens anonymes restent.',
         'Factures : conservées pendant la durée imposée par la loi comptable [à préciser].',
       ],
     },

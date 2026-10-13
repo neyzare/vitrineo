@@ -245,10 +245,10 @@ const FIELD =
           <label for="demande-piege">Ne pas remplir</label>
           <input id="demande-piege" name="hp_ref" tabindex="-1" autocomplete="off" />
         </p>
-        <!-- Visite (page d'arrivée, source), complétée par le script du site s'il s'exécute. -->
+        <!-- Page affichée et sa provenance, complétées par le script du site s'il s'exécute
+             (sans stockage, jamais si le navigateur refuse le suivi). -->
         <input type="hidden" name="landingPath" />
         <input type="hidden" name="referrer" />
-        <input type="hidden" name="pagesViewed" />
 
         @if (turnstileSiteKey) {
           <noscript>

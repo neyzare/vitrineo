@@ -6,7 +6,8 @@ import { LegalPage } from './legal-page';
 
 /**
  * Politique de confidentialité (RGPD) : données des demandes de contact, durée de
- * conservation du site, droits des personnes, statistiques sans cookies.
+ * conservation du site, droits des personnes, cookies et traceurs (aucun bandeau : seuls des
+ * traceurs exemptés de consentement).
  */
 @Component({
   selector: 'vs-privacy-page',
@@ -32,11 +33,10 @@ import { LegalPage } from './legal-page';
           servent uniquement à vous répondre et à établir un devis.
         </p>
         <p>
-          Sont joints à votre demande, pour savoir comment vous avez trouvé le site : la page par
-          laquelle vous êtes arrivé, les pages consultées et la source de la visite (moteur de
-          recherche, carte, réseau social). Ces informations sont conservées le temps de la visite
-          dans la mémoire de l’onglet de votre navigateur (stockage de session), qui s’efface à sa
-          fermeture. Ce stockage sert uniquement à votre demande.
+          Sont joints à votre demande, pour savoir comment vous avez trouvé le site : la page depuis
+          laquelle vous l’envoyez et sa provenance (moteur de recherche, carte, lien direct), telle
+          que votre navigateur l’indique. Rien n’est stocké sur votre appareil pour cela, et rien
+          n’est joint si votre navigateur demande à ne pas être suivi.
         </p>
         <p>
           Base légale : les mesures précontractuelles prises à votre demande (article 6.1.b du
@@ -61,11 +61,23 @@ import { LegalPage } from './legal-page';
         </p>
       </section>
       <section>
-        <h2>Statistiques et cookies</h2>
+        <h2>Cookies et traceurs</h2>
         <p>
-          Ce site ne dépose aucun cookie. Les statistiques de fréquentation sont anonymes : aucune
-          adresse IP n’est conservée et aucun identifiant ne permet de vous suivre d’une visite à
-          l’autre.
+          Ce site ne dépose aucun cookie et n’utilise aucun traceur publicitaire ou de réseau social
+          : c’est pourquoi aucun bandeau ne vous demande votre accord.
+        </p>
+        <p>
+          La mesure d’audience est anonyme et réservée à ce site, ce qui la dispense de consentement
+          (lignes directrices de la CNIL) : aucune adresse IP n’est conservée et aucun identifiant
+          ne permet de vous suivre d’une visite à l’autre. Pour distinguer la première page d’une
+          visite et sa provenance, elle garde une information dans la mémoire de l’onglet de votre
+          navigateur (stockage de session), effacée à sa fermeture. Les statistiques brutes sont
+          conservées 13 mois au plus. Pour ne pas être mesuré, activez l’option « Ne pas me suivre »
+          ou Global Privacy Control de votre navigateur : ce site la respecte.
+        </p>
+        <p>
+          Le formulaire est protégé contre les envois automatiques par Cloudflare Turnstile, un
+          dispositif de sécurité (voir « Destinataires »).
         </p>
       </section>
       <section>

@@ -64,9 +64,9 @@ Vitrio intervient avec deux rôles :
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | Finalité              | Prévenir le client d'une demande, envoyer récaps et rapports ; mesurer l'audience des sites.                                    |
 | Base légale           | Exécution du contrat (préférences réglables dans Paramètres) ; intérêt légitime pour la mesure d'audience.                      |
-| Données               | E-mail et téléphone du client ; statistiques **sans cookie, sans adresse IP stockée, sans identifiant persistant** (exemption de consentement, à confirmer au regard des lignes directrices de la CNIL). |
+| Données               | E-mail et téléphone du client ; statistiques **sans cookie, sans adresse IP stockée, sans identifiant persistant**. Seul traceur : le référent de la première page, gardé le temps de l'onglet (stockage de session), réservé à la mesure d'audience du site et jamais croisé avec une autre donnée (exemption de consentement, lignes directrices de la CNIL). Aucune mesure si le navigateur envoie Global Privacy Control ou Do Not Track. |
 | Destinataires         | Prestataire d'e-mails [nom, pays] ; Brevo (SMS, France).                                                                        |
-| Durée de conservation | Événements bruts : 13 mois au plus (partitions mensuelles), puis agrégats quotidiens anonymes.                                  |
+| Durée de conservation | Événements bruts : 13 mois au plus (partitions mensuelles, 25 mois au maximum par configuration), puis agrégats quotidiens anonymes. |
 
 ## 6. Prospects des clients (Vitrio sous-traitant)
 
@@ -74,7 +74,7 @@ Vitrio intervient avec deux rôles :
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Finalité              | Recevoir et suivre les demandes faites sur le site du client, pour le compte du client.                                     |
 | Base légale           | Déterminée par le client (en général : mesures précontractuelles à la demande du prospect).                                 |
-| Données               | Nom, e-mail, téléphone, ville, message, historique des échanges, page d'arrivée et recherche Google si connue.              |
+| Données               | Nom, e-mail, téléphone, ville, message, historique des échanges ; page d'envoi et provenance indiquée par le navigateur (sans traceur, absente si le navigateur refuse le suivi) ; recherche Google si connue. |
 | Destinataires         | Le client et ses collaborateurs ; sous-traitants ultérieurs de Vitrio (hébergeur, e-mails, SMS).                             |
 | Durée de conservation | Réglable par le client : 6 mois, 1, 2 ou 3 ans sans activité (3 ans par défaut, recommandation CNIL). Purge chaque nuit.     |
 | Droits                | Le client exerce les droits de ses prospects depuis la fiche (suppression) et l'export ; Vitrio l'assiste sur demande.       |
