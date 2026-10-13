@@ -25,6 +25,7 @@ export const LEAD_FORM_LIMITS = {
   pagesViewed: 10,
   path: 200,
   referrer: 500,
+  campaign: 100,
   turnstileToken: 2048,
 } as const;
 
@@ -39,13 +40,20 @@ export interface LeadFormFields {
   isUrgent: boolean;
 }
 
-/** Contexte de la visite, collecté sans cookie ni identifiant (stockage de l'onglet). */
+/**
+ * Contexte de la visite. Sans consentement : page affichée et sa provenance seulement. Avec
+ * le consentement du visiteur (bandeau) : parcours, campagne et historique de ses visites.
+ */
 export interface LeadFormVisit {
-  /** Première page vue de la visite (`/depannage-fuite`). */
+  /** Page d'envoi, ou première page de la visite avec consentement (`/depannage-fuite`). */
   landingPath?: string;
   /** Référent de la première page (`https://www.google.com/`), pour la source. */
   referrer?: string;
   pagesViewed?: string[];
+  campaign?: string;
+  /** Visites sur le site, celle-ci comprise. */
+  visitCount?: number;
+  firstVisitAt?: string;
 }
 
 /** Requête interne `POST /api/internal/sites/leads` (serveur de rendu → API). */

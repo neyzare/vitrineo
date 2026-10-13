@@ -5,6 +5,7 @@ import {
   ANALYTICS_EVENT_TYPES,
   ANALYTICS_LIMITS,
   DEVICE_TYPES,
+  TRACKING_ID,
   TRAFFIC_SOURCES,
 } from '@vitrio/shared-types';
 import { randomUUID } from 'node:crypto';
@@ -122,14 +123,17 @@ export class EventWriterService {
     await this.prisma.$executeRaw(Prisma.sql`
       INSERT INTO "AnalyticsEvent"
         ("id", "siteId", "type", "path", "trafficSource", "device", "isEntry", "city",
-         "engagedSeconds", "createdAt")
+         "engagedSeconds", "visitorId", "sessionId", "isNewVisitor", "utmSource", "utmMedium",
+         "utmCampaign", "createdAt")
       SELECT e."id", e."siteId", e."type"::"AnalyticsEventType", e."path",
              e."trafficSource"::"TrafficSource", e."device"::"DeviceType", e."isEntry", e."city",
-             e."engagedSeconds", e."createdAt"
+             e."engagedSeconds", e."visitorId", e."sessionId", e."isNewVisitor", e."utmSource",
+             e."utmMedium", e."utmCampaign", e."createdAt"
       FROM jsonb_to_recordset(${JSON.stringify(events)}::jsonb) AS e(
         "id" uuid, "siteId" uuid, "type" text, "path" text, "trafficSource" text,
         "device" text, "isEntry" boolean, "city" text, "engagedSeconds" int,
-        "createdAt" timestamp(3)
+        "visitorId" text, "sessionId" text, "isNewVisitor" boolean, "utmSource" text,
+        "utmMedium" text, "utmCampaign" text, "createdAt" timestamp(3)
       )
       JOIN "Site" s ON s."id" = e."siteId"
       ON CONFLICT DO NOTHING
@@ -152,6 +156,12 @@ export function parseEvent(raw: string): QueuedAnalyticsEvent | null {
   const oneOf = (key: string, values: readonly string[]) =>
     typeof event[key] === 'string' && values.includes(event[key] as string);
   const seconds = event['engagedSeconds'];
+  // Mesure avancée : champs absents (événement mis en file avant) ou nuls acceptés.
+  const optional = (key: string, check: (value: unknown) => boolean) =>
+    event[key] === undefined || event[key] === null || check(event[key]);
+  const trackingId = (value: unknown) => typeof value === 'string' && TRACKING_ID.test(value);
+  const campaign = (value: unknown) =>
+    typeof value === 'string' && value.length <= ANALYTICS_LIMITS.campaign;
   const valid =
     text('id', 36) &&
     UUID.test(event['id'] as string) &&
@@ -167,6 +177,12 @@ export function parseEvent(raw: string): QueuedAnalyticsEvent | null {
       (Number.isInteger(seconds) &&
         (seconds as number) >= 1 &&
         (seconds as number) <= ANALYTICS_LIMITS.engagedSecondsMax)) &&
+    optional('visitorId', trackingId) &&
+    optional('sessionId', trackingId) &&
+    optional('isNewVisitor', (value) => typeof value === 'boolean') &&
+    optional('utmSource', campaign) &&
+    optional('utmMedium', campaign) &&
+    optional('utmCampaign', campaign) &&
     typeof event['createdAt'] === 'string' &&
     !Number.isNaN(Date.parse(event['createdAt']));
   return valid ? (event as unknown as QueuedAnalyticsEvent) : null;

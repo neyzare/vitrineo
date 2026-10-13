@@ -224,13 +224,28 @@ export const ANALYTICS_JOBS = {
 export interface QueuedAnalyticsEvent {
   id: string;
   siteId: string;
-  type: 'PAGE_VIEW' | 'CALL_CLICK' | 'EMAIL_CLICK' | 'FORM_SUBMIT' | 'ENGAGEMENT';
+  type:
+    | 'PAGE_VIEW'
+    | 'CALL_CLICK'
+    | 'EMAIL_CLICK'
+    | 'FORM_SUBMIT'
+    | 'ENGAGEMENT'
+    | 'FORM_START'
+    | 'CONSENT_ACCEPT'
+    | 'CONSENT_REFUSE';
   path: string;
   trafficSource: 'GOOGLE_SEARCH' | 'GOOGLE_MAPS' | 'DIRECT' | 'SOCIAL' | 'OTHER';
   device: 'MOBILE' | 'DESKTOP' | 'TABLET';
   isEntry: boolean;
   city: string | null;
   engagedSeconds: number | null;
+  /** Mesure avancée (consentement du visiteur) et campagne ; absents des anciens événements. */
+  visitorId?: string | null;
+  sessionId?: string | null;
+  isNewVisitor?: boolean | null;
+  utmSource?: string | null;
+  utmMedium?: string | null;
+  utmCampaign?: string | null;
   /** ISO 8601. */
   createdAt: string;
 }

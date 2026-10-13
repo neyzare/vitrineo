@@ -48,7 +48,9 @@ export class DailyStatsService {
           SELECT e."siteId", e."type",
                  CASE WHEN e."path" = ANY(${FIXED_PATHS}::text[]) OR sp."path" IS NOT NULL
                       THEN e."path" ELSE ${OTHER_KEY} END AS "path",
-                 e."trafficSource", e."device", e."isEntry", e."city", e."engagedSeconds"
+                 e."trafficSource", e."device", e."isEntry", e."city", e."engagedSeconds",
+                 e."sessionId", COALESCE(e."utmCampaign", e."utmSource") AS "campaign",
+                 e."createdAt", e."id"
           FROM "AnalyticsEvent" e
           LEFT JOIN site_pages sp ON sp."siteId" = e."siteId" AND sp."path" = e."path"
           WHERE e."createdAt" >= ${start}::timestamp AND e."createdAt" < ${end}::timestamp
@@ -63,8 +65,45 @@ export class DailyStatsService {
             COUNT(*) FILTER (WHERE "type" = 'PAGE_VIEW' AND "isEntry" AND "device" = 'MOBILE')::int AS "mobileVisits",
             COUNT(*) FILTER (WHERE "type" = 'PAGE_VIEW' AND "isEntry" AND "device" = 'DESKTOP')::int AS "desktopVisits",
             COUNT(*) FILTER (WHERE "type" = 'PAGE_VIEW' AND "isEntry" AND "device" = 'TABLET')::int AS "tabletVisits",
-            COALESCE(SUM("engagedSeconds") FILTER (WHERE "type" = 'ENGAGEMENT'), 0)::int AS "engagedSeconds"
+            COALESCE(SUM("engagedSeconds") FILTER (WHERE "type" = 'ENGAGEMENT'), 0)::int AS "engagedSeconds",
+            COUNT(*) FILTER (WHERE "type" = 'FORM_START')::int AS "formStarts",
+            COUNT(*) FILTER (WHERE "type" = 'CONSENT_ACCEPT')::int AS "consentAccepted",
+            COUNT(*) FILTER (WHERE "type" = 'CONSENT_REFUSE')::int AS "consentRefused"
           FROM ev
+          GROUP BY "siteId"
+        ),
+        -- Visites suivies (visiteurs ayant accepté) : pages vues et dernière page de chacune.
+        -- Une visite à cheval sur minuit compte pour chacun des deux jours.
+        sessions AS (
+          SELECT "siteId", "sessionId", COUNT(*) AS "views",
+                 (array_agg("path" ORDER BY "createdAt" DESC, "id" DESC))[1] AS "exitPath"
+          FROM ev WHERE "type" = 'PAGE_VIEW' AND "sessionId" IS NOT NULL
+          GROUP BY 1, 2
+        ),
+        session_stats AS (
+          SELECT "siteId", COUNT(*)::int AS "trackedVisits",
+                 COUNT(*) FILTER (WHERE "views" = 1)::int AS "bouncedVisits"
+          FROM sessions GROUP BY "siteId"
+        ),
+        by_exit AS (
+          SELECT "siteId", jsonb_object_agg("exitPath", "n") AS "counts"
+          FROM (SELECT "siteId", "exitPath", COUNT(*)::int AS "n" FROM sessions GROUP BY 1, 2) t
+          GROUP BY "siteId"
+        ),
+        by_campaign AS (
+          SELECT "siteId", jsonb_object_agg("key", "n") AS "counts"
+          FROM (
+            SELECT "siteId",
+                   CASE WHEN "rank" <= ${ANALYTICS_LIMITS.campaignsPerDay} THEN "campaign" ELSE ${OTHER_KEY} END AS "key",
+                   SUM("n")::int AS "n"
+            FROM (
+              SELECT "siteId", "campaign", COUNT(*) AS "n",
+                     ROW_NUMBER() OVER (PARTITION BY "siteId" ORDER BY COUNT(*) DESC, "campaign") AS "rank"
+              FROM ev WHERE "type" = 'PAGE_VIEW' AND "isEntry" AND "campaign" IS NOT NULL
+              GROUP BY 1, 2
+            ) ranked
+            GROUP BY 1, 2
+          ) t
           GROUP BY "siteId"
         ),
         by_source AS (
@@ -123,7 +162,9 @@ export class DailyStatsService {
         INSERT INTO "DailyStat" (
           "siteId", "date", "visits", "pageViews", "callClicks", "emailClicks", "formSubmits",
           "leads", "mobileVisits", "desktopVisits", "tabletVisits", "engagedSeconds",
-          "visitsBySource", "pageViewsByPath", "visitsByCity", "updatedAt"
+          "visitsBySource", "pageViewsByPath", "visitsByCity", "formStarts", "consentAccepted",
+          "consentRefused", "trackedVisits", "bouncedVisits", "visitsByCampaign", "exitsByPath",
+          "updatedAt"
         )
         SELECT COALESCE(b."siteId", l."siteId"), ${day}::date,
                COALESCE(b."visits", 0), COALESCE(b."pageViews", 0), COALESCE(b."callClicks", 0),
@@ -131,12 +172,18 @@ export class DailyStatsService {
                COALESCE(b."mobileVisits", 0), COALESCE(b."desktopVisits", 0),
                COALESCE(b."tabletVisits", 0), COALESCE(b."engagedSeconds", 0),
                COALESCE(s."counts", '{}'::jsonb), COALESCE(p."counts", '{}'::jsonb),
-               COALESCE(c."counts", '{}'::jsonb), now()
+               COALESCE(c."counts", '{}'::jsonb), COALESCE(b."formStarts", 0),
+               COALESCE(b."consentAccepted", 0), COALESCE(b."consentRefused", 0),
+               COALESCE(ss."trackedVisits", 0), COALESCE(ss."bouncedVisits", 0),
+               COALESCE(bc."counts", '{}'::jsonb), COALESCE(x."counts", '{}'::jsonb), now()
         FROM base b
         FULL OUTER JOIN leads l ON l."siteId" = b."siteId"
         LEFT JOIN by_source s ON s."siteId" = b."siteId"
         LEFT JOIN by_path p ON p."siteId" = b."siteId"
         LEFT JOIN by_city c ON c."siteId" = b."siteId"
+        LEFT JOIN session_stats ss ON ss."siteId" = b."siteId"
+        LEFT JOIN by_campaign bc ON bc."siteId" = b."siteId"
+        LEFT JOIN by_exit x ON x."siteId" = b."siteId"
         ON CONFLICT ("siteId", "date") DO UPDATE SET
           "visits" = EXCLUDED."visits",
           "pageViews" = EXCLUDED."pageViews",
@@ -151,6 +198,13 @@ export class DailyStatsService {
           "visitsBySource" = EXCLUDED."visitsBySource",
           "pageViewsByPath" = EXCLUDED."pageViewsByPath",
           "visitsByCity" = EXCLUDED."visitsByCity",
+          "formStarts" = EXCLUDED."formStarts",
+          "consentAccepted" = EXCLUDED."consentAccepted",
+          "consentRefused" = EXCLUDED."consentRefused",
+          "trackedVisits" = EXCLUDED."trackedVisits",
+          "bouncedVisits" = EXCLUDED."bouncedVisits",
+          "visitsByCampaign" = EXCLUDED."visitsByCampaign",
+          "exitsByPath" = EXCLUDED."exitsByPath",
           "updatedAt" = EXCLUDED."updatedAt"
       `),
       // Lignes du jour non recalculées (plus aucun événement ni demande, ex. seul prospect

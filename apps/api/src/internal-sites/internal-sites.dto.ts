@@ -1,6 +1,7 @@
 import {
   ANALYTICS_LIMITS,
   APPOINTMENT_FORM_LIMITS,
+  type CollectTracking,
   type InternalAppointmentRequest,
   type InternalCollectRequest,
   type InternalLeadRequest,
@@ -9,12 +10,14 @@ import {
   SITE_EVENT_TYPES,
   SITE_PATH,
   type SiteEventType,
+  TRACKING_ID,
 } from '@vitrio/shared-types';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsEmail,
   IsIn,
   IsInt,
@@ -26,6 +29,7 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 /** Espaces de bord retirés et caractères de contrôle supprimés (PostgreSQL refuse l'octet nul). */
@@ -112,9 +116,38 @@ export class InternalLeadDto implements InternalLeadRequest {
   pagesViewed?: string[];
 
   @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(LEAD_FORM_LIMITS.campaign)
+  campaign?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10_000)
+  visitCount?: number;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  firstVisitAt?: string;
+
+  @IsOptional()
   @IsString()
   @MaxLength(ANALYTICS_LIMITS.userAgent)
   userAgent?: string;
+}
+
+/** Mesure avancée d'une statistique (consentement du visiteur). */
+export class CollectTrackingDto implements CollectTracking {
+  @Matches(TRACKING_ID)
+  visitorId!: string;
+
+  @Matches(TRACKING_ID)
+  sessionId!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  newVisitor?: boolean;
 }
 
 /** Statistique relayée par le serveur de rendu (voir SiteAnalyticsService). */
@@ -160,6 +193,29 @@ export class InternalCollectDto implements InternalCollectRequest {
   @IsString()
   @MaxLength(ANALYTICS_LIMITS.city)
   city?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(ANALYTICS_LIMITS.campaign)
+  utmSource?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(ANALYTICS_LIMITS.campaign)
+  utmMedium?: string;
+
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(ANALYTICS_LIMITS.campaign)
+  utmCampaign?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CollectTrackingDto)
+  tracking?: CollectTrackingDto;
 }
 
 /** Réservation envoyée par la page `/rendez-vous` d'un site (relayée par le serveur de rendu). */

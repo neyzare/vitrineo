@@ -475,6 +475,11 @@ model Lead {
   searchQuery     String?
   landingPath     String?
   pagesViewed     String[]
+  /// Avec le consentement du visiteur (bandeau du site) : campagne (utm_campaign, sinon
+  /// utm_source), nombre de visites et première visite avant la demande.
+  campaign        String?
+  visitCount      Int?
+  firstVisitAt    DateTime?
   status          LeadStatus     @default(NEW)
   amountCents     Int?
   nextFollowUpAt  DateTime?
@@ -545,6 +550,11 @@ enum AnalyticsEventType {
   FORM_SUBMIT
   /// Temps passé sur une page (secondes au premier plan depuis le dernier envoi).
   ENGAGEMENT
+  /// Premier champ du formulaire de demande rempli (entonnoir).
+  FORM_START
+  /// Choix exprimé dans le bandeau de consentement (preuve agrégée, sans identifiant).
+  CONSENT_ACCEPT
+  CONSENT_REFUSE
 }
 
 enum DeviceType {
@@ -570,6 +580,14 @@ model AnalyticsEvent {
   city           String?
   /// Événements ENGAGEMENT : secondes passées au premier plan (plafonnées).
   engagedSeconds Int?
+  /// Mesure avancée, seulement avec le consentement du visiteur : identifiant aléatoire propre
+  /// au site (13 mois au plus), visite (onglet), première visite et campagne (pages d'entrée).
+  visitorId      String?
+  sessionId      String?
+  isNewVisitor   Boolean?
+  utmSource      String?
+  utmMedium      String?
+  utmCampaign    String?
   createdAt      DateTime           @default(now())
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
@@ -583,26 +601,37 @@ model AnalyticsEvent {
 
 /// Agrégats quotidiens par site, calculés par le worker. Les écrans lisent ici.
 model DailyStat {
-  siteId          String   @db.Uuid
-  date            DateTime @db.Date
-  visits          Int      @default(0)
-  pageViews       Int      @default(0)
-  callClicks      Int      @default(0)
-  emailClicks     Int      @default(0)
-  formSubmits     Int      @default(0)
-  leads           Int      @default(0)
-  mobileVisits    Int      @default(0)
-  desktopVisits   Int      @default(0)
-  tabletVisits    Int      @default(0)
+  siteId           String   @db.Uuid
+  date             DateTime @db.Date
+  visits           Int      @default(0)
+  pageViews        Int      @default(0)
+  callClicks       Int      @default(0)
+  emailClicks      Int      @default(0)
+  formSubmits      Int      @default(0)
+  leads            Int      @default(0)
+  mobileVisits     Int      @default(0)
+  desktopVisits    Int      @default(0)
+  tabletVisits     Int      @default(0)
   /// Somme des secondes passées sur les pages (temps moyen par visite = engagedSeconds / visits).
-  engagedSeconds  Int      @default(0)
+  engagedSeconds   Int      @default(0)
   /// { GOOGLE_SEARCH: 12, GOOGLE_MAPS: 7, ... }
-  visitsBySource  Json     @default("{}")
+  visitsBySource   Json     @default("{}")
   /// { "/": 20, "/contact": 4, ... } (50 chemins au plus, le reste sous "*")
-  pageViewsByPath Json     @default("{}")
+  pageViewsByPath  Json     @default("{}")
   /// { "Orléans": 15, ... } (20 communes au plus, le reste sous "*")
-  visitsByCity    Json     @default("{}")
-  updatedAt       DateTime @updatedAt
+  visitsByCity     Json     @default("{}")
+  /// Mesure avancée (visiteurs ayant accepté) : visites suivies, visites d'une seule page,
+  /// formulaires commencés, choix du bandeau.
+  trackedVisits    Int      @default(0)
+  bouncedVisits    Int      @default(0)
+  formStarts       Int      @default(0)
+  consentAccepted  Int      @default(0)
+  consentRefused   Int      @default(0)
+  /// { "soldes-hiver": 4, ... } (20 au plus, le reste sous "*")
+  visitsByCampaign Json     @default("{}")
+  /// Dernière page des visites suivies : { "/contact": 3, ... }
+  exitsByPath      Json     @default("{}")
+  updatedAt        DateTime @updatedAt
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
 

@@ -117,6 +117,11 @@ export const apiEnvSchema = z
       .toLowerCase()
       .regex(/^[a-z0-9.-]+$/)
       .default('localhost'),
+    /**
+     * Site Vitrio dont l'écran Visibilité reçoit les statistiques de la landing (domaine nu
+     * SITES_BASE_DOMAIN, script des sites relayé par le proxy). Vide : landing non mesurée.
+     */
+    LANDING_SITE_ID: optionalString.pipe(z.uuid().optional()),
     /** Port public des sites (4300 en local, vide derrière le proxy en production). */
     SITES_PUBLIC_PORT: z.coerce.number().int().positive().optional(),
     /**

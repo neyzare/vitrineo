@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { uuidv7 } from '@vitrio/server-crypto';
 import type { QueuedAnalyticsEvent } from '@vitrio/server-queues';
 import {
@@ -7,6 +8,7 @@ import {
   normalizeHostname,
   statPath,
 } from '@vitrio/shared-types';
+import type { ApiEnv } from '../config/env';
 import { AnalyticsEventQueue } from './analytics-event-queue';
 import { InternalSitesService } from './internal-sites.service';
 import { SiteRateLimiter } from './rate-limiter';
@@ -34,14 +36,29 @@ export class SiteAnalyticsService {
     private readonly sites: InternalSitesService,
     private readonly limiter: SiteRateLimiter,
     private readonly queue: AnalyticsEventQueue,
-  ) {}
+    config: ConfigService<ApiEnv, true>,
+  ) {
+    this.landing = {
+      host: config.get('SITES_BASE_DOMAIN', { infer: true }),
+      siteId: config.get('LANDING_SITE_ID', { infer: true }),
+    };
+  }
+
+  /** Landing (domaine nu) : mesurée dans le site Vitrio désigné, s'il est configuré. */
+  private readonly landing: { host: string; siteId: string | undefined };
+
+  private async siteIdFor(host: string): Promise<string | null> {
+    const siteId = await this.sites.siteIdForHost(host);
+    if (siteId || !this.landing.siteId) return siteId;
+    return normalizeHostname(host) === this.landing.host ? this.landing.siteId : null;
+  }
 
   async collect(request: InternalCollectRequest, now = new Date()): Promise<void> {
     if (isBot(request.userAgent)) return;
     const ipKey = this.limiter.ipKey(request.clientIp);
     if (!(await this.limiter.allow('collect-ip', ipKey, LIMITS.perIp, 60))) return;
 
-    const siteId = await this.sites.siteIdForHost(request.host);
+    const siteId = await this.siteIdFor(request.host);
     if (!siteId) return;
     const [siteIp, site] = await Promise.all([
       this.limiter.allow('collect-site-ip', `${siteId}:${ipKey}`, LIMITS.perSiteIp, 60),
@@ -62,6 +79,7 @@ export class SiteAnalyticsService {
       isEntry: request.type === 'PAGE_VIEW' && request.entry === true,
       city: request.type === 'PAGE_VIEW' ? (request.city ?? null) : null,
       engagedSeconds: request.type === 'ENGAGEMENT' ? (request.seconds ?? null) : null,
+      ...trackingColumns(request),
       createdAt: now.toISOString(),
     });
   }
@@ -95,4 +113,22 @@ export class SiteAnalyticsService {
     };
     await this.queue.push(event);
   }
+}
+
+/**
+ * Mesure avancée (visiteur ayant accepté dans le bandeau) : identifiants, `null` sinon. La
+ * campagne (mesure exemptée) n'est gardée que sur la page d'entrée : elle compte des visites.
+ */
+function trackingColumns({ tracking: sent, type, entry, ...utm }: InternalCollectRequest) {
+  const isEntry = type === 'PAGE_VIEW' && entry === true;
+  // Un choix du bandeau n'est jamais rattaché à un visiteur (preuve agrégée seulement).
+  const tracking = type === 'CONSENT_ACCEPT' || type === 'CONSENT_REFUSE' ? undefined : sent;
+  return {
+    visitorId: tracking?.visitorId ?? null,
+    sessionId: tracking?.sessionId ?? null,
+    isNewVisitor: tracking && type === 'PAGE_VIEW' ? tracking.newVisitor === true : null,
+    utmSource: (isEntry && utm.utmSource) || null,
+    utmMedium: (isEntry && utm.utmMedium) || null,
+    utmCampaign: (isEntry && utm.utmCampaign) || null,
+  };
 }

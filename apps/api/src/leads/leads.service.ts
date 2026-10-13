@@ -169,6 +169,7 @@ export class LeadsService {
       nextFollowUpAt: rest.nextFollowUpAt?.toISOString() ?? null,
       receivedAt: rest.receivedAt.toISOString(),
       firstContactAt: rest.firstContactAt?.toISOString() ?? null,
+      firstVisitAt: rest.firstVisitAt?.toISOString() ?? null,
       statusChangedAt: rest.statusChangedAt.toISOString(),
       lastActivityAt: rest.lastActivityAt.toISOString(),
       events: events.map(

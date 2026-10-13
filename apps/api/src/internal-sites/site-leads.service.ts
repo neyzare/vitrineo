@@ -77,6 +77,9 @@ export class SiteLeadsService {
           trafficSource: classifyTrafficSource(request.referrer, site.canonicalHost),
           landingPath: request.landingPath ?? null,
           pagesViewed: (request.pagesViewed ?? []).slice(-LEAD_FORM_LIMITS.pagesViewed),
+          campaign: request.campaign || null,
+          visitCount: request.visitCount ?? null,
+          firstVisitAt: firstVisitAt(request.firstVisitAt, now),
           receivedAt: now,
           statusChangedAt: now,
           lastActivityAt: now,
@@ -104,4 +107,11 @@ export class SiteLeadsService {
       this.logger.error(`Notification de la demande ${lead.id} non planifiée : ${String(error)}`);
     }
   }
+}
+
+/** Première visite déclarée par le navigateur : gardée si elle est plausible (13 mois au plus). */
+export function firstVisitAt(value: string | undefined, now: Date): Date | null {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime()) || date > now) return null;
+  return now.getTime() - date.getTime() <= 400 * 86_400_000 ? date : null;
 }

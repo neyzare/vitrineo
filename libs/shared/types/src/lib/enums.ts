@@ -115,6 +115,9 @@ export const ANALYTICS_EVENT_TYPES = [
   'EMAIL_CLICK',
   'FORM_SUBMIT',
   'ENGAGEMENT',
+  'FORM_START',
+  'CONSENT_ACCEPT',
+  'CONSENT_REFUSE',
 ] as const;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 

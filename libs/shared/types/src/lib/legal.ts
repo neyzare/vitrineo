@@ -55,18 +55,18 @@ export const PRIVACY_POLICY: LegalDocument = {
     {
       title: 'Cookies et traceurs',
       paragraphs: [
-        'Vitrio n’utilise aucun cookie publicitaire, de mesure d’audience ou de réseau social, et n’affiche donc pas de bandeau : les seuls traceurs utilisés sont exemptés de consentement (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL).',
+        'Vitrio n’utilise aucun cookie publicitaire ou de réseau social. La mesure d’audience est anonyme et exemptée de consentement (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL). Une mesure avancée n’est activée que si vous cliquez sur « Accepter » dans le bandeau ; « Refuser » est aussi simple, et votre choix (gardé 6 mois) se change à tout moment avec le lien « Gérer les cookies » en bas de page.',
       ],
       items: [
-        'vitrio.fr (présentation, modèles) : aucun cookie, aucun traceur.',
+        'vitrio.fr (présentation, modèles) : aucun cookie. Mesure anonyme : la provenance de la visite et la campagne (paramètres « utm » du lien), gardées le temps de l’onglet. Avec votre accord : un identifiant aléatoire propre à vitrio.fr (13 mois au plus, sans prolongation), le nombre de vos visites et les pages consultées, pour savoir ce qui intéresse les visiteurs qui reviennent.',
         'Espace client : un cookie de session qui vous garde connecté (supprimé à la déconnexion, 30 jours au plus), un cookie temporaire qui sécurise la connexion avec Google (10 minutes), et, dans le stockage de votre navigateur, le site que vous avez choisi d’afficher et le modèle choisi avant l’inscription (7 jours).',
-        'Sites des professionnels : aucun cookie. La mesure d’audience est anonyme et réservée au site ; elle garde, le temps de l’onglet, la provenance de la visite. Elle ne fonctionne pas si votre navigateur demande à ne pas être suivi (Global Privacy Control, Do Not Track). Les formulaires sont protégés des robots par Cloudflare Turnstile (sécurité).',
+        'Sites des professionnels : aucun cookie. La mesure d’audience est anonyme et réservée au site ; elle garde, le temps de l’onglet, la provenance et la campagne de la visite. Avec l’accord du visiteur (bandeau du site) : un identifiant aléatoire propre au site (13 mois au plus), ses visites et pages consultées, rattachés à sa demande de contact. Aucune mesure si le navigateur demande à ne pas être suivi (Global Privacy Control, Do Not Track). Les formulaires sont protégés des robots par Cloudflare Turnstile (sécurité).',
       ],
     },
     {
       title: 'Pourquoi et sur quelle base',
       paragraphs: [
-        'Nous traitons ces données pour fournir le service souscrit (exécution du contrat), tenir notre comptabilité (obligation légale) et mesurer l’audience des sites de façon anonyme (intérêt légitime). Les notifications et récapitulatifs se règlent dans les paramètres.',
+        'Nous traitons ces données pour fournir le service souscrit (exécution du contrat), tenir notre comptabilité (obligation légale) et mesurer l’audience des sites de façon anonyme (intérêt légitime) et, avec l’accord du visiteur, de façon avancée (consentement). Les notifications et récapitulatifs se règlent dans les paramètres.',
         'L’intelligence artificielle rédige les textes, rapports et conseils à partir de statistiques agrégées : les coordonnées des visiteurs et le nom des auteurs d’avis ne lui sont jamais transmis.',
       ],
     },

@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import {
   addDays,
+  type AdvancedAudience,
+  type CampaignVisits,
   type CityShare,
   DASHBOARD_PERIOD_DAYS,
   type DashboardPeriod,
@@ -17,6 +19,7 @@ import {
   type SearchConsoleStatus,
   type SearchQueryRow,
   sitePageLabel,
+  startOfParisDay,
   type VisibilityResponse,
 } from '@vitrio/shared-types';
 import { percentShares } from '../common/stats/shares';
@@ -38,6 +41,19 @@ interface DayRow {
   tabletVisits: number;
   pageViewsByPath: Prisma.JsonValue;
   visitsByCity: Prisma.JsonValue;
+  formSubmits: number;
+  formStarts: number;
+  consentAccepted: number;
+  consentRefused: number;
+  trackedVisits: number;
+  bouncedVisits: number;
+  visitsByCampaign: Prisma.JsonValue;
+  exitsByPath: Prisma.JsonValue;
+}
+
+interface VisitorTotals {
+  visitors: number;
+  returning: number;
 }
 
 interface PeriodTotals {
@@ -54,7 +70,8 @@ interface QueryTotals {
 
 /**
  * Écran Visibilité : agrégats quotidiens (DailyStat) et données Search Console
- * (SearchQueryStat), jamais les événements bruts. Chaque requête est filtrée par `siteId`,
+ * (SearchQueryStat). Seule exception, les visiteurs distincts d'une période (mesure avancée) :
+ * un compte distinct ne s'additionne pas jour par jour, il est lu dans les événements. Chaque requête est filtrée par `siteId`,
  * qui vient du SiteAccessGuard. Même découpage des périodes que l'Accueil (jours de Paris,
  * jour en cours inclus).
  */
@@ -90,6 +107,14 @@ export class VisibilityService {
           tabletVisits: true,
           pageViewsByPath: true,
           visitsByCity: true,
+          formSubmits: true,
+          formStarts: true,
+          consentAccepted: true,
+          consentRefused: true,
+          trackedVisits: true,
+          bouncedVisits: true,
+          visitsByCampaign: true,
+          exitsByPath: true,
         },
       }),
       this.prisma.integration.findUnique({
@@ -105,6 +130,10 @@ export class VisibilityService {
       this.topQueries(siteId, from, to),
       this.periodTotals(siteId, from, to),
       this.periodTotals(siteId, previousFrom, previousTo),
+    ]);
+    const [visitors, previousVisitors] = await Promise.all([
+      this.visitorTotals(siteId, from, to),
+      this.visitorTotals(siteId, previousFrom, previousTo),
     ]);
     // Mêmes recherches sur la période précédente (évolution de la position).
     const previousSearches = searches.length
@@ -156,7 +185,37 @@ export class VisibilityService {
       cities: cityShares(current),
       searches: searchRows(searches, previousSearches, comparable),
       searchesComparable: comparable,
+      advanced: advancedAudience(current, visitors, previousVisitors),
     };
+  }
+
+  /**
+   * Visiteurs distincts ayant accepté la mesure avancée, et ceux qui reviennent (déjà venus
+   * avant la période, ou plusieurs visites pendant). Filtré par `siteId`, index (siteId,
+   * createdAt).
+   */
+  private async visitorTotals(siteId: string, from: string, to: string): Promise<VisitorTotals> {
+    // Colonne `timestamp` sans fuseau, en UTC : bornes en texte UTC (cf. DailyStatsService).
+    const utc = (day: string) =>
+      startOfParisDay(day).toISOString().replace('T', ' ').replace('Z', '');
+    const start = utc(from);
+    const end = utc(addDays(to, 1));
+    const [row] = await this.prisma.$queryRaw<VisitorTotals[]>(
+      Prisma.sql`
+        SELECT COUNT(*)::int AS "visitors",
+               COUNT(*) FILTER (WHERE NOT "isNew" OR "sessions" > 1)::int AS "returning"
+        FROM (
+          SELECT "visitorId", bool_or("isNewVisitor") AS "isNew",
+                 COUNT(DISTINCT "sessionId") AS "sessions"
+          FROM "AnalyticsEvent"
+          WHERE "siteId" = ${siteId}::uuid
+            AND "createdAt" >= ${start}::timestamp AND "createdAt" < ${end}::timestamp
+            AND "type" = 'PAGE_VIEW' AND "visitorId" IS NOT NULL
+          GROUP BY "visitorId"
+        ) v
+      `,
+    );
+    return row ?? { visitors: 0, returning: 0 };
   }
 
   private status(
@@ -352,4 +411,43 @@ function cityShares(rows: readonly DayRow[]): CityShare[] {
   ];
   const shares = percentShares(entries.map((entry) => entry.visits));
   return entries.map((entry, index) => ({ ...entry, share: shares[index] ?? 0 }));
+}
+
+const share = (part: number, total: number) =>
+  total > 0 ? Math.round((part / total) * 100) : null;
+
+/** Mesure avancée de la période (visiteurs ayant accepté), entonnoir et choix du bandeau. */
+export function advancedAudience(
+  rows: readonly DayRow[],
+  visitors: VisitorTotals,
+  previousVisitors: VisitorTotals,
+): AdvancedAudience {
+  const total = (key: keyof DayRow) =>
+    rows.reduce((sum, row) => sum + (typeof row[key] === 'number' ? (row[key] as number) : 0), 0);
+  const accepted = total('consentAccepted');
+  const choices = accepted + total('consentRefused');
+  const campaigns: CampaignVisits[] = [...sumCounts(rows.map((row) => row.visitsByCampaign))]
+    .filter(([campaign, count]) => campaign !== OTHER_KEY && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, PAGES_LIMIT)
+    .map(([campaign, count]) => ({ campaign, visits: count }));
+  const exitPages = [...sumCounts(rows.map((row) => row.exitsByPath))]
+    .filter(([path, count]) => path !== OTHER_KEY && count > 0)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, PAGES_LIMIT)
+    .map(([path, views]) => ({ path, label: sitePageLabel(path), views }));
+  return {
+    consentRate: share(accepted, choices),
+    consentChoices: choices,
+    visitors: { value: visitors.visitors, previous: previousVisitors.visitors },
+    returningRate: share(visitors.returning, visitors.visitors),
+    bounceRate: share(total('bouncedVisits'), total('trackedVisits')),
+    funnel: {
+      visits: total('visits'),
+      formStarts: total('formStarts'),
+      formSubmits: total('formSubmits'),
+    },
+    campaigns,
+    exitPages,
+  };
 }

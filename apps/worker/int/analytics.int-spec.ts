@@ -235,4 +235,42 @@ describe('Statistiques : écriture et agrégation (intégration)', () => {
       expect((await row(onlyLead, dayA))?.leads).toBe(0);
     });
   });
+
+  describe('mesure avancée (consentement)', () => {
+    it('compte visites suivies, rebond, pages de sortie, campagnes, entonnoir et choix', async () => {
+      const siteC = await createSite('Site C');
+      const start = parisMidnight(dayA) + 8 * 3_600_000;
+      const ids = (visitor: string, session: string) => ({
+        visitorId: visitor.padEnd(16, '0'),
+        sessionId: session.padEnd(16, '0'),
+      });
+      const anonymous = { isEntry: false, city: null };
+      await writer.write([
+        // Visite suivie de deux pages, arrivée par une campagne.
+        event(siteC, start, { ...ids('v1', 's1'), isNewVisitor: true, utmCampaign: 'soldes' }),
+        event(siteC, start + 1000, { ...ids('v1', 's1'), path: '/merci', isEntry: false }),
+        // Visite suivie d'une seule page (rebond).
+        event(siteC, start + 2000, { ...ids('v2', 's2'), utmSource: 'facebook' }),
+        // Visiteur anonyme : compté dans les visites, pas dans la mesure avancée.
+        event(siteC, start + 3000),
+        event(siteC, start + 4000, { ...anonymous, type: 'FORM_START' }),
+        event(siteC, start + 5000, { ...anonymous, type: 'CONSENT_ACCEPT' }),
+        event(siteC, start + 6000, { ...anonymous, type: 'CONSENT_ACCEPT' }),
+        event(siteC, start + 7000, { ...anonymous, type: 'CONSENT_REFUSE' }),
+      ]);
+
+      await stats.aggregateDay(dayA);
+
+      expect(await row(siteC, dayA)).toMatchObject({
+        visits: 3,
+        trackedVisits: 2,
+        bouncedVisits: 1,
+        formStarts: 1,
+        consentAccepted: 2,
+        consentRefused: 1,
+        visitsByCampaign: { soldes: 1, facebook: 1 },
+        exitsByPath: { '/merci': 1, '/': 1 },
+      });
+    });
+  });
 });

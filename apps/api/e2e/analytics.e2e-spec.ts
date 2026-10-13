@@ -141,6 +141,27 @@ describe('Statistiques anonymes et écran Visibilité (e2e)', () => {
       expect(await queued()).toHaveLength(120);
     });
 
+    it('mesure avancée : identifiants et campagne gardés, jamais sur un choix du bandeau', async () => {
+      const tracking = { visitorId: 'abcdefghij0123456', sessionId: 'klmnopqrst0123456' };
+      await collect({
+        type: 'PAGE_VIEW',
+        entry: true,
+        utmCampaign: 'soldes',
+        tracking: { ...tracking, newVisitor: true },
+      }).expect(204);
+      await collect({ type: 'CONSENT_ACCEPT', tracking }).expect(204);
+      await collect({ type: 'PAGE_VIEW', tracking: { visitorId: 'x<y', sessionId: 'z' } }).expect(
+        400,
+      );
+      const [view, choice] = await queued();
+      expect(view).toMatchObject({
+        ...tracking,
+        isNewVisitor: true,
+        utmCampaign: 'soldes',
+      });
+      expect(choice).toMatchObject({ type: 'CONSENT_ACCEPT', visitorId: null, sessionId: null });
+    });
+
     it('refuse un appel sans le jeton interne', async () => {
       await e2e
         .http()
@@ -176,7 +197,31 @@ describe('Statistiques anonymes et écran Visibilité (e2e)', () => {
           desktopVisits: 3,
           pageViewsByPath: { '/': 20, '/merci': 6 },
           visitsByCity: { Orléans: 6, Olivet: 2, '*': 2 },
+          formSubmits: 1,
+          formStarts: 3,
+          consentAccepted: 3,
+          consentRefused: 1,
+          trackedVisits: 4,
+          bouncedVisits: 1,
+          visitsByCampaign: { soldes: 2, '*': 1 },
+          exitsByPath: { '/merci': 3, '/': 1 },
         },
+      });
+      // Visiteurs ayant accepté : l'un revient (deux visites), l'autre est nouveau.
+      const at = new Date();
+      const view = (visitorId: string, sessionId: string, isNewVisitor: boolean) => ({
+        siteId: siteA,
+        type: 'PAGE_VIEW' as const,
+        path: '/',
+        trafficSource: 'DIRECT' as const,
+        device: 'MOBILE' as const,
+        visitorId: visitorId.padEnd(16, '0'),
+        sessionId: sessionId.padEnd(16, '0'),
+        isNewVisitor,
+        createdAt: at,
+      });
+      await e2e.prisma.analyticsEvent.createMany({
+        data: [view('v1', 's1', true), view('v1', 's2', false), view('v2', 's3', true)],
       });
       await e2e.prisma.searchQueryStat.create({
         data: {
@@ -220,6 +265,19 @@ describe('Statistiques anonymes et écran Visibilité (e2e)', () => {
       });
       // Google n'est pas configuré en e2e.
       expect(body.searchConsole.state).toBe('UNAVAILABLE');
+      expect(body.advanced).toEqual({
+        consentRate: 75,
+        consentChoices: 4,
+        visitors: { value: 2, previous: 0 },
+        returningRate: 50,
+        bounceRate: 25,
+        funnel: { visits: 10, formStarts: 3, formSubmits: 1 },
+        campaigns: [{ campaign: 'soldes', visits: 2 }],
+        exitPages: [
+          { path: '/merci', label: 'Demande envoyée', views: 3 },
+          { path: '/', label: 'Accueil', views: 1 },
+        ],
+      });
     });
 
     it('ne montre jamais les statistiques d’un autre site', async () => {

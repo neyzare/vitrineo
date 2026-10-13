@@ -1,13 +1,23 @@
 /**
- * Statistiques anonymes des sites clients (sans cookie, sans IP, sans identifiant) : contrats
- * de la collecte (script du site → serveur de rendu → API interne) et de l'écran Visibilité.
+ * Statistiques des sites clients : contrats de la collecte (script du site → serveur de rendu
+ * → API interne) et de l'écran Visibilité. Par défaut anonymes (sans cookie, sans IP, sans
+ * identifiant) ; avec le consentement du visiteur (bandeau), un identifiant aléatoire propre
+ * au site permet la mesure avancée (visiteurs récurrents, rebond, campagnes).
  */
 import type { DeviceType } from './enums';
 import type { IsoDate, IsoDateTime } from './models';
 import type { DashboardPeriod } from './dashboard';
 
 /** Événements envoyés par le script des sites (FORM_SUBMIT est enregistré par l'API). */
-export const SITE_EVENT_TYPES = ['PAGE_VIEW', 'CALL_CLICK', 'EMAIL_CLICK', 'ENGAGEMENT'] as const;
+export const SITE_EVENT_TYPES = [
+  'PAGE_VIEW',
+  'CALL_CLICK',
+  'EMAIL_CLICK',
+  'ENGAGEMENT',
+  'FORM_START',
+  'CONSENT_ACCEPT',
+  'CONSENT_REFUSE',
+] as const;
 export type SiteEventType = (typeof SITE_EVENT_TYPES)[number];
 
 export const ANALYTICS_LIMITS = {
@@ -15,12 +25,26 @@ export const ANALYTICS_LIMITS = {
   referrer: 500,
   userAgent: 500,
   city: 80,
+  /** Valeurs utm_* gardées. */
+  campaign: 100,
   /** Temps passé retenu par envoi (au-delà : onglet oublié au premier plan). */
   engagedSecondsMax: 1800,
   /** Chemins et communes gardés par jour dans DailyStat ; le reste est regroupé sous « * ». */
   pathsPerDay: 50,
   citiesPerDay: 20,
+  campaignsPerDay: 20,
 } as const;
+
+/** Identifiants aléatoires du visiteur et de la visite (mesure avancée, avec consentement). */
+export const TRACKING_ID = /^[a-z0-9]{16,32}$/;
+
+/** Mesure avancée : présente seulement si le visiteur a accepté dans le bandeau. */
+export interface CollectTracking {
+  visitorId: string;
+  sessionId: string;
+  /** Première visite de ce visiteur sur le site. */
+  newVisitor?: boolean;
+}
 
 /** Clé des chemins ou communes regroupés (hors pages connues, au-delà des limites). */
 export const OTHER_KEY = '*';
@@ -81,6 +105,14 @@ export interface InternalCollectRequest {
   userAgent?: string;
   /** Commune estimée par le CDN (en-tête de confiance), jamais l'IP. */
   city?: string;
+  /**
+   * Page d'entrée : paramètres utm_* de l'adresse (provenance de la visite, comme le référent :
+   * mesure exemptée, sans identifiant).
+   */
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
+  tracking?: CollectTracking;
 }
 
 // ---------------------------------------------------------------------------
@@ -176,6 +208,33 @@ export interface SearchQueryRow {
   positionChange: number | null;
 }
 
+/** Campagne (utm_campaign, sinon utm_source) et ses visites. */
+export interface CampaignVisits {
+  campaign: string;
+  visits: number;
+}
+
+/**
+ * Mesure avancée : seulement les visiteurs ayant accepté dans le bandeau. Les parts sont en
+ * pourcentage entier, `null` sans donnée.
+ */
+export interface AdvancedAudience {
+  /** Choix exprimés dans le bandeau : part d'acceptation. */
+  consentRate: number | null;
+  consentChoices: number;
+  /** Visiteurs distincts (ayant accepté) sur la période. */
+  visitors: PeriodValue;
+  /** Part des visiteurs déjà venus avant la période ou revenus pendant. */
+  returningRate: number | null;
+  /** Part des visites suivies d'une seule page. */
+  bounceRate: number | null;
+  /** Entonnoir : visites, formulaires commencés, formulaires envoyés (tous visiteurs). */
+  funnel: { visits: number; formStarts: number; formSubmits: number };
+  campaigns: CampaignVisits[];
+  /** Pages où se terminent les visites suivies (6 au plus). */
+  exitPages: PageViews[];
+}
+
 export interface VisibilityResponse {
   period: DashboardPeriod;
   from: IsoDate;
@@ -200,6 +259,7 @@ export interface VisibilityResponse {
   searches: SearchQueryRow[];
   /** La période précédente a des données Search Console : l'évolution a un sens. */
   searchesComparable: boolean;
+  advanced: AdvancedAudience;
 }
 
 /** Réponse de `POST /sites/:siteId/integrations/search-console` : page de Google à ouvrir. */

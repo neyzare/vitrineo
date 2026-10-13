@@ -115,6 +115,10 @@ export interface Lead {
   searchQuery: string | null;
   landingPath: string | null;
   pagesViewed: string[];
+  /** Avec le consentement du visiteur : campagne, visites et première visite avant la demande. */
+  campaign: string | null;
+  visitCount: number | null;
+  firstVisitAt: IsoDateTime | null;
   status: LeadStatus;
   amountCents: number | null;
   nextFollowUpAt: IsoDateTime | null;
