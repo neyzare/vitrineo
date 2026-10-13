@@ -35,8 +35,10 @@ import { LegalPage } from './legal-page';
         <p>
           Sont joints à votre demande, pour savoir comment vous avez trouvé le site : la page depuis
           laquelle vous l’envoyez et sa provenance (moteur de recherche, carte, lien direct), telle
-          que votre navigateur l’indique. Rien n’est stocké sur votre appareil pour cela, et rien
-          n’est joint si votre navigateur demande à ne pas être suivi.
+          que votre navigateur l’indique. Rien n’est joint si votre navigateur demande à ne pas être
+          suivi. Si vous avez accepté la mesure avancée (voir « Cookies et traceurs »), s’y ajoutent
+          les pages consultées pendant votre visite, la campagne qui vous a amené, le nombre de vos
+          visites et la date de la première.
         </p>
         <p>
           Base légale : les mesures précontractuelles prises à votre demande (article 6.1.b du
@@ -63,17 +65,34 @@ import { LegalPage } from './legal-page';
       <section>
         <h2>Cookies et traceurs</h2>
         <p>
-          Ce site ne dépose aucun cookie et n’utilise aucun traceur publicitaire ou de réseau social
-          : c’est pourquoi aucun bandeau ne vous demande votre accord.
+          Ce site ne dépose aucun cookie et n’utilise aucun traceur publicitaire ou de réseau
+          social. Les informations ci-dessous sont gardées dans le stockage de votre navigateur,
+          jamais transmises à un tiers ni croisées avec d’autres sites.
         </p>
         <p>
-          La mesure d’audience est anonyme et réservée à ce site, ce qui la dispense de consentement
-          (lignes directrices de la CNIL) : aucune adresse IP n’est conservée et aucun identifiant
-          ne permet de vous suivre d’une visite à l’autre. Pour distinguer la première page d’une
-          visite et sa provenance, elle garde une information dans la mémoire de l’onglet de votre
-          navigateur (stockage de session), effacée à sa fermeture. Les statistiques brutes sont
-          conservées 13 mois au plus. Pour ne pas être mesuré, activez l’option « Ne pas me suivre »
-          ou Global Privacy Control de votre navigateur : ce site la respecte.
+          <strong>Mesure d’audience anonyme (sans consentement).</strong> Elle est réservée à ce
+          site, ce qui la dispense de consentement (lignes directrices de la CNIL) : aucune adresse
+          IP n’est conservée et aucun identifiant ne permet de vous suivre d’une visite à l’autre.
+          Pour distinguer la première page d’une visite, sa provenance et la campagne qui vous amène
+          (paramètres « utm » du lien), elle garde une information dans la mémoire de l’onglet
+          (stockage de session), effacée à sa fermeture.
+        </p>
+        <p>
+          <strong>Mesure avancée (avec votre accord).</strong> Si vous cliquez sur « Accepter » dans
+          le bandeau, un identifiant aléatoire propre à ce site est gardé dans votre navigateur 13
+          mois au plus, sans prolongation, avec le nombre de vos visites et la date de la première.
+          Il permet de savoir si vous revenez, quelles pages vous consultez au cours d’une visite,
+          et de rattacher ces informations à votre demande de contact. Finalité : comprendre ce qui
+          amène les visiteurs à prendre contact et améliorer le site. Base légale : votre
+          consentement (article 82 de la loi Informatique et Libertés, article 6.1.a du RGPD). Votre
+          choix est gardé 6 mois ; vous pouvez le changer à tout moment avec le lien « Gérer les
+          cookies » en bas de page : un refus efface l’identifiant. Refuser n’a aucune conséquence
+          sur l’utilisation du site.
+        </p>
+        <p>
+          Les statistiques brutes sont conservées 13 mois au plus. Pour n’être mesuré d’aucune
+          façon, activez l’option « Ne pas me suivre » ou Global Privacy Control de votre navigateur
+          : ce site la respecte, et le bandeau ne s’affiche pas.
         </p>
         <p>
           Le formulaire est protégé contre les envois automatiques par Cloudflare Turnstile, un

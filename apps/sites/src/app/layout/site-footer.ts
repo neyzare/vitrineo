@@ -94,6 +94,15 @@ import { isSignature } from '../signature/signature';
           class="inline-flex min-h-11 items-center hover:text-surface"
           >Confidentialité</a
         >
+        <!-- Affiché par le script du site : rouvre le bandeau pour changer d'avis. -->
+        <button
+          type="button"
+          data-consent-open
+          hidden
+          class="inline-flex min-h-11 cursor-pointer items-center hover:text-surface"
+        >
+          Gérer les cookies
+        </button>
         <span class="hidden flex-1 sm:block"></span>
         <span class="py-3">Site réalisé avec Vitrio</span>
       </div>

@@ -22,8 +22,11 @@ describe('toLeadRequest', () => {
         isUrgent: 'oui',
         landingPath: '/',
         referrer: 'https://www.google.com/',
-        // Ancienne page encore en cache : le parcours n'est plus transmis (traceur non exempté).
-        pagesViewed: '/,/mentions-legales',
+        // Mesure avancée (visiteur ayant accepté) : chemins hors du site ou invalides écartés.
+        pagesViewed: '/,/mentions-legales,https://ailleurs.fr/,/x y',
+        campaign: 'soldes-hiver',
+        visitCount: '3',
+        firstVisitAt: '2026-09-01T10:00:00.000Z',
         'cf-turnstile-response': 'jeton-turnstile',
       },
       'plomberie-martin.fr',
@@ -39,6 +42,10 @@ describe('toLeadRequest', () => {
       isUrgent: true,
       landingPath: '/',
       referrer: 'https://www.google.com/',
+      pagesViewed: ['/', '/mentions-legales'],
+      campaign: 'soldes-hiver',
+      visitCount: 3,
+      firstVisitAt: '2026-09-01T10:00:00.000Z',
       turnstileToken: 'jeton-turnstile',
     });
   });

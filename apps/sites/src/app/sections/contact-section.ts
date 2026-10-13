@@ -246,9 +246,14 @@ const FIELD =
           <input id="demande-piege" name="hp_ref" tabindex="-1" autocomplete="off" />
         </p>
         <!-- Page affichée et sa provenance, complétées par le script du site s'il s'exécute
-             (sans stockage, jamais si le navigateur refuse le suivi). -->
+             (jamais si le navigateur refuse le suivi). Parcours, campagne et visites : seulement
+             avec le consentement du visiteur (bandeau). -->
         <input type="hidden" name="landingPath" />
         <input type="hidden" name="referrer" />
+        <input type="hidden" name="pagesViewed" />
+        <input type="hidden" name="campaign" />
+        <input type="hidden" name="visitCount" />
+        <input type="hidden" name="firstVisitAt" />
 
         @if (turnstileSiteKey) {
           <noscript>

@@ -4,13 +4,14 @@ import { siteColor } from '@vitrio/shared-types';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';
+import { ConsentBanner } from './consent-banner';
 import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 
 /** Gabarit commun aux pages d'un site : couleur, typographie, en-tête, contenu, pied de page. */
 @Component({
   selector: 'vs-site-shell',
-  imports: [RouterLink, RouterOutlet, SiteHeader, SiteFooter],
+  imports: [RouterLink, RouterOutlet, SiteHeader, SiteFooter, ConsentBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'flex min-h-dvh flex-col',
@@ -36,6 +37,7 @@ import { SiteHeader } from './site-header';
       <router-outlet />
     </main>
     <vs-site-footer />
+    <vs-consent-banner />
   `,
 })
 export class SiteShell {

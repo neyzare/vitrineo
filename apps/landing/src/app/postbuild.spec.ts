@@ -11,6 +11,12 @@ import {
 } from '../../scripts/postbuild.mjs';
 
 describe('post-traitement du build', () => {
+  it('garde le script de mesure et du bandeau de consentement', () => {
+    const html =
+      '<head><script src="/site.js" defer></script><script src="main.js"></script></head>';
+    expect(stripClientScripts(html)).toBe('<head><script src="/site.js" defer></script></head>');
+  });
+
   it('retire les scripts et préchargements, garde les données structurées', () => {
     const html =
       '<head><link rel="modulepreload" href="chunk.js"><script type="application/ld+json">{"a":1}</script>' +

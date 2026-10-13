@@ -30,6 +30,17 @@ import { NAV_LINKS, type NavLink } from './nav-links';
               >{{ link.label }}</a
             >
           }
+          @if (column.title === 'Légal') {
+            <!-- Affiché par /site.js : rouvre le bandeau pour changer d'avis. -->
+            <button
+              type="button"
+              data-consent-open
+              hidden
+              class="cursor-pointer py-2.5 text-left text-sm text-neutral hover:text-surface lg:py-0.5"
+            >
+              Gérer les cookies
+            </button>
+          }
         </nav>
       }
     </footer>

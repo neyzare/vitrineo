@@ -10,7 +10,10 @@ puis servie en fichiers statiques par le CDN, sur le domaine principal (`vitrio.
   critique de tous les sites clients.
 - La landing est la même pour tous : Angular la rend une fois au build (`outputMode: static`,
   toutes les routes en `RenderMode.Prerender`), sans hydratation. Aucun serveur Node à faire
-  tourner, aucun JavaScript dans le navigateur.
+  tourner. Seul JavaScript dans le navigateur : `/site.js`, le script des sites clients (mesure
+  d'audience et bandeau de consentement), servi avec `/collect` par apps/sites via le Caddy
+  d'entrée. Les statistiques vont dans le site Vitrio désigné par `LANDING_SITE_ID` (écran
+  Visibilité de ce site) ; sans cette variable, elles sont ignorées.
 
 ## Build
 
@@ -18,7 +21,7 @@ puis servie en fichiers statiques par le CDN, sur le domaine principal (`vitrio.
 
 1. `landing:build-site:production` : build Angular et pré-rendu des routes (`/`,
    `/mentions-legales`, `/confidentialite`, `/cgv`, `/404`) dans `dist/apps/landing/browser` ;
-2. `scripts/postbuild.mjs` : retire les `<script>` (sauf JSON-LD) et les fichiers du rendu
+2. `scripts/postbuild.mjs` : retire les `<script>` (sauf JSON-LD et `/site.js`) et les fichiers du rendu
    navigateur, copie la 404 en `404.html`, écrit `sitemap.xml` et `robots.txt`.
 
 Deux configurations :

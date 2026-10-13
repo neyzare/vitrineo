@@ -17,11 +17,14 @@ import {
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Retire les `<script>` (sauf JSON-LD) et les préchargements de modules. */
+/**
+ * Retire les `<script>` Angular et les préchargements de modules. Restent le JSON-LD et
+ * `/site.js` (mesure d'audience et bandeau de consentement, servi par apps/sites).
+ */
 export function stripClientScripts(html) {
   return html
     .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, attributes) =>
-      /type="application\/ld\+json"/i.test(attributes) ? tag : '',
+      /type="application\/ld\+json"|src="\/site\.js"/i.test(attributes) ? tag : '',
     )
     .replace(/<link\b[^>]*rel="modulepreload"[^>]*>/gi, '');
 }

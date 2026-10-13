@@ -33,6 +33,32 @@ describe('toCollectRequest', () => {
     });
   });
 
+  it('mesure avancée : identifiants valides seulement, jamais sur un choix du bandeau', () => {
+    const ids = { u: 'abcdefghij0123456', k: 'klmnopqrst0123456' };
+    expect(toCollectRequest({ t: 'V', p: '/', e: 1, n: 1, ...ids }, context)?.tracking).toEqual({
+      visitorId: ids.u,
+      sessionId: ids.k,
+      newVisitor: true,
+    });
+    expect(
+      toCollectRequest({ t: 'V', p: '/', u: 'X<script>', k: ids.k }, context),
+    ).not.toHaveProperty('tracking');
+    expect(toCollectRequest({ t: 'A', p: '/', ...ids }, context)).toMatchObject({
+      type: 'CONSENT_ACCEPT',
+    });
+    expect(toCollectRequest({ t: 'A', p: '/', ...ids }, context)).not.toHaveProperty('tracking');
+  });
+
+  it('campagne : page d’entrée seulement, nettoyée', () => {
+    const c = [' Facebook ', 'cpc', 'Soldes\u0000Hiver'];
+    expect(toCollectRequest({ t: 'V', p: '/', e: 1, c }, context)).toMatchObject({
+      utmSource: 'facebook',
+      utmMedium: 'cpc',
+      utmCampaign: 'soldeshiver',
+    });
+    expect(toCollectRequest({ t: 'V', p: '/', c }, context)).not.toHaveProperty('utmSource');
+  });
+
   it('borne le temps passé et refuse un temps absurde', () => {
     expect(toCollectRequest({ t: 'E', p: '/', s: 99_999 }, context)?.seconds).toBe(1800);
     expect(toCollectRequest({ t: 'E', p: '/', s: 0 }, context)).toBeNull();

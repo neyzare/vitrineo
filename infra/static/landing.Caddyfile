@@ -1,5 +1,6 @@
-# Landing pré-rendue (apps/landing) derrière le Caddy d'entrée, en HTTP. Aucune page ne
-# contient de JavaScript : CSP sans script (docs/architecture/landing.md).
+# Landing pré-rendue (apps/landing) derrière le Caddy d'entrée, en HTTP. Seul JavaScript :
+# /site.js (mesure d'audience et bandeau de consentement), servi par apps/sites via le Caddy
+# d'entrée, comme /collect (docs/architecture/landing.md).
 {
 	auto_https off
 	admin off
@@ -17,7 +18,7 @@
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 		-Server
 	}
 	@hashed path_regexp \-[A-Z0-9]{8}\.(css|woff2?)$

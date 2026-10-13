@@ -1,11 +1,11 @@
 // Minifie le script des sites (src/tracker/site.js) vers public/site.js, servi tel quel.
-// Échoue si le résultat dépasse 1 ko : le script doit rester minuscule (étape 08).
+// Échoue si le résultat dépasse 3 ko : le script doit rester minuscule (étape 08, bandeau).
 import { build } from 'esbuild';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MAX_BYTES = 1024;
+const MAX_BYTES = 3072;
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const result = await build({

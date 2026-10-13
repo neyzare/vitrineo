@@ -1,9 +1,11 @@
 import {
   ANALYTICS_LIMITS,
+  type CollectTracking,
   type InternalCollectRequest,
   INTERNAL_TOKEN_HEADER,
   SITE_PATH,
   type SiteEventType,
+  TRACKING_ID,
 } from '@vitrio/shared-types';
 import type { InternalApiEnv } from './env';
 
@@ -16,6 +18,9 @@ const EVENT_TYPES: Readonly<Record<string, SiteEventType>> = {
   C: 'CALL_CLICK',
   M: 'EMAIL_CLICK',
   E: 'ENGAGEMENT',
+  F: 'FORM_START',
+  A: 'CONSENT_ACCEPT',
+  R: 'CONSENT_REFUSE',
   CALL_CLICK: 'CALL_CLICK',
   EMAIL_CLICK: 'EMAIL_CLICK',
 };
@@ -50,6 +55,8 @@ export function toCollectRequest(
     if (!Number.isFinite(value) || value < 1) return null;
     seconds = Math.min(Math.round(value), ANALYTICS_LIMITS.engagedSecondsMax);
   }
+  const entry = type === 'PAGE_VIEW' && (data['e'] === 1 || data['e'] === true);
+  const tracking = trackingOf(data, type);
   const rawReferrer = data['r'] ?? data['referrer'];
   const referrer =
     typeof rawReferrer === 'string' ? rawReferrer.slice(0, ANALYTICS_LIMITS.referrer) : '';
@@ -59,12 +66,53 @@ export function toCollectRequest(
     type,
     path,
     ...(referrer ? { referrer } : {}),
-    ...(type === 'PAGE_VIEW' && (data['e'] === 1 || data['e'] === true) ? { entry: true } : {}),
+    ...(entry ? { entry: true } : {}),
     ...(seconds ? { seconds } : {}),
     ...(context.userAgent
       ? { userAgent: context.userAgent.slice(0, ANALYTICS_LIMITS.userAgent) }
       : {}),
     ...(context.city ? { city: context.city } : {}),
+    ...(entry ? campaignOf(data) : {}),
+    ...(tracking ? { tracking } : {}),
+  };
+}
+
+/**
+ * Mesure avancée, envoyée par le script seulement si le visiteur a accepté : identifiants
+ * aléatoires (`u` visiteur, `k` visite) et première visite (`n`). Jamais sur les choix du
+ * bandeau.
+ */
+function trackingOf(data: Record<string, unknown>, type: SiteEventType): CollectTracking | null {
+  const visitorId = data['u'];
+  const sessionId = data['k'];
+  if (type === 'CONSENT_ACCEPT' || type === 'CONSENT_REFUSE') return null;
+  if (typeof visitorId !== 'string' || !TRACKING_ID.test(visitorId)) return null;
+  if (typeof sessionId !== 'string' || !TRACKING_ID.test(sessionId)) return null;
+  return {
+    visitorId,
+    sessionId,
+    ...(type === 'PAGE_VIEW' && data['n'] === 1 ? { newVisitor: true } : {}),
+  };
+}
+
+/** Campagne d'une page d'entrée (`c` : [utm_source, utm_medium, utm_campaign]), nettoyée. */
+function campaignOf(data: Record<string, unknown>) {
+  const utm = Array.isArray(data['c']) ? (data['c'] as unknown[]) : [];
+  const value = (index: number) => {
+    const raw = utm[index];
+    if (typeof raw !== 'string') return undefined;
+    const clean = raw
+      .replace(/[\p{Cc}]/gu, '')
+      .trim()
+      .toLowerCase()
+      .slice(0, ANALYTICS_LIMITS.campaign);
+    return clean || undefined;
+  };
+  const [utmSource, utmMedium, utmCampaign] = [value(0), value(1), value(2)];
+  return {
+    ...(utmSource ? { utmSource } : {}),
+    ...(utmMedium ? { utmMedium } : {}),
+    ...(utmCampaign ? { utmCampaign } : {}),
   };
 }
 

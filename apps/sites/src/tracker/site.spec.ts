@@ -2,16 +2,21 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
- * Script des sites : mesure d'audience exemptée de consentement (aucun bandeau). Le stockage de
- * l'onglet ne garde que la provenance ; rien n'est mesuré si le navigateur refuse le suivi.
+ * Script des sites : mesure exemptée par défaut (provenance seule dans l'onglet), mesure
+ * avancée seulement après « Accepter » dans le bandeau, rien si le navigateur refuse le suivi.
  */
 const source = readFileSync(resolve(__dirname, 'site.js'), 'utf8');
 
+type Beacon = Record<string, unknown>;
+
 function run(privacy: { gpc?: boolean; dnt?: string } = {}) {
-  sessionStorage.clear();
   document.body.innerHTML = `<form data-lead-form>
-    <input name="landingPath" /><input name="referrer" /></form>`;
-  const beacons: unknown[] = [];
+    <input name="landingPath" /><input name="referrer" /><input name="pagesViewed" />
+    <input name="campaign" /><input name="visitCount" /><input name="firstVisitAt" /></form>
+    <section data-consent hidden><button data-choice="0"></button>
+    <button data-choice="1"></button></section>
+    <button data-consent-open hidden></button>`;
+  const beacons: Beacon[] = [];
   Object.defineProperty(navigator, 'globalPrivacyControl', {
     value: privacy.gpc ?? false,
     configurable: true,
@@ -21,7 +26,7 @@ function run(privacy: { gpc?: boolean; dnt?: string } = {}) {
     configurable: true,
   });
   Object.defineProperty(navigator, 'sendBeacon', {
-    value: (_url: string, body: string) => beacons.push(JSON.parse(body)),
+    value: (_url: string, body: string) => beacons.push(JSON.parse(body) as Beacon),
     configurable: true,
   });
   new Function(source)();
@@ -29,21 +34,75 @@ function run(privacy: { gpc?: boolean; dnt?: string } = {}) {
     string,
     HTMLInputElement
   >;
-  return { beacons, form };
+  const banner = document.querySelector<HTMLElement>('[data-consent]') as HTMLElement;
+  const click = (choice: '0' | '1') =>
+    document.querySelector<HTMLButtonElement>(`[data-choice="${choice}"]`)?.click();
+  return { beacons, form, banner, click };
 }
 
 describe('script des sites', () => {
-  it('ne garde dans l’onglet que la provenance de la visite, sans le parcours', () => {
-    const { form } = run();
+  beforeEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
+  });
+
+  it('sans choix : bandeau affiché, mesure anonyme, seule la provenance dans l’onglet', () => {
+    const { beacons, form, banner } = run();
+    expect(banner.hidden).toBe(false);
     const stored = JSON.parse(sessionStorage.getItem('vitrio-visite') ?? 'null') as object;
     expect(Object.keys(stored)).toEqual(['r']);
+    expect(localStorage.getItem('vitrio-id')).toBeNull();
+    expect(beacons[0]).toMatchObject({ t: 'V', e: 1 });
+    expect(beacons[0]).not.toHaveProperty('u');
     expect(form['landingPath']?.value).toBe(location.pathname);
+    expect(form['pagesViewed']?.value).toBe('');
+  });
+
+  it('après « Accepter » : identifiant, visite et historique joints aux statistiques et au formulaire', () => {
+    run().click('1');
+    expect(JSON.parse(localStorage.getItem('vitrio-consent') ?? '{}')).toMatchObject({ a: 1 });
+    const { beacons, form, banner } = run();
+    expect(banner.hidden).toBe(true);
+    const view = beacons.find((beacon) => beacon['t'] === 'V');
+    expect(view?.['u']).toMatch(/^[a-z0-9]{16,32}$/);
+    expect(view?.['k']).toMatch(/^[a-z0-9]{16,32}$/);
+    expect(form['pagesViewed']?.value).toBe(location.pathname);
+    expect(form['visitCount']?.value).toBe('1');
+    expect(Number.isNaN(Date.parse(form['firstVisitAt']?.value ?? ''))).toBe(false);
+  });
+
+  it('le choix est compté sans identifiant', () => {
+    const { beacons, click } = run();
+    click('1');
+    expect(beacons.at(-1)).toEqual(expect.objectContaining({ t: 'A' }));
+    expect(beacons.at(-1)).not.toHaveProperty('u');
+  });
+
+  it('« Refuser » efface l’identifiant et le parcours', () => {
+    run().click('1');
+    const { beacons, form, click } = run();
+    click('0');
+    expect(beacons.at(-1)).toMatchObject({ t: 'R' });
+    expect(localStorage.getItem('vitrio-id')).toBeNull();
+    expect(Object.keys(JSON.parse(sessionStorage.getItem('vitrio-visite') ?? '{}'))).toEqual(['r']);
+    expect(form['pagesViewed']?.value).toBe('');
+  });
+
+  it('un choix de plus de 6 mois est redemandé', () => {
+    localStorage.setItem(
+      'vitrio-consent',
+      JSON.stringify({ a: 1, t: Date.now() - 200 * 86_400_000 }),
+    );
+    const { banner, beacons } = run();
+    expect(banner.hidden).toBe(false);
+    expect(beacons[0]).not.toHaveProperty('u');
   });
 
   it('ne mesure ni ne stocke rien si le navigateur refuse le suivi', () => {
     for (const privacy of [{ gpc: true }, { dnt: '1' }]) {
-      const { beacons, form } = run(privacy);
+      const { beacons, form, banner } = run(privacy);
       expect(beacons).toEqual([]);
+      expect(banner.hidden).toBe(true);
       expect(sessionStorage.getItem('vitrio-visite')).toBeNull();
       expect(form['landingPath']?.value).toBe('');
     }

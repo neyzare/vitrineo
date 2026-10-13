@@ -40,6 +40,15 @@ export function toLeadRequest(
   const email = text(body, 'email', LEAD_FORM_LIMITS.email);
   const city = text(body, 'city', LEAD_FORM_LIMITS.city);
   const turnstileToken = text(body, 'cf-turnstile-response', LEAD_FORM_LIMITS.turnstileToken);
+  // Remplis par le script seulement avec le consentement du visiteur (mesure avancée).
+  const pagesViewed = text(body, 'pagesViewed', 2_000)
+    .split(',')
+    .map((path) => path.trim())
+    .filter((path) => SITE_PATH.test(path) && path.length <= LEAD_FORM_LIMITS.path)
+    .slice(-LEAD_FORM_LIMITS.pagesViewed);
+  const campaign = text(body, 'campaign', LEAD_FORM_LIMITS.campaign);
+  const visitCount = Number(text(body, 'visitCount', 6));
+  const firstVisitAt = text(body, 'firstVisitAt', 30);
   return {
     host,
     clientIp,
@@ -52,6 +61,12 @@ export function toLeadRequest(
     isUrgent: body['isUrgent'] === 'oui',
     ...(SITE_PATH.test(landingPath) ? { landingPath } : {}),
     ...(referrer ? { referrer } : {}),
+    ...(pagesViewed.length ? { pagesViewed } : {}),
+    ...(campaign ? { campaign } : {}),
+    ...(Number.isInteger(visitCount) && visitCount >= 1 && visitCount <= 10_000
+      ? { visitCount }
+      : {}),
+    ...(firstVisitAt && !Number.isNaN(Date.parse(firstVisitAt)) ? { firstVisitAt } : {}),
     ...(turnstileToken ? { turnstileToken } : {}),
     ...(userAgent ? { userAgent: userAgent.slice(0, 500) } : {}),
   };

@@ -60,11 +60,19 @@
 	}
 }
 
-# Domaine nu de Vitrio : la landing (apps/landing).
+# Domaine nu de Vitrio : la landing (apps/landing). Son script de mesure et de bandeau
+# (/site.js) et ses statistiques (/collect) passent par apps/sites, comme sur les sites des
+# clients ; l'API les range dans le site LANDING_SITE_ID.
 {$SITES_BASE_DOMAIN} {
 	import wildcard_tls
-	encode zstd gzip
-	reverse_proxy landing:80
+	@tracker path /site.js /collect
+	handle @tracker {
+		import sites
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy landing:80
+	}
 }
 
 # www.<domaine de Vitrio> : redirigé vers le domaine nu (sinon pris par le bloc générique).
