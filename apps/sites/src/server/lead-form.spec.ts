@@ -22,7 +22,8 @@ describe('toLeadRequest', () => {
         isUrgent: 'oui',
         landingPath: '/',
         referrer: 'https://www.google.com/',
-        pagesViewed: '/,/mentions-legales,https://ailleurs.fr/,/x y',
+        // Ancienne page encore en cache : le parcours n'est plus transmis (traceur non exempté).
+        pagesViewed: '/,/mentions-legales',
         'cf-turnstile-response': 'jeton-turnstile',
       },
       'plomberie-martin.fr',
@@ -38,7 +39,6 @@ describe('toLeadRequest', () => {
       isUrgent: true,
       landingPath: '/',
       referrer: 'https://www.google.com/',
-      pagesViewed: ['/', '/mentions-legales'],
       turnstileToken: 'jeton-turnstile',
     });
   });

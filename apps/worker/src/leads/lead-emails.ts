@@ -152,8 +152,8 @@ export function layout(options: {
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <!-- Polices de la marque (Apple Mail, iOS) ; les autres clients prennent la pile de repli. -->
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=Figtree:wght@400;600&amp;display=swap" rel="stylesheet">
+    <!-- Polices du système uniquement : un appel à Google Fonts transmettrait l'adresse IP du
+         lecteur à Google à chaque ouverture (aucune police distante dans les e-mails). -->
     <style>
       @media (max-width: 480px) {
         .vt-block { padding: 20px !important; }

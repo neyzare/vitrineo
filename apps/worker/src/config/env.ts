@@ -41,7 +41,8 @@ export const workerEnvSchema = z
     TOKEN_ENCRYPTION_KEY_VERSION: z.coerce.number().int().positive().default(1),
     TOKEN_ENCRYPTION_OLD_KEYS: optionalString,
     /** Mois d'événements bruts gardés (déjà résumés dans DailyStat), 2 au minimum. */
-    ANALYTICS_RAW_RETENTION_MONTHS: z.coerce.number().int().min(2).default(13),
+    // Mesure d'audience exemptée de consentement (CNIL) : 25 mois de conservation au plus.
+    ANALYTICS_RAW_RETENTION_MONTHS: z.coerce.number().int().min(2).max(25).default(13),
     /** Stockage des photos (S3_*, voir libs/server/storage) ; sans lui, photos non traitées. */
     ...storageEnvShape,
     /**
