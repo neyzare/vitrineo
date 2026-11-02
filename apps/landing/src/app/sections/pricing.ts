@@ -42,6 +42,14 @@ export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
   ],
 };
 
+/** Formule « Sur devis » : hors abonnement Stripe, négociée par e-mail. */
+export const QUOTE_HIGHLIGHTS: readonly string[] = [
+  'Tout Premium',
+  'Plusieurs sites ou établissements',
+  'Interlocuteur dédié',
+  'Développements sur mesure',
+];
+
 /** Tarifs (maquette Main) : prix et accroches repris des formules réelles (`PLAN_DETAILS`). */
 @Component({
   selector: 'vl-pricing',
@@ -104,6 +112,36 @@ export const HIGHLIGHTS: Readonly<Record<PlanId, readonly Highlight[]>> = {
             </ul>
           </li>
         }
+        @if (quoteEmail) {
+          <li
+            class="flex flex-col gap-[18px] rounded-card border border-line bg-surface p-[30px] lg:col-span-3 lg:flex-row lg:items-center lg:gap-10"
+          >
+            <div class="flex flex-col gap-2 lg:w-[300px] lg:shrink-0">
+              <h3 class="font-display text-[22px] leading-[normal] font-bold tracking-[-0.02em]">
+                Sur mesure
+              </h3>
+              <p class="text-[15px] leading-normal text-muted">
+                Plusieurs sites, une enseigne, des besoins particuliers.
+              </p>
+            </div>
+            <ul class="grid flex-1 gap-3 sm:grid-cols-2">
+              @for (item of quoteHighlights; track item) {
+                <li class="flex items-start gap-2.5 text-sm leading-[1.4] text-ink-2">
+                  <span
+                    class="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary"
+                    aria-hidden="true"
+                  >
+                    <ng-icon name="lucideCheck" size="11" strokeWidth="3" />
+                  </span>
+                  <span>{{ item }}</span>
+                </li>
+              }
+            </ul>
+            <a vtButton variant="secondary" class="lg:shrink-0" [href]="'mailto:' + quoteEmail"
+              >Demander un devis</a
+            >
+          </li>
+        }
       </ul>
     </section>
   `,
@@ -113,6 +151,8 @@ export class Pricing {
   protected readonly plans = PLAN_IDS;
   protected readonly details = PLAN_DETAILS;
   protected readonly highlights = HIGHLIGHTS;
+  protected readonly quoteHighlights = QUOTE_HIGHLIGHTS;
+  protected readonly quoteEmail = this.links.content.quoteEmail;
 
   protected price(plan: PlanId): string {
     return String(PLAN_MONTHLY_PRICE_CENTS[plan] / 100);
