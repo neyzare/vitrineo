@@ -10,6 +10,8 @@ export interface LandingContent {
   trialDays: number | null;
   /** Témoignage d'un vrai client, avec son accord. */
   testimonial: { quote: string; name: string; role: string } | null;
+  /** Adresse de la formule « Sur devis » (carte des tarifs) ; absente : carte masquée. */
+  quoteEmail: string | null;
   /** Pages externes du pied de page et de la navigation ; absentes : liens masqués. */
   links: {
     examples: string | null;
@@ -23,6 +25,7 @@ export const LANDING_CONTENT: LandingContent = {
   customersCount: null,
   trialDays: null,
   testimonial: null,
+  quoteEmail: 'contact@vitrio.fr',
   links: {
     examples: null,
     blog: null,
