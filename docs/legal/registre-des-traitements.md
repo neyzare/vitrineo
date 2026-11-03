@@ -5,8 +5,8 @@
 > mentions entre crochets sont à compléter, les bases légales et les durées à confirmer.
 
 Responsable de traitement : [raison sociale de Vitrio], [adresse], [SIREN].
-Contact pour la protection des données : [adresse e-mail dédiée].
-Dernière mise à jour : 4 octobre 2026.
+Contact pour la protection des données : contact@vitrio.fr.
+Dernière mise à jour : 3 novembre 2026.
 
 Vitrio intervient avec deux rôles :
 
@@ -24,7 +24,7 @@ Vitrio intervient avec deux rôles :
 | Base légale           | Exécution du contrat.                                                                                        |
 | Personnes concernées  | Clients et collaborateurs invités.                                                                           |
 | Données               | Nom, prénom, e-mail, téléphone, empreinte du mot de passe (argon2id), identifiant Google si connexion Google. |
-| Destinataires         | Équipe Vitrio habilitée ; hébergeur [nom, pays].                                                              |
+| Destinataires         | Équipe Vitrio habilitée ; hébergeur Hetzner (Allemagne, UE).                                                              |
 | Durée de conservation | Durée du contrat. Suppression du compte : site hors ligne dès la demande, données effacées par une tâche de fond dans la foulée (reprise automatique chaque nuit en cas d'échec). |
 | Sécurité              | Sessions opaques dont seule l'empreinte est stockée ; jetons d'invitation à usage unique, 7 jours.           |
 
@@ -35,7 +35,7 @@ Vitrio intervient avec deux rôles :
 | Finalité              | Encaisser l'abonnement, produire les factures.                                                  |
 | Base légale           | Exécution du contrat ; obligation légale (comptabilité).                                         |
 | Données               | Formule, statut, résumé de carte (marque, 4 derniers chiffres), factures.                       |
-| Destinataires         | Stripe (prestataire de paiement, [pays, garanties de transfert]).                               |
+| Destinataires         | Stripe (prestataire de paiement, Irlande et États-Unis, clauses contractuelles types, Data Privacy Framework si le prestataire est certifié).                               |
 | Durée de conservation | Factures : conservées chez Stripe ; client Stripe (coordonnées, moyen de paiement) supprimé avec le compte. **À valider par le juriste** : l'article L123-22 du Code de commerce impose 10 ans de conservation à Vitrio, alors que sa copie est effacée. |
 
 ## 3. Site du client et noms de domaine
@@ -45,7 +45,7 @@ Vitrio intervient avec deux rôles :
 | Finalité              | Héberger et publier le site, réserver et renouveler le nom de domaine.                      |
 | Base légale           | Exécution du contrat.                                                                       |
 | Données               | Contenus du site, coordonnées professionnelles, photos (métadonnées EXIF et GPS retirées).  |
-| Destinataires         | Hébergeur et stockage d'images [nom, pays] ; OVHcloud (registrar, France). Domaine acheté par Vitrio : renouvellement coupé à la suppression du compte, le domaine expire à son échéance. |
+| Destinataires         | Hébergeur et stockage d'images Hetzner (Allemagne, UE) ; OVHcloud (registrar, France). Domaine acheté par Vitrio : renouvellement coupé à la suppression du compte, le domaine expire à son échéance. |
 | Durée de conservation | Durée du contrat ; 30 dernières versions du contenu ; effacement à la suppression du compte. |
 
 ## 4. Rédaction et conseils par l'IA
@@ -55,7 +55,7 @@ Vitrio intervient avec deux rôles :
 | Finalité              | Rédiger les textes du site, le rapport mensuel, les conseils et les brouillons de réponse aux avis.                           |
 | Base légale           | Exécution du contrat.                                                                                                         |
 | Données envoyées      | Métier, activité, statistiques agrégées et anonymes, recherches Google. Jamais les coordonnées des prospects ni le nom des auteurs d'avis. |
-| Destinataires         | Anthropic (API Claude, [pays, garanties de transfert, absence d'entraînement sur les données]).                               |
+| Destinataires         | Anthropic (API Claude, États-Unis, clauses contractuelles types, Data Privacy Framework si le prestataire est certifié ; conditions commerciales de l'API : pas d'entraînement sur les données transmises).                               |
 | Durée de conservation | Textes produits : durée du contrat.                                                                                           |
 
 ## 5. Notifications et statistiques de visite
@@ -65,7 +65,7 @@ Vitrio intervient avec deux rôles :
 | Finalité              | Prévenir le client d'une demande, envoyer récaps et rapports ; mesurer l'audience des sites.                                    |
 | Base légale           | Exécution du contrat (préférences réglables dans Paramètres) ; intérêt légitime pour la mesure d'audience anonyme ; consentement du visiteur (article 82 LIL, article 6.1.a RGPD) pour la mesure avancée. |
 | Données               | E-mail et téléphone du client. Mesure anonyme (exemptée, lignes directrices de la CNIL) : statistiques **sans cookie, sans adresse IP stockée, sans identifiant persistant** ; seuls le référent et la campagne (utm) de la première page sont gardés le temps de l'onglet (stockage de session). Mesure avancée, **seulement après « Accepter »** dans le bandeau (« Refuser » au même niveau, choix gardé 6 mois, retrait par « Gérer les cookies ») : identifiant aléatoire propre au site (`localStorage`, 13 mois au plus sans prolongation), identifiant de visite, nombre de visites et date de la première. Preuve du consentement : nombre de choix « Accepter » et « Refuser » par jour, sans identifiant. Aucune mesure ni bandeau si le navigateur envoie Global Privacy Control ou Do Not Track. Concerne aussi vitrio.fr (rangé dans le site désigné par `LANDING_SITE_ID`). |
-| Destinataires         | Prestataire d'e-mails [nom, pays] ; Brevo (SMS, France).                                                                        |
+| Destinataires         | Resend (e-mails, États-Unis, clauses contractuelles types, Data Privacy Framework si le prestataire est certifié) ; Brevo (SMS, France).                                                                        |
 | Durée de conservation | Événements bruts : 13 mois au plus (partitions mensuelles, 25 mois au maximum par configuration), puis agrégats quotidiens anonymes. |
 
 ## 6. Prospects des clients (Vitrio sous-traitant)
@@ -82,10 +82,11 @@ Vitrio intervient avec deux rôles :
 ## Sous-traitants techniques communs
 
 - Cloudflare : CDN de la zone de Vitrio (landing, tableau de bord, sous-domaines des sites) ;
-  voit l'adresse IP des visiteurs en transit, aucune donnée stockée par Vitrio. [Pays, garanties
-  de transfert.]
+  voit l'adresse IP des visiteurs en transit, aucune donnée stockée par Vitrio. États-Unis,
+  clauses contractuelles types, Data Privacy Framework si le prestataire est certifié.
 - Sentry : erreurs techniques des services, sans IP, cookies, en-têtes d'authentification ni
-  paramètres d'URL (`libs/server/observability`). [Région de stockage, garanties.]
+  paramètres d'URL, adresses e-mail masquées dans les messages (`libs/server/observability`).
+  [Région de stockage : choisir la région UE à la création de l'organisation Sentry.]
 
 ## Mesures de sécurité communes
 

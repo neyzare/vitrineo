@@ -10,10 +10,12 @@ describe('documents juridiques', () => {
     }
   });
 
-  it('ne promettent pas les fonctionnalités à venir comme acquises', () => {
+  it('incluent dans Premium les pages par ville et la prise de rendez-vous, en service', () => {
     const offers = TERMS_OF_SALE.sections.find((section) => section.title === 'Formules et prix');
     const premium = offers?.items?.find((item) => item.startsWith('Premium'));
-    expect(premium).toMatch(/à venir/);
+    expect(premium).toMatch(/pages par ville/);
+    expect(premium).toMatch(/prise de rendez-vous/);
+    expect(premium).not.toMatch(/à venir/);
   });
 
   it('ont un titre, une date et au moins une section', () => {

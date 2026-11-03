@@ -25,12 +25,12 @@ export interface LegalDocument {
 
 export const PRIVACY_POLICY: LegalDocument = {
   title: 'Politique de confidentialité',
-  updatedOn: '2026-10-04',
+  updatedOn: '2026-11-03',
   sections: [
     {
       title: 'Qui sommes-nous ?',
       paragraphs: [
-        'Vitrio crée, héberge et suit les sites des professionnels indépendants. Le responsable de traitement est [raison sociale], [adresse], [SIREN]. Pour toute question sur vos données : [adresse e-mail dédiée].',
+        'Vitrio crée, héberge et suit les sites des professionnels indépendants. Le responsable de traitement est [raison sociale], [adresse], [SIREN]. Pour toute question sur vos données : contact@vitrio.fr.',
       ],
     },
     {
@@ -48,7 +48,7 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Abonnement : formule, factures, résumé de la carte bancaire (le paiement est traité par Stripe).',
         'Site : textes, coordonnées professionnelles, photos (les métadonnées de position sont retirées).',
         'Demandes reçues par les sites : nom, coordonnées et message du visiteur, historique des échanges.',
-        'Statistiques de visite : anonymes, sans cookie, sans adresse IP conservée, sans identifiant de visiteur.',
+        'Statistiques de visite : anonymes, sans cookie, sans adresse IP conservée ; un identifiant aléatoire de visiteur seulement avec son accord (voir « Cookies et traceurs »).',
         'Demandes reçues par les sites : la page depuis laquelle la demande est envoyée et sa provenance (moteur de recherche, Google Maps, lien direct), pour que le professionnel sache comment le client l’a trouvé.',
       ],
     },
@@ -77,19 +77,19 @@ export const PRIVACY_POLICY: LegalDocument = {
         'Compte et site : tant que le compte existe, y compris après la fin de l’abonnement [durée maximale à définir] ; à la suppression du compte, le site est mis hors ligne aussitôt et les données sont effacées dans la foulée.',
         'Demandes reçues : supprimées automatiquement après la durée choisie par le professionnel (6 mois à 3 ans sans activité, 3 ans par défaut).',
         'Statistiques brutes : 13 mois au plus (jamais plus de 25 mois), ensuite seuls des totaux quotidiens anonymes restent.',
-        'Factures : conservées pendant la durée imposée par la loi comptable [à préciser].',
+        'Factures : conservées 10 ans, durée imposée par la loi comptable (article L123-22 du Code de commerce).',
       ],
     },
     {
       title: 'Qui y a accès',
       paragraphs: [
-        'L’équipe Vitrio habilitée et nos prestataires, chacun pour sa mission : hébergement [nom, pays], envoi d’e-mails [nom, pays], SMS (Brevo), paiement (Stripe), noms de domaine (OVHcloud), rédaction par l’IA (Anthropic), diffusion des pages de vitrio.fr et de ses sous-domaines (Cloudflare), suivi des erreurs techniques, sans donnée personnelle (Sentry). Les transferts hors de l’Union européenne sont encadrés par [garanties à préciser]. Nous ne vendons aucune donnée.',
+        'L’équipe Vitrio habilitée et nos prestataires, chacun pour sa mission : hébergement et stockage des images (Hetzner, Allemagne), envoi d’e-mails (Resend, États-Unis), SMS (Brevo), paiement (Stripe), noms de domaine (OVHcloud), rédaction par l’IA (Anthropic), diffusion des pages de vitrio.fr et de ses sous-domaines (Cloudflare), suivi des erreurs techniques, sans donnée personnelle (Sentry). Les transferts hors de l’Union européenne sont encadrés par les clauses contractuelles types de la Commission européenne et, lorsque le prestataire y est certifié, par le cadre de protection des données UE-États-Unis (Data Privacy Framework). Nous ne vendons aucune donnée.',
       ],
     },
     {
       title: 'Vos droits',
       paragraphs: [
-        'Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter le traitement, vous y opposer et les récupérer. Depuis votre espace, l’export complet et la suppression du compte se font en quelques clics (Paramètres, Données et RGPD). Vous pouvez aussi nous écrire à [adresse e-mail dédiée].',
+        'Vous pouvez accéder à vos données, les rectifier, les effacer, en limiter le traitement, vous y opposer et les récupérer. Depuis votre espace, l’export complet et la suppression du compte se font en quelques clics (Paramètres, Données et RGPD). Vous pouvez aussi nous écrire à contact@vitrio.fr.',
         'Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL (cnil.fr).',
       ],
     },
@@ -98,19 +98,19 @@ export const PRIVACY_POLICY: LegalDocument = {
 
 export const LEGAL_NOTICE: LegalDocument = {
   title: 'Mentions légales',
-  updatedOn: '2026-10-04',
+  updatedOn: '2026-11-03',
   sections: [
     {
       title: 'Éditeur',
       paragraphs: [
         'Le site vitrio.fr et le service Vitrio sont édités par [raison sociale], [forme juridique] au capital de [montant] €, immatriculée au RCS de [ville] sous le numéro [SIREN], dont le siège est situé [adresse]. Numéro de TVA intracommunautaire : [numéro].',
-        'Directeur de la publication : [nom et prénom]. Contact : [adresse e-mail], [téléphone].',
+        'Directeur de la publication : [nom et prénom]. Contact : contact@vitrio.fr, [téléphone].',
       ],
     },
     {
       title: 'Hébergement',
       paragraphs: [
-        'Le site et les sites des clients sont hébergés par [hébergeur], [adresse], [téléphone].',
+        'Le site et les sites des clients sont hébergés par Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne, +49 9831 505-0.',
       ],
     },
     {
@@ -122,7 +122,7 @@ export const LEGAL_NOTICE: LegalDocument = {
     {
       title: 'Données personnelles et cookies',
       paragraphs: [
-        'Ce site ne dépose aucun cookie et ne mesure pas l’audience de ses visiteurs. Le traitement des données des clients est décrit dans la politique de confidentialité.',
+        'Ce site ne dépose aucun cookie. Sa mesure d’audience, anonyme, et le suivi des visites avec votre accord sont décrits, comme le traitement des données des clients, dans la politique de confidentialité.',
       ],
     },
   ],
@@ -132,7 +132,7 @@ const euros = (cents: number) => `${cents / 100} €`;
 
 export const TERMS_OF_SALE: LegalDocument = {
   title: 'Conditions générales de vente',
-  updatedOn: '2026-10-04',
+  updatedOn: '2026-11-03',
   sections: [
     {
       title: 'Objet',
@@ -148,7 +148,7 @@ export const TERMS_OF_SALE: LegalDocument = {
       items: [
         `Essentiel : ${euros(PLAN_MONTHLY_PRICE_CENTS.essentiel)} HT par mois. Site adapté au métier, hébergement, nom de domaine, maintenance et statistiques de base.`,
         `Pro : ${euros(PLAN_MONTHLY_PRICE_CENTS.pro)} HT par mois. Tout Essentiel, avec le suivi des demandes de clients, les statistiques avancées et Search Console, le rapport mensuel et les conseils de l’IA, et les alertes SMS.`,
-        `Premium : ${euros(PLAN_MONTHLY_PRICE_CENTS.premium)} HT par mois. Tout Pro, avec deux modifications du site par mois faites par Vitrio. Les fonctionnalités annoncées comme à venir (pages par ville, prise de rendez-vous) sont ajoutées dès leur mise en service, sans supplément ; elles ne sont pas dues avant.`,
+        `Premium : ${euros(PLAN_MONTHLY_PRICE_CENTS.premium)} HT par mois. Tout Pro, avec deux modifications du site par mois faites par Vitrio, l’éditeur avancé (sections et pages), les pages par ville et la prise de rendez-vous en ligne.`,
         'Un changement de formule en cours de période est facturé au prorata.',
       ],
     },
@@ -168,31 +168,49 @@ export const TERMS_OF_SALE: LegalDocument = {
     {
       title: 'Paiement et impayés',
       paragraphs: [
-        'Les paiements sont traités par Stripe. En cas d’échec de paiement, de nouvelles tentatives sont faites et le client est prévenu par e-mail ; sans régularisation, le site est mis en pause jusqu’au paiement. [Pénalités de retard et indemnité forfaitaire de 40 € pour frais de recouvrement, article L441-10 du Code de commerce : à confirmer.]',
+        'Les paiements sont traités par Stripe. En cas d’échec de paiement, de nouvelles tentatives sont faites et le client est prévenu par e-mail ; sans régularisation, le site est mis en pause jusqu’au paiement. Toute somme impayée à son échéance porte de plein droit des pénalités de retard au taux de trois fois le taux d’intérêt légal, ainsi qu’une indemnité forfaitaire de 40 € pour frais de recouvrement (article L441-10 du Code de commerce).',
       ],
     },
     {
       title: 'Nom de domaine',
       paragraphs: [
-        'Le nom de domaine inclus est choisi parmi les adresses disponibles en .fr ou .com, dans la limite de [montant] € HT par an ; il est enregistré au nom de l’entreprise du client, qui en est titulaire [à valider avec le registrar]. Vitrio le renouvelle tant que l’abonnement est actif. Le client peut le transférer à tout moment grâce au code de transfert disponible dans son espace. Après la fin de l’abonnement ou la suppression du compte, il n’est plus renouvelé par Vitrio.',
+        'Le nom de domaine inclus est choisi parmi les adresses disponibles en .fr ou .com, dans la limite de 15 € HT par an ; il est enregistré au nom de l’entreprise du client, qui en est titulaire. Vitrio le renouvelle tant que l’abonnement est actif. Le client peut le transférer à tout moment grâce au code de transfert disponible dans son espace. Après la fin de l’abonnement ou la suppression du compte, il n’est plus renouvelé par Vitrio.',
       ],
     },
     {
       title: 'Données personnelles',
       paragraphs: [
-        'Pour les demandes reçues par le site du client, le client est responsable de traitement et Vitrio agit comme sous-traitant, dans les conditions de l’article 28 du RGPD : [accord de sous-traitance à annexer]. La politique de confidentialité décrit les traitements dont Vitrio est responsable.',
+        'Pour les demandes reçues par le site du client, le client est responsable de traitement et Vitrio agit comme sous-traitant, dans les conditions de l’article 28 du RGPD précisées ci-dessous (accord de sous-traitance). La politique de confidentialité décrit les traitements dont Vitrio est responsable.',
+      ],
+    },
+    {
+      title: 'Accord de sous-traitance (article 28 du RGPD)',
+      paragraphs: [
+        'Cet accord fait partie des présentes conditions et s’applique aux données personnelles que Vitrio traite pour le compte du client pendant toute la durée de l’abonnement.',
+      ],
+      items: [
+        'Objet et finalité : recevoir, conserver et transmettre au client les demandes envoyées par les visiteurs de son site (formulaire de contact, demande de devis, prise de rendez-vous), et mesurer les visites qui ont mené à ces demandes.',
+        'Données et personnes concernées : visiteurs du site du client qui le contactent ; nom, coordonnées, message, rendez-vous demandé, page d’arrivée et provenance de la visite et, avec l’accord du visiteur, ses visites et pages consultées.',
+        'Instructions : Vitrio ne traite ces données que sur instruction documentée du client, que constituent les présentes conditions et les réglages de son espace, et l’informe si une instruction lui paraît contraire au RGPD.',
+        'Confidentialité et sécurité : seules les personnes habilitées de Vitrio, tenues à la confidentialité, y accèdent. Vitrio applique des mesures adaptées : chiffrement des échanges, cloisonnement des données de chaque client, mots de passe hachés, journaux sans adresse IP ni donnée de contact, sauvegardes chiffrées.',
+        'Sous-traitants ultérieurs : le client autorise le recours à Hetzner (hébergement, Allemagne), Resend (e-mails, États-Unis), Brevo (SMS, France), Cloudflare (diffusion et protection des formulaires, États-Unis) et Sentry (suivi des erreurs, sans donnée de contact). Vitrio les lie par des obligations équivalentes et informe le client de tout changement envisagé, qu’il peut refuser en résiliant son abonnement.',
+        'Transferts hors de l’Union européenne : encadrés par les clauses contractuelles types de la Commission européenne et, lorsque le prestataire y est certifié, par le Data Privacy Framework.',
+        'Droits des personnes : Vitrio aide le client à y répondre ; l’export et la suppression d’une demande se font depuis son espace.',
+        'Violation de données : Vitrio notifie le client dans les meilleurs délais, et au plus tard 48 heures après en avoir pris connaissance, avec les informations dont il dispose, pour lui permettre de prévenir la CNIL dans les 72 heures.',
+        'Conservation et fin du contrat : les demandes sont supprimées après la durée choisie par le client dans son espace ; à la suppression du compte, toutes les données sont effacées, le client pouvant les exporter avant. Les sauvegardes chiffrées sont écrasées selon leur cycle de rétention.',
+        'Contrôle : Vitrio met à disposition du client les informations nécessaires pour démontrer le respect de ces obligations et permet un audit, une fois par an, aux frais du client et après un préavis de 30 jours.',
       ],
     },
     {
       title: 'Disponibilité et responsabilité',
       paragraphs: [
-        'Vitrio met en œuvre les moyens raisonnables pour assurer la disponibilité et la sécurité du service (obligation de moyens). [Engagement de disponibilité, limitation de responsabilité et plafond d’indemnisation : à rédiger.]',
+        'Vitrio met en œuvre les moyens raisonnables pour assurer la disponibilité et la sécurité du service (obligation de moyens). Les interruptions pour maintenance sont, autant que possible, programmées aux heures creuses. Vitrio n’est pas responsable des dommages indirects (perte de chiffre d’affaires, de clientèle ou de données dont le client n’a pas fait l’export) ni des contenus publiés par le client. Sa responsabilité, toutes causes confondues, est limitée aux sommes payées par le client au cours des 12 mois précédant le fait générateur.',
       ],
     },
     {
       title: 'Droit applicable',
       paragraphs: [
-        'Les présentes conditions sont soumises au droit français. En cas de litige, les parties recherchent d’abord une solution amiable ; à défaut, [tribunal compétent].',
+        'Les présentes conditions sont soumises au droit français. En cas de litige, les parties recherchent d’abord une solution amiable ; à défaut, le litige est porté devant les tribunaux compétents du ressort du siège social de l’éditeur.',
       ],
     },
   ],
