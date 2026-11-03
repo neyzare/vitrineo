@@ -5,8 +5,8 @@ import {
   PLAN_IDS,
   PLAN_MONTHLY_PRICE_CENTS,
   type PlanId,
-} from '@vitrio/shared-types';
-import { Badge, Button } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button } from '@weboria/ui';
 import { LandingLinks } from '../core/links';
 import { SectionHeading } from './section-heading';
 

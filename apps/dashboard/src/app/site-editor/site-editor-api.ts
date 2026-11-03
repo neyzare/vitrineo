@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { CityPage, Media } from '@vitrio/site-schema';
+import type { CityPage, Media } from '@weboria/site-schema';
 import {
   type CityPagesGenerationRequest,
   type CityPagesGenerationResponse,
@@ -14,7 +14,7 @@ import {
   type SaveDraftRequest,
   type SaveDraftResponse,
   type SiteVersionsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 /** Attente entre deux interrogations de l'état d'une photo, et durée maximale. */

@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   type CreateLeadRequest,
   type CsvLead,
@@ -21,7 +21,7 @@ import {
   parisDay,
   startOfParisDay,
   type UpdateLeadRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 
 /** Période du délai moyen de rappel. */
 const CALLBACK_WINDOW_DAYS = 90;

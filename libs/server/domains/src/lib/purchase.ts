@@ -1,4 +1,4 @@
-import type { DomainStatus, PrismaService } from '@vitrio/server-prisma';
+import type { DomainStatus, PrismaService } from '@weboria/server-prisma';
 
 /** Un domaine inclus dans ces états occupe le droit de la formule (un seul par site). */
 export const INCLUDED_DOMAIN_HELD: DomainStatus[] = [
@@ -30,7 +30,7 @@ export async function includedDomainUsed(
 ): Promise<boolean> {
   const [held, site] = await Promise.all([
     db.domain.count({
-      where: { siteId, managedByVitrio: true, status: { in: INCLUDED_DOMAIN_HELD } },
+      where: { siteId, managedByWeboria: true, status: { in: INCLUDED_DOMAIN_HELD } },
     }),
     db.site.findUnique({ where: { id: siteId }, select: { includedDomainRegisteredAt: true } }),
   ]);
@@ -40,7 +40,7 @@ export async function includedDomainUsed(
 
 /**
  * Le domaine inclus peut être commandé : abonnement actif (ni en relance, ni résilié) dont une
- * facture a été payée. Un artisan ne peut donc pas obtenir un domaine payé par Vitrio sans
+ * facture a été payée. Un artisan ne peut donc pas obtenir un domaine payé par Weboria sans
  * avoir payé. Sans Stripe (développement), toujours vrai.
  */
 export async function includedDomainPaid(

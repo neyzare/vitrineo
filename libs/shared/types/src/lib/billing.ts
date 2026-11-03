@@ -83,11 +83,11 @@ export interface BillingResponse {
   domain: {
     hostname: string;
     status: DomainStatus;
-    /** Renouvellement d'un domaine acheté par Vitrio (étape 12). */
+    /** Renouvellement d'un domaine acheté par Weboria (étape 12). */
     renewsOn: IsoDate | null;
     type: DomainType;
-    /** Acheté par Vitrio et inclus dans la formule. */
-    managedByVitrio: boolean;
+    /** Acheté par Weboria et inclus dans la formule. */
+    managedByWeboria: boolean;
   } | null;
 }
 

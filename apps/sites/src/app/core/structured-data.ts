@@ -1,4 +1,4 @@
-import { findSection, schemaOrgType } from '@vitrio/site-schema';
+import { findSection, schemaOrgType } from '@weboria/site-schema';
 import { SCHEMA_ORG_DAYS } from './format';
 import type { RenderedSite } from './site';
 

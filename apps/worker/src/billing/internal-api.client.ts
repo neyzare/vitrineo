@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
+import { INTERNAL_TOKEN_HEADER } from '@weboria/shared-types';
 import type { WorkerEnv } from '../config/env';
 
 /** Délai d'un appel à l'API interne : au-delà, le job est rejoué par BullMQ. */

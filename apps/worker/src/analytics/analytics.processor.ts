@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import { ANALYTICS_JOBS, QUEUES } from '@vitrio/server-queues';
+import { ANALYTICS_JOBS, QUEUES } from '@weboria/server-queues';
 import type { Job, Queue } from 'bullmq';
 import { DailyStatsService } from './daily-stats.service';
 import { EventWriterService } from './event-writer.service';

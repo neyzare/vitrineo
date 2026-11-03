@@ -14,8 +14,8 @@ import {
   type ComposableSection,
   removeSection,
   SECTION_LABELS,
-} from '@vitrio/site-schema';
-import { hasFeature } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import { hasFeature } from '@weboria/shared-types';
 import {
   Badge,
   Button,
@@ -25,7 +25,7 @@ import {
   EmptyState,
   PageHeader,
   Skeleton,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { formatAgo } from '../core/format';
 import { injectIsDesktop } from '../core/layout/viewport';
 import { SiteContext } from '../core/site/site-context';

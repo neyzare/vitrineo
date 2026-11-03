@@ -1,5 +1,5 @@
-import type { PrismaService } from '@vitrio/server-prisma';
-import { ANALYTICS_KEYS } from '@vitrio/server-queues';
+import type { PrismaService } from '@weboria/server-prisma';
+import { ANALYTICS_KEYS } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import { EventWriterService, parseEvent } from './event-writer.service';
 import type { PartitionsService } from './partitions.service';

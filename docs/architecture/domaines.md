@@ -1,7 +1,7 @@
 # Noms de domaine et HTTPS (étape 12)
 
 Chaque site a toujours son **sous-domaine gratuit** `<slug>.<SITES_BASE_DOMAIN>`, créé à la mise
-en ligne. S'y ajoute au plus un **domaine inclus** dans la formule (acheté par Vitrio chez
+en ligne. S'y ajoute au plus un **domaine inclus** dans la formule (acheté par Weboria chez
 OVHcloud, au nom de l'artisan) et des **domaines reliés** (le client garde son registrar et
 crée quelques enregistrements DNS). Un domaine actif devient l'adresse principale du site
 (URL canoniques, sitemap) ; le sous-domaine continue de répondre.
@@ -16,7 +16,7 @@ Visiteur ─TLS─▶ Caddy ─ask─▶ API /internal/domains/check ─▶ 200 
 
 ## Données
 
-`Domain` (voir `donnees.md`) : `type` (`SUBDOMAIN`, `CUSTOM`), `managedByVitrio` (domaine
+`Domain` (voir `donnees.md`) : `type` (`SUBDOMAIN`, `CUSTOM`), `managedByWeboria` (domaine
 inclus), `status` :
 
 | Statut                 | Sens                                                                 |
@@ -74,8 +74,8 @@ compte OVH.
 ## Domaine relié
 
 - `POST …/domains/connect` : nom normalisé (sans `www.`, punycode), suffixe public reconnu,
-  jamais une adresse Vitrio. Un jeton de preuve est créé ; l'écran affiche les enregistrements :
-  TXT `_vitrio.<domaine>` = `vitrio-verification=<jeton>`, puis A (et AAAA) vers
+  jamais une adresse Weboria. Un jeton de preuve est créé ; l'écran affiche les enregistrements :
+  TXT `_weboria.<domaine>` = `weboria-verification=<jeton>`, puis A (et AAAA) vers
   `SITES_INGRESS_IPV4/6` et `www` en CNAME vers `SITES_CNAME_TARGET` (domaine nu), ou un CNAME
   seul (sous-domaine). 5 domaines reliés au plus par site.
 - **Vérification** (job `check`) sur des résolveurs publics (1.1.1.1, 8.8.8.8) : la preuve TXT
@@ -85,7 +85,7 @@ compte OVH.
 - **Squat** : la demande d'un autre site jamais vérifiée (en échec, ou en attente depuis plus
   de 24 h) ne bloque pas un nouveau venu, qui la remplace. Un inconnu ne peut donc retenir le
   domaine de quelqu'un d'autre plus de 24 h ; la preuve TXT départage.
-- Un domaine actif est revérifié chaque jour : s'il ne pointe plus vers Vitrio pendant 3 jours
+- Un domaine actif est revérifié chaque jour : s'il ne pointe plus vers Weboria pendant 3 jours
   (domaine vendu, DNS changés), il est désactivé et le sous-domaine redevient principal. Son
   nouveau propriétaire peut alors le relier. Un DNS derrière un proxy (Cloudflare en orange)
   ne pointe pas vers nous : la raison affichée le dit.
@@ -98,14 +98,14 @@ compte OVH.
 Cloudflare et plages d'adresses Cloudflare) :
 
 - **Sous-domaines** `*.<SITES_BASE_DOMAIN>` : **un certificat générique** obtenu par défi DNS-01
-  (jeton `CLOUDFLARE_DNS_API_TOKEN` limité à la zone Vitrio). Pas de certificat à la demande
+  (jeton `CLOUDFLARE_DNS_API_TOKEN` limité à la zone Weboria). Pas de certificat à la demande
   pour eux : Let's Encrypt limite les nouveaux certificats par domaine enregistré (50 par
   semaine). Le domaine nu sert la landing, `app.` le tableau de bord (et `/api/*` vers l'API),
   `api.` l'API, `www.` redirige vers le domaine nu.
 - **Domaines des clients** : bloc `https://` en **on-demand TLS**. Avant chaque émission,
   Caddy appelle `ask` : `GET /api/internal/domains/check?token=…&domain=…`. L'API répond 200
   seulement pour un domaine `ACTIVE` (ou le `www.` de celui-ci) d'un site en ligne ou en
-  pause, 404 sinon : domaine non enregistré, en attente, sous-domaine Vitrio, nom invalide,
+  pause, 404 sinon : domaine non enregistré, en attente, sous-domaine Weboria, nom invalide,
   base indisponible. Le jeton interne est dans l'URL (Caddy n'envoie pas d'en-tête), comparé à
   temps constant : 401 sans lui ; il est masqué dans les journaux (`token=[masqué]`). La
   résolution passe par le cache des hôtes (cache négatif compris) : un flot de noms inconnus ne
@@ -126,22 +126,22 @@ tous les certificats), variables `ACME_EMAIL`, `SITES_BASE_DOMAIN`, `INTERNAL_AP
 `CLOUDFLARE_DNS_API_TOKEN`. Un seul Caddy : ses certificats sont un état ; pour plusieurs
 instances, partager le stockage (module de stockage Redis ou S3).
 
-DNS de Vitrio (zone chez Cloudflare) :
+DNS de Weboria (zone chez Cloudflare) :
 
 | Enregistrement               | Cible                     | Proxy Cloudflare (CDN) |
 | ---------------------------- | ------------------------- | ---------------------- |
-| `vitrio.fr`, `www`, `app`, `api` | IP du serveur (A, AAAA) | oui                    |
-| `*.vitrio.fr` (sous-domaines des sites) | IP du serveur | oui                    |
-| `sites.vitrio.fr` (`SITES_CNAME_TARGET`) | IP du serveur | **non** (DNS seul)    |
-| `apercu.vitrio.fr` (aperçu des brouillons) | IP du serveur | oui, cache contourné |
+| `weboria.fr`, `www`, `app`, `api` | IP du serveur (A, AAAA) | oui                    |
+| `*.weboria.fr` (sous-domaines des sites) | IP du serveur | oui                    |
+| `sites.weboria.fr` (`SITES_CNAME_TARGET`) | IP du serveur | **non** (DNS seul)    |
+| `apercu.weboria.fr` (aperçu des brouillons) | IP du serveur | oui, cache contourné |
 
-`sites.vitrio.fr` reste hors proxy : le `www.` d'un client pointe dessus par CNAME, et
+`sites.weboria.fr` reste hors proxy : le `www.` d'un client pointe dessus par CNAME, et
 Cloudflare refuse un CNAME venant d'une autre zone vers un enregistrement proxifié
 (erreur 1014).
 
 CDN : un CDN placé devant les domaines des clients terminerait lui-même le TLS, et Caddy ne
 verrait plus les négociations ; il imposerait aussi un CNAME, impossible à la racine d'un
-domaine chez la plupart des registrars. Choix retenu : Cloudflare ne sert que la zone de Vitrio
+domaine chez la plupart des registrars. Choix retenu : Cloudflare ne sert que la zone de Weboria
 (sous-domaines, landing, tableau de bord) ; les domaines des clients restent servis par Caddy
 (cache applicatif Redis et en-têtes `Cache-Control`). Purge à la publication par nom d'hôte
 (`CloudflareCdnPurger`, `CDN_PROVIDER=cloudflare`), relancée par l'outbox en cas d'échec.

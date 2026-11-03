@@ -1,14 +1,14 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   type PurgeSiteCacheJob,
   purgeSiteCacheOptions,
   QUEUES,
   SITE_CACHE_KEYS,
   SITE_JOBS,
-} from '@vitrio/server-queues';
-import type { SiteRenderResponse } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import type { SiteRenderResponse } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';

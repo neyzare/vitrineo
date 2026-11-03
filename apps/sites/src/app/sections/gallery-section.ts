@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
+import { effectiveVariant, type SectionOf } from '@weboria/site-schema';
 
 /**
  * Réalisations : photos chargées à la demande (lazy), dimensions réservées. Dispositions :

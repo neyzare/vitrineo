@@ -2,8 +2,8 @@ import { DOCUMENT } from '@angular/common';
 import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { PLAN_MONTHLY_PRICE_CENTS } from '@vitrio/shared-types';
-import { provideVitrioIcons } from '@vitrio/ui';
+import { PLAN_MONTHLY_PRICE_CENTS } from '@weboria/shared-types';
+import { provideWeboriaIcons } from '@weboria/ui';
 import { LANDING_ENV, readLandingEnv } from './core/landing-env';
 import { serializeJsonLd } from './core/seo';
 import { homeJsonLd } from './core/structured-data';
@@ -15,9 +15,9 @@ import { NotFoundPage } from './pages/not-found-page';
 import { OTHER_TRADES_COUNT } from './sections/trades';
 
 const ENV = {
-  siteUrl: 'https://vitrio.fr',
-  appUrl: 'https://app.vitrio.fr',
-  sitesUrl: 'https://vitrio.fr',
+  siteUrl: 'https://weboria.fr',
+  appUrl: 'https://app.weboria.fr',
+  sitesUrl: 'https://weboria.fr',
 };
 
 function render<T>(
@@ -28,7 +28,7 @@ function render<T>(
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      provideVitrioIcons(),
+      provideWeboriaIcons(),
       { provide: LANDING_ENV, useValue: ENV },
       { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: routePath } } } },
     ],
@@ -52,25 +52,25 @@ describe('readLandingEnv', () => {
     expect(
       readLandingEnv({
         ...strict,
-        LANDING_SITE_URL: 'https://vitrio.fr/',
-        LANDING_APP_URL: 'https://app.vitrio.fr',
-        LANDING_SITES_URL: 'https://vitrio.fr',
+        LANDING_SITE_URL: 'https://weboria.fr/',
+        LANDING_APP_URL: 'https://app.weboria.fr',
+        LANDING_SITES_URL: 'https://weboria.fr',
       }),
     ).toEqual(ENV);
     expect(() => readLandingEnv(strict)).toThrow(/LANDING_SITE_URL/);
     expect(() =>
       readLandingEnv({
         ...strict,
-        LANDING_SITE_URL: 'https://vitrio.fr',
-        LANDING_APP_URL: 'http://app.vitrio.fr',
+        LANDING_SITE_URL: 'https://weboria.fr',
+        LANDING_APP_URL: 'http://app.weboria.fr',
       }),
     ).toThrow(/LANDING_APP_URL/);
     expect(() =>
       readLandingEnv({
         ...strict,
         LANDING_SITE_URL: 'https://localhost',
-        LANDING_APP_URL: 'https://app.vitrio.fr',
-        LANDING_SITES_URL: 'https://vitrio.fr',
+        LANDING_APP_URL: 'https://app.weboria.fr',
+        LANDING_SITES_URL: 'https://weboria.fr',
       }),
     ).toThrow(/publique/);
     expect(() => readLandingEnv({ LANDING_SITE_URL: 'pas une adresse' })).toThrow(
@@ -128,7 +128,7 @@ describe('Page d’accueil', () => {
       Object.values(PLAN_MONTHLY_PRICE_CENTS).map((cents) => String(cents / 100)),
     );
     const signups = [...page.querySelectorAll('a')].filter(
-      (link) => link.getAttribute('href') === 'https://app.vitrio.fr/creer-mon-site',
+      (link) => link.getAttribute('href') === 'https://app.weboria.fr/creer-mon-site',
     );
     // Héros, métiers, trois formules, dernier appel.
     expect(signups.length).toBeGreaterThanOrEqual(6);
@@ -137,10 +137,10 @@ describe('Page d’accueil', () => {
   it('pose les balises SEO et les données structurées', () => {
     const { head } = render(HomePage);
     expect(head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://vitrio.fr/',
+      'https://weboria.fr/',
     );
     expect(head.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-      'https://vitrio.fr/og-image.png',
+      'https://weboria.fr/og-image.png',
     );
     const types = [...head.querySelectorAll('script[type="application/ld+json"]')].map(
       (script) => (JSON.parse(script.textContent ?? '{}') as { '@type': string })['@type'],
@@ -153,8 +153,8 @@ describe('En-tête', () => {
   it('mène à la connexion et à l’inscription du tableau de bord', () => {
     const { page } = render(SiteHeader);
     const hrefs = [...page.querySelectorAll('a')].map((link) => link.getAttribute('href'));
-    expect(hrefs).toContain('https://app.vitrio.fr/connexion');
-    expect(hrefs).toContain('https://app.vitrio.fr/creer-mon-site');
+    expect(hrefs).toContain('https://app.weboria.fr/connexion');
+    expect(hrefs).toContain('https://app.weboria.fr/creer-mon-site');
     expect(hrefs).toContain('/#tarifs');
   });
 });
@@ -169,7 +169,7 @@ describe('Pages légales et 404', () => {
     expect(page.querySelector('h1')?.textContent?.trim()).toBe(title);
     expect(page.textContent).toContain('en cours de relecture juridique');
     expect(head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      `https://vitrio.fr/${path}/`,
+      `https://weboria.fr/${path}/`,
     );
     head.querySelector('link[rel="canonical"]')?.remove();
   });
@@ -204,7 +204,7 @@ describe('Données structurées', () => {
 
 describe('Modèles', () => {
   it('mène au site d’exemple du modèle, port compris en local', () => {
-    expect(modelSiteUrl('https://vitrio.fr', 'atelier')).toBe('https://modele-atelier.vitrio.fr');
+    expect(modelSiteUrl('https://weboria.fr', 'atelier')).toBe('https://modele-atelier.weboria.fr');
     expect(modelSiteUrl('http://localhost:4300', 'cocon')).toBe(
       'http://modele-cocon.localhost:4300',
     );

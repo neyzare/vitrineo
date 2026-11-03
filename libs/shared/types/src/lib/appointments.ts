@@ -3,7 +3,7 @@ import type { IsoDateTime } from './models';
 
 /**
  * Contrats de la prise de rendez-vous en ligne (Premium). `TSettings` : `AppointmentSettings`
- * de `@vitrio/site-schema` (validé par l'API avec `appointmentSettingsSchema`).
+ * de `@weboria/site-schema` (validé par l'API avec `appointmentSettingsSchema`).
  */
 
 /** Rendez-vous d'un site dans le dashboard (`GET /sites/:siteId/appointments`). */

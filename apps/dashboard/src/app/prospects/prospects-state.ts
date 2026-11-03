@@ -10,7 +10,7 @@ import {
   type LeadSummaryResponse,
   TRAFFIC_SOURCES,
   type TrafficSource,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { injectIsDesktop } from '../core/layout/viewport';
 import { SiteContext } from '../core/site/site-context';
 

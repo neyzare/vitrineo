@@ -6,7 +6,7 @@ import {
   type LegalDocument,
   PRIVACY_POLICY,
   TERMS_OF_SALE,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { Seo } from '../core/seo';
 
 export const LEGAL_PAGES: Readonly<
@@ -14,16 +14,16 @@ export const LEGAL_PAGES: Readonly<
 > = {
   'mentions-legales': {
     document: LEGAL_NOTICE,
-    description: 'Mentions légales de Vitrio : éditeur, hébergement et propriété intellectuelle.',
+    description: 'Mentions légales de Weboria : éditeur, hébergement et propriété intellectuelle.',
   },
   confidentialite: {
     document: PRIVACY_POLICY,
     description:
-      'Comment Vitrio traite les données de ses clients et des visiteurs de leurs sites.',
+      'Comment Weboria traite les données de ses clients et des visiteurs de leurs sites.',
   },
   cgv: {
     document: TERMS_OF_SALE,
-    description: 'Conditions générales de vente de l’abonnement Vitrio.',
+    description: 'Conditions générales de vente de l’abonnement Weboria.',
   },
 };
 
@@ -93,7 +93,7 @@ export class LegalPage {
   constructor() {
     const path = this.path;
     inject(Seo).apply({
-      title: `${this.page.document.title} - Vitrio`,
+      title: `${this.page.document.title} - Weboria`,
       description: this.page.description,
       path: `/${path}/`,
     });

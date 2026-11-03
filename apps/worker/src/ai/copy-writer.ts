@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { aiCopyOutputSchema } from '@vitrio/site-schema';
+import { aiCopyOutputSchema } from '@weboria/site-schema';
 import type { ZodType } from 'zod';
 
 export interface CopyMessage {

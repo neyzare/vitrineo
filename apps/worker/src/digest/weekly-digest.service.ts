@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { NOTIFICATION_SENT_KEYS, type WeeklyDigestJob } from '@vitrio/server-queues';
-import { addDays, dateColumn } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import { NOTIFICATION_SENT_KEYS, type WeeklyDigestJob } from '@weboria/server-queues';
+import { addDays, dateColumn } from '@weboria/shared-types';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';

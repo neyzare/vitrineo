@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, type CanMatchFn, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { APPOINTMENT_FORM_LIMITS } from '@vitrio/shared-types';
+import { APPOINTMENT_FORM_LIMITS } from '@weboria/shared-types';
 import { telHref } from '../core/format';
 import { Seo } from '../core/seo';
 import { BOOKING, FORM_CONFIG, SITE } from '../core/site';

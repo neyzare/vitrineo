@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { BillingNotificationJob } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import type { BillingNotificationJob } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';

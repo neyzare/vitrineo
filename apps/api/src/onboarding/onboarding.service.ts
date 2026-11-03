@@ -8,8 +8,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import { AI_JOBS, type GenerateCopyJob, generateCopyOptions, QUEUES } from '@vitrio/server-queues';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
+import { AI_JOBS, type GenerateCopyJob, generateCopyOptions, QUEUES } from '@weboria/server-queues';
 import {
   type AiCopy,
   aiCopyInput,
@@ -30,7 +30,7 @@ import {
   slugify,
   slugIssue,
   tradeDefinition,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   type AiGenerationResponse,
   BILLING_ERRORS,
@@ -47,7 +47,7 @@ import {
   stylePlan,
   type SlugAvailabilityResponse,
   type StartOnboardingRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { type z, ZodError } from 'zod';
@@ -590,7 +590,7 @@ export class OnboardingService {
       { key: 'domain', done: served, detail: host },
       {
         key: 'ssl',
-        // Sous-domaine couvert par le certificat générique du domaine Vitrio (infrastructure).
+        // Sous-domaine couvert par le certificat générique du domaine Weboria (infrastructure).
         done: served && https,
         detail: https ? null : 'En local, sans HTTPS',
       },

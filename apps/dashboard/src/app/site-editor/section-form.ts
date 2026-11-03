@@ -15,8 +15,8 @@ import {
   type Section,
   type SectionOf,
   VARIANT_LABELS,
-} from '@vitrio/site-schema';
-import { Button, Field, Select, Textarea, TextInput } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { Button, Field, Select, Textarea, TextInput } from '@weboria/ui';
 import { formatDecimal, formatShortDay } from '../core/format';
 import { PhotoField } from './photo-field';
 import { SiteEditorStore } from './site-editor-store';

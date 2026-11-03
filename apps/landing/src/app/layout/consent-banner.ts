@@ -16,7 +16,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       class="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl rounded-[14px] border border-line bg-surface p-5 text-ink shadow-xl sm:inset-x-6 sm:bottom-6"
     >
       <h2 id="consentement-titre" class="font-display text-base font-bold">
-        Votre accord pour améliorer Vitrio
+        Votre accord pour améliorer Weboria
       </h2>
       <p class="mt-2 text-sm leading-relaxed text-ink-2">
         Nous mesurons l’audience de ce site de façon anonyme. Avec votre accord, nous retenons aussi

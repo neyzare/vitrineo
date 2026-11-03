@@ -3,9 +3,9 @@ import {
   DEV_INTERNAL_API_TOKEN,
   INTERNAL_TOKEN_HEADER,
   type SiteRenderResponse,
-} from '@vitrio/shared-types';
-import { QUEUES, SITE_CACHE_KEYS } from '@vitrio/server-queues';
-import { plumberModernContent, SITE_CONTENT_VERSION, type SiteContent } from '@vitrio/site-schema';
+} from '@weboria/shared-types';
+import { QUEUES, SITE_CACHE_KEYS } from '@weboria/server-queues';
+import { plumberModernContent, SITE_CONTENT_VERSION, type SiteContent } from '@weboria/site-schema';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../src/common/redis.module';
@@ -60,7 +60,7 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
         },
         {
           siteId: id,
-          hostname: `${label}-${suffix}.vitrio.fr`,
+          hostname: `${label}-${suffix}.weboria.fr`,
           type: 'SUBDOMAIN',
           status: 'ACTIVE',
         },
@@ -130,7 +130,7 @@ describe('Rendu des sites : API interne by-host (e2e)', () => {
   it('normalise le Host (casse, port) et sert aussi le sous-domaine', async () => {
     const upper = await byHost(`${host('a').toUpperCase()}:443`).expect(200);
     expect((upper.body as SiteRenderResponse).siteId).toBe(ids['a']);
-    const sub = await byHost(`a-${suffix}.vitrio.fr`).expect(200);
+    const sub = await byHost(`a-${suffix}.weboria.fr`).expect(200);
     // L'URL canonique reste le domaine principal.
     expect((sub.body as SiteRenderResponse).canonicalHost).toBe(host('a'));
   });

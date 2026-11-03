@@ -67,7 +67,7 @@ import { LegalPage } from './legal-page';
       <section>
         <h2>Hébergement</h2>
         <p>{{ hosting.name }}<br />{{ hosting.address }}<br />Téléphone : {{ hosting.phone }}</p>
-        <p>Site conçu et maintenu avec Vitrio.</p>
+        <p>Site conçu et maintenu avec Weboria.</p>
       </section>
       <section>
         <h2>Propriété intellectuelle</h2>

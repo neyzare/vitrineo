@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { ReviewItem } from '@vitrio/shared-types';
-import { Button, Card, PageHeader, Textarea } from '@vitrio/ui';
+import type { ReviewItem } from '@weboria/shared-types';
+import { Button, Card, PageHeader, Textarea } from '@weboria/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';

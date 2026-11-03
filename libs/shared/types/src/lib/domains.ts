@@ -1,5 +1,5 @@
 /**
- * Noms de domaine d'un site (étape 12) : sous-domaine gratuit, domaine acheté par Vitrio
+ * Noms de domaine d'un site (étape 12) : sous-domaine gratuit, domaine acheté par Weboria
  * (inclus dans l'abonnement) ou domaine du client relié par ses DNS.
  */
 import type { DomainStatus, DomainType } from './enums';
@@ -7,7 +7,7 @@ import type { IsoDateTime } from './models';
 
 /** Codes d'erreur métier (400, 403, 409) que le dashboard traite à part. */
 export const DOMAIN_ERRORS = {
-  /** Nom de domaine mal formé, extension inconnue, ou adresse de Vitrio. */
+  /** Nom de domaine mal formé, extension inconnue, ou adresse de Weboria. */
   invalid: 'INVALID_DOMAIN',
   /** Domaine déjà relié à un autre site. */
   taken: 'DOMAIN_TAKEN',
@@ -44,10 +44,10 @@ export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'TXT';
 /** Enregistrement DNS à créer chez le registrar du client. */
 export interface DnsRecord {
   type: DnsRecordType;
-  /** Nom complet (`_vitrio.plomberie-martin.fr`). */
+  /** Nom complet (`_weboria.plomberie-martin.fr`). */
   name: string;
   value: string;
-  /** `ownership` : preuve de propriété ; `routing` : fait pointer le domaine vers Vitrio. */
+  /** `ownership` : preuve de propriété ; `routing` : fait pointer le domaine vers Weboria. */
   purpose: 'ownership' | 'routing';
 }
 
@@ -57,8 +57,8 @@ export interface SiteDomain {
   type: DomainType;
   status: DomainStatus;
   isPrimary: boolean;
-  /** Acheté et renouvelé par Vitrio (sinon : domaine du client, relié). */
-  managedByVitrio: boolean;
+  /** Acheté et renouvelé par Weboria (sinon : domaine du client, relié). */
+  managedByWeboria: boolean;
   expiresAt: IsoDateTime | null;
   lastCheckedAt: IsoDateTime | null;
   /** Dernier problème constaté (DNS, commande), affichable. */
@@ -94,7 +94,7 @@ export interface DomainTransferCodeResponse {
  * Nom de domaine saisi par l'artisan, normalisé : sans schéma, chemin, port ni `www.`, en
  * minuscules, accents convertis en punycode. `null` s'il n'est pas utilisable comme domaine
  * (IP, un seul libellé, extension non alphabétique). Validation syntaxique seulement : les
- * suffixes publics et les adresses de Vitrio sont vérifiés par le serveur.
+ * suffixes publics et les adresses de Weboria sont vérifiés par le serveur.
  */
 export function normalizeCustomHostname(input: string | null | undefined): string | null {
   const raw = input?.trim();

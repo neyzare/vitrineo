@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
-import type { StripeCatalog, Stripe } from '@vitrio/server-stripe';
+import type { PrismaService } from '@weboria/server-prisma';
+import type { StripeCatalog, Stripe } from '@weboria/server-stripe';
 import type { ApiEnv } from '../config/env';
 import { billingAlert, BillingService } from './billing.service';
 import type { StripeContext } from './stripe.module';
@@ -78,7 +78,7 @@ describe('BillingService', () => {
       customer: 'cus_1',
       client_reference_id: SITE_ID,
       line_items: [{ price: 'price_pro_YEAR', quantity: 1 }],
-      subscription_data: { default_tax_rates: ['txr_20'], metadata: { vitrio_site_id: SITE_ID } },
+      subscription_data: { default_tax_rates: ['txr_20'], metadata: { weboria_site_id: SITE_ID } },
       billing_address_collection: 'required',
       success_url: `http://localhost:4200/inscription/paiement?site=${SITE_ID}&session_id={CHECKOUT_SESSION_ID}`,
     });
@@ -93,7 +93,7 @@ describe('BillingService', () => {
         {
           id: 'cs_same',
           url: 'https://checkout/same',
-          metadata: { vitrio_offer: 'onboarding:pro:YEAR' },
+          metadata: { weboria_offer: 'onboarding:pro:YEAR' },
         },
       ],
     });
@@ -110,14 +110,14 @@ describe('BillingService', () => {
         {
           id: 'cs_pro',
           url: 'https://checkout/pro',
-          metadata: { vitrio_offer: 'onboarding:pro:YEAR' },
+          metadata: { weboria_offer: 'onboarding:pro:YEAR' },
         },
       ],
     });
     await service.checkout(SITE_ID, 'a@b.fr', { plan: 'premium', interval: 'YEAR' }, 'onboarding');
     expect(client.checkout.sessions.expire).toHaveBeenCalledWith('cs_pro');
     expect(client.checkout.sessions.create.mock.calls[0]?.[0]).toMatchObject({
-      metadata: { vitrio_offer: 'onboarding:premium:YEAR' },
+      metadata: { weboria_offer: 'onboarding:premium:YEAR' },
     });
   });
 

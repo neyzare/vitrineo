@@ -10,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import type { BillingResponse, CheckoutResponse, PortalResponse } from '@vitrio/shared-types';
+import type { BillingResponse, CheckoutResponse, PortalResponse } from '@weboria/shared-types';
 import type { Request } from 'express';
 import { CurrentUser, Public } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';

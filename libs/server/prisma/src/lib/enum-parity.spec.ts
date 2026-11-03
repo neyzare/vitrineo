@@ -1,4 +1,4 @@
-import * as shared from '@vitrio/shared-types';
+import * as shared from '@weboria/shared-types';
 import * as prisma from '../generated/enums';
 
 /**

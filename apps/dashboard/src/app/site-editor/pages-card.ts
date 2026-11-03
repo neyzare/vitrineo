@@ -8,8 +8,8 @@ import {
   Injector,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { HOME_ONLY_SECTIONS, SECTION_LABELS, type SitePage, slugify } from '@vitrio/site-schema';
-import { Button, Card, Field, Select, TextInput } from '@vitrio/ui';
+import { HOME_ONLY_SECTIONS, SECTION_LABELS, type SitePage, slugify } from '@weboria/site-schema';
+import { Button, Card, Field, Select, TextInput } from '@weboria/ui';
 import { SiteEditorStore } from './site-editor-store';
 
 /**

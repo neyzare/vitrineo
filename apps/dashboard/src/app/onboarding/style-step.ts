@@ -14,7 +14,7 @@ import {
   type Media,
   siteModel,
   type StyleStep as StyleAnswers,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   OFFERED_SITE_STYLES,
   type PlanId,
@@ -27,8 +27,8 @@ import {
   type SiteColor,
   type SiteFont,
   type SiteStyle,
-} from '@vitrio/shared-types';
-import { Badge, Button, Chip, cn, type Tone } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Chip, cn, type Tone } from '@weboria/ui';
 import { apiErrorMessage } from '../core/http-errors';
 import { PhotoUploadError, SiteEditorApi } from '../site-editor/site-editor-api';
 import { OnboardingFooter, OnboardingHeading } from './onboarding-footer';

@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma } from '@vitrio/server-prisma';
+import { Prisma } from '@weboria/server-prisma';
 import {
   contentIssues,
   mediaHostMatcher,
@@ -9,7 +9,7 @@ import {
   parseSiteContent,
   SITE_CONTENT_VERSION,
   type SiteContent,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   AVAILABLE_SITE_STYLES,
   contrastWithWhite,
@@ -17,7 +17,7 @@ import {
   SITE_VERSIONS_KEPT,
   type SiteFont,
   type SiteStyle,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 import { SiteCacheService } from '../site-cache/site-cache.service';
 

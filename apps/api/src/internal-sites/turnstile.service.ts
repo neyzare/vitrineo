@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { normalizeHostname } from '@vitrio/shared-types';
+import { normalizeHostname } from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';

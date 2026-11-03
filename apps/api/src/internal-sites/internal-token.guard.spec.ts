@@ -1,7 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
+import { INTERNAL_TOKEN_HEADER } from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 import { InternalQueryTokenGuard, InternalTokenGuard } from './internal-token.guard';
 

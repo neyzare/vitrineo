@@ -1,11 +1,11 @@
-import { hasFeature } from '@vitrio/shared-types';
+import { hasFeature } from '@weboria/shared-types';
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import {
   DASHBOARD_PERIODS,
   type DashboardPeriod,
   type DashboardResponse,
   type SiteLayoutResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsIn, IsOptional } from 'class-validator';
 import type { RequestSite } from '../common/http/request';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';

@@ -1,4 +1,4 @@
-import { plumberModernContent, SITE_CONTENT_VERSION } from '@vitrio/site-schema';
+import { plumberModernContent, SITE_CONTENT_VERSION } from '@weboria/site-schema';
 import {
   createE2eApp,
   createSite,

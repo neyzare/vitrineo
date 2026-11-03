@@ -19,8 +19,8 @@ import {
   LEAD_STATUSES,
   type LeadDetail,
   type LeadStatus,
-} from '@vitrio/shared-types';
-import { Button, Field, Select, Textarea, TextInput, Toggle } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Button, Field, Select, Textarea, TextInput, Toggle } from '@weboria/ui';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
 import { LeadsApi } from './leads-api';

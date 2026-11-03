@@ -31,7 +31,7 @@ function centsOf(value: number): number {
 
 /**
  * Registrar OVHcloud : panier (`/order/cart`), titulaire (`/me/contact`), paiement par le
- * moyen de paiement par défaut du compte Vitrio, zone DNS (`/domain/zone`) et informations de
+ * moyen de paiement par défaut du compte Weboria, zone DNS (`/domain/zone`) et informations de
  * service (`/domain/{name}/serviceInfos`).
  */
 export class OvhRegistrar implements DomainRegistrar {
@@ -64,7 +64,7 @@ export class OvhRegistrar implements DomainRegistrar {
     hostname: string,
     owner: RegistrantContact,
   ): Promise<{ cartId: string; priceCents: number }> {
-    const cartId = await this.newCart('vitrio-commande');
+    const cartId = await this.newCart('weboria-commande');
     await this.client.post(`/order/cart/${cartId}/assign`);
     const item = await this.client.post<{ itemId: number }>(`/order/cart/${cartId}/domain`, {
       domain: hostname,
@@ -177,7 +177,7 @@ export class OvhRegistrar implements DomainRegistrar {
 
   private searchCartId(): Promise<string> {
     if (!this.searchCart || this.searchCart.expiresAt < Date.now()) {
-      const id = this.newCart('vitrio-recherche');
+      const id = this.newCart('weboria-recherche');
       this.searchCart = { id, expiresAt: Date.now() + SEARCH_CART_TTL_MS };
       id.catch(() => (this.searchCart = null));
     }

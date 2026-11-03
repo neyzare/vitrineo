@@ -62,7 +62,7 @@ describe('siteContentSchema', () => {
     data.sections[0] = {
       ...data.sections[0],
       image: {
-        url: 'http://localhost:9000/vitrio-media/sites/a/1.webp',
+        url: 'http://localhost:9000/weboria-media/sites/a/1.webp',
         alt: '',
         width: 10,
         height: 10,

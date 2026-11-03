@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { PREVIEW_TOKEN_PATTERN, PREVIEW_TOKEN_TTL_SECONDS } from '@vitrio/shared-types';
+import { PREVIEW_TOKEN_PATTERN, PREVIEW_TOKEN_TTL_SECONDS } from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Contexte de la signature : une signature d'un autre usage de la clé n'est jamais acceptée. */
-const PURPOSE = 'vitrio-preview-v1';
+const PURPOSE = 'weboria-preview-v1';
 
 /**
  * Jetons des liens d'aperçu du brouillon : `<données>.<signature>` en base64url, où les

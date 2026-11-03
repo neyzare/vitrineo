@@ -14,8 +14,8 @@ import {
   ofMonth,
   type ReportDetail,
   type ReportMetrics,
-} from '@vitrio/shared-types';
-import { Badge, Button, Card, IconTile, PageHeader, type Tone } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Card, IconTile, PageHeader, type Tone } from '@weboria/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';

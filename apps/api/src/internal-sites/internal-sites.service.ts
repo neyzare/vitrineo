@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   defaultComposition,
   mediaHostMatcher,
@@ -19,7 +19,7 @@ import {
   siteModel,
   sitePlan,
   withoutForeignMedia,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   hasFeature,
   isServableDomain,
@@ -29,7 +29,7 @@ import {
   type SiteRenderResponse,
   type SiteStyle,
   styleAllowed,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { SITE_PLAN_SELECT } from '../billing/site-plan';
 import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import type { ApiEnv } from '../config/env';
@@ -53,7 +53,7 @@ export class InternalSitesService {
   private readonly mediaPublicUrl: string | undefined;
   /** Hôte de l'aperçu : domaine des URL absolues d'un site encore sans domaine actif. */
   private readonly previewHost: string;
-  /** Domaine des sous-domaines (`<slug>.vitrio.fr`) : sites d'exemple des modèles. */
+  /** Domaine des sous-domaines (`<slug>.weboria.fr`) : sites d'exemple des modèles. */
   private readonly baseDomain: string;
   /** Contenu des sites d'exemple, construit une fois par processus. */
   private readonly modelContents = new Map<string, SiteContent>();

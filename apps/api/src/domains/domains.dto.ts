@@ -1,4 +1,4 @@
-import type { ConnectDomainRequest, PurchaseDomainRequest } from '@vitrio/shared-types';
+import type { ConnectDomainRequest, PurchaseDomainRequest } from '@weboria/shared-types';
 import { IsString, MaxLength } from 'class-validator';
 
 export class SearchDomainsQueryDto {

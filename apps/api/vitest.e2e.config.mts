@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 import { E2E_ENV } from './e2e/e2e-env';
 
 /**
- * Tests e2e de l'API : vraie base PostgreSQL (`vitrio_test`, recréée à chaque lancement) et
+ * Tests e2e de l'API : vraie base PostgreSQL (`weboria_test`, recréée à chaque lancement) et
  * Redis (base 15). Services requis : `docker compose up -d`.
  */
 export default defineConfig({

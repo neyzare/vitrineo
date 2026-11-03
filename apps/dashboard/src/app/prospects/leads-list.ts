@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { type LeadListItem, leadSourceLabel } from '@vitrio/shared-types';
+import { type LeadListItem, leadSourceLabel } from '@weboria/shared-types';
 import {
   Avatar,
   Button,
@@ -9,7 +9,7 @@ import {
   DataTableCell,
   type DataTableColumn,
   StatusBadge,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { formatInteger, formatReceivedShort } from '../core/format';
 import { formatAmount } from './lead-format';
 import { ProspectsState } from './prospects-state';

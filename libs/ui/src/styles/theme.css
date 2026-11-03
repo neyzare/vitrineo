@@ -1,6 +1,6 @@
 /*
- * Tokens du design system Vitrio (source : skill vitrio-design, maquette DesignSystem).
- * Importé par dashboard (via vitrio.css) et sites après `@import 'tailwindcss'`.
+ * Tokens du design system Weboria (source : skill weboria-design, maquette DesignSystem).
+ * Importé par dashboard (via weboria.css) et sites après `@import 'tailwindcss'`.
  * Les composants n'utilisent que ces tokens : jamais de couleur en dur.
  */
 @theme {

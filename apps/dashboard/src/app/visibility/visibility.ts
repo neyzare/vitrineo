@@ -16,7 +16,7 @@ import {
   type DeviceType,
   type SearchConsoleConnectResponse,
   type VisibilityResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   Badge,
   Button,
@@ -30,7 +30,7 @@ import {
   StackedBar,
   type StackedBarSegment,
   type Tone,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { firstValueFrom, map } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
 import { injectIsDesktop } from '../core/layout/viewport';

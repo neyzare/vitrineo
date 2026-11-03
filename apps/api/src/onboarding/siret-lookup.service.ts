@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { isValidSiret } from '@vitrio/site-schema';
-import type { SiretLookupResponse } from '@vitrio/shared-types';
+import { isValidSiret } from '@weboria/site-schema';
+import type { SiretLookupResponse } from '@weboria/shared-types';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';
 import type { ApiEnv } from '../config/env';

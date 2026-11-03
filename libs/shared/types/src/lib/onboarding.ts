@@ -1,6 +1,6 @@
 /**
  * Contrats de l'inscription en 6 étapes (`/onboarding/*` et `/sites/:siteId/onboarding/*`).
- * Les réponses sont typées par `TAnswers` (`OnboardingAnswers` de `@vitrio/site-schema` côté
+ * Les réponses sont typées par `TAnswers` (`OnboardingAnswers` de `@weboria/site-schema` côté
  * dashboard) et le contenu par `TContent` (`SiteContent`) ; validés par Zod côté API.
  */
 import type { AiGenerationStatus, SiteStatus, SiteStyle } from './enums';
@@ -32,7 +32,7 @@ export interface OnboardingResponse<TAnswers = unknown> {
   answers: TAnswers;
   /** Sous-domaine proposé à l'étape Domaine (depuis le nom de l'entreprise). */
   suggestedSlug: string | null;
-  /** Domaine des sous-domaines gratuits (`vitrio.fr`, `localhost` en local). */
+  /** Domaine des sous-domaines gratuits (`weboria.fr`, `localhost` en local). */
   baseDomain: string;
   /** Mise en ligne sans paiement (développement, sans Stripe). */
   freeLaunch: boolean;

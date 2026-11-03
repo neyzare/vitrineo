@@ -10,7 +10,7 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
-import { createS3Client, storageConfigFrom, storageEnvShape } from '@vitrio/server-storage';
+import { createS3Client, storageConfigFrom, storageEnvShape } from '@weboria/server-storage';
 import sharp from 'sharp';
 import { z } from 'zod';
 
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
       continue;
     }
     const response = await fetch(entry.original, {
-      headers: { 'user-agent': 'VitrioStock/1.0' },
+      headers: { 'user-agent': 'WeboriaStock/1.0' },
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok || !response.headers.get('content-type')?.startsWith('image/'))

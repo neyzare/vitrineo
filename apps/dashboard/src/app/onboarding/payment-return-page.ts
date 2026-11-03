@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { AuthStore } from '../core/auth/auth-store';
 import { OnboardingStore } from './onboarding-store';
 

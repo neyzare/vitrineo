@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { DraftReviewReplyJob } from '@vitrio/server-queues';
-import { tradeDefinition } from '@vitrio/site-schema';
+import { PrismaService } from '@weboria/server-prisma';
+import type { DraftReviewReplyJob } from '@weboria/server-queues';
+import { tradeDefinition } from '@weboria/site-schema';
 import { AiUnavailableError, CopyWriter } from '../ai/copy-writer';
 import { REVIEW_SYSTEM_PROMPT, reviewUserPrompt } from './report-prompts';
 import { containsContact, reviewReplySchema } from './report-schema';

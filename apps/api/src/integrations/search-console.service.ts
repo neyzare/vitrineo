@@ -1,16 +1,16 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { type TokenCipher, tokenCipherFromEnv } from '@vitrio/server-crypto';
+import { PrismaService } from '@weboria/server-prisma';
+import { type TokenCipher, tokenCipherFromEnv } from '@weboria/server-crypto';
 import {
   generateOpaqueToken,
   GOOGLE_SYNC_JOBS,
   QUEUES,
   type SearchConsoleSyncJob,
   searchConsoleSyncOptions,
-} from '@vitrio/server-queues';
-import { INTEGRATION_ERRORS, isServableDomain, parisDay } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { INTEGRATION_ERRORS, isServableDomain, parisDay } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import type Redis from 'ioredis';
@@ -203,7 +203,7 @@ export class SearchConsoleService {
 
   /** Propriété Search Console correspondant à l'un des domaines actifs du site. */
   private async findProperty(siteId: string, accessToken: string): Promise<string | null> {
-    // Domaines du client seulement : les sous-domaines Vitrio ne sont pas à lui dans Google.
+    // Domaines du client seulement : les sous-domaines Weboria ne sont pas à lui dans Google.
     const domains = await this.prisma.domain.findMany({
       where: { siteId, type: 'CUSTOM' },
       select: { hostname: true, status: true, isPrimary: true },

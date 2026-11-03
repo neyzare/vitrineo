@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Button, Field, TextInput } from '@vitrio/ui';
+import { Button, Field, TextInput } from '@weboria/ui';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../core/auth/auth-api';
 import { apiErrorMessage } from '../core/http-errors';

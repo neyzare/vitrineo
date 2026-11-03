@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { Badge, Button } from '@vitrio/ui';
+import { Badge, Button } from '@weboria/ui';
 import { LandingLinks } from '../core/links';
 
 const REQUEST_BARS = [13, 22, 18, 26, 22, 31, 35, 29, 40, 44];

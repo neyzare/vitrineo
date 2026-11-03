@@ -1,4 +1,4 @@
-import { siteContentSchema } from '@vitrio/site-schema';
+import { siteContentSchema } from '@weboria/site-schema';
 import { siteFixture } from '../testing/site-fixture';
 import {
   errorPage,

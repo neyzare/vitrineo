@@ -19,7 +19,7 @@ describe('modèle de la landing en attente', () => {
   });
 
   it('ignore une valeur illisible laissée dans le stockage', () => {
-    localStorage.setItem('vitrio:modele', 'eclat');
+    localStorage.setItem('weboria:modele', 'eclat');
     expect(pendingModel()).toBeNull();
   });
 });

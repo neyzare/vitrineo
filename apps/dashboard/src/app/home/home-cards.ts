@@ -12,7 +12,7 @@ import {
   type TopSearch,
   TRAFFIC_SOURCE_LABELS,
   type TrafficSource,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   Avatar,
   Badge,
@@ -22,7 +22,7 @@ import {
   ProgressBar,
   StatusBadge,
   type Tone,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import {
   formatDecimal,
   formatInteger,

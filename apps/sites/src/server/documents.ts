@@ -4,7 +4,7 @@ import {
   sectionRoute,
   visibleCityPages,
   visiblePages,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import type { RenderedSite } from './site-api';
 
 /**

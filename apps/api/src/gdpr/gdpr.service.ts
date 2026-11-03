@@ -10,7 +10,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   DATA_EXPORT_STALE_MS,
   type DeleteSiteJob,
@@ -18,9 +18,9 @@ import {
   PRIVACY_JOBS,
   privacyJobId,
   QUEUES,
-} from '@vitrio/server-queues';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
-import { type DataExportItem, SETTINGS_ERRORS } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { STORAGE_KEYS } from '@weboria/server-storage';
+import { type DataExportItem, SETTINGS_ERRORS } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type { Readable } from 'node:stream';
 import { PasswordHasher } from '../auth/password-hasher.service';
@@ -114,7 +114,7 @@ export class GdprService {
     return {
       stream: object.Body as Readable,
       size: object.ContentLength ?? row.size,
-      filename: `vitrio-donnees-${row.createdAt.toISOString().slice(0, 10)}.zip`,
+      filename: `weboria-donnees-${row.createdAt.toISOString().slice(0, 10)}.zip`,
     };
   }
 

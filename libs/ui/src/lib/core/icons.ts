@@ -91,8 +91,8 @@ import {
   lucideZap,
 } from '@ng-icons/lucide';
 
-/** Icônes Lucide (trait de 2 px) utilisées par Vitrio. */
-export const VITRIO_ICONS = {
+/** Icônes Lucide (trait de 2 px) utilisées par Weboria. */
+export const WEBORIA_ICONS = {
   lucideApple,
   lucideArrowDown,
   lucideArrowLeft,
@@ -183,9 +183,9 @@ export const VITRIO_ICONS = {
   lucideZap,
 } as const;
 
-export type VitrioIconName = keyof typeof VITRIO_ICONS;
+export type WeboriaIconName = keyof typeof WEBORIA_ICONS;
 
 /** À ajouter dans les providers de l'application : `<ng-icon name="lucidePhone" />`. */
-export function provideVitrioIcons(): EnvironmentProviders {
-  return makeEnvironmentProviders([provideIcons(VITRIO_ICONS)]);
+export function provideWeboriaIcons(): EnvironmentProviders {
+  return makeEnvironmentProviders([provideIcons(WEBORIA_ICONS)]);
 }

@@ -10,8 +10,8 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { SiteMemberRole } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import type { SiteMemberRole } from '@weboria/shared-types';
 import { SITE_PLAN_SELECT, sitePlan } from '../billing/site-plan';
 import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import type { AppRequest, RequestSite } from '../common/http/request';

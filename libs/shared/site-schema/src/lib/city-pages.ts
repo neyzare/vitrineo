@@ -1,4 +1,4 @@
-import { PAGE_SLUG_PATTERN } from '@vitrio/shared-types';
+import { PAGE_SLUG_PATTERN } from '@weboria/shared-types';
 import { z } from 'zod';
 import {
   CITY_PAGES_MAX,

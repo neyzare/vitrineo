@@ -3,7 +3,7 @@ import type {
   LeadDetail,
   LeadListResponse,
   LeadSummaryResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

@@ -1,4 +1,4 @@
-import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { DEV_INTERNAL_API_TOKEN } from '@weboria/shared-types';
 import { validateApiEnv } from './env';
 
 const validEnv = {
@@ -14,7 +14,7 @@ const PRODUCTION_DOMAINS = {
   OVH_APP_SECRET: 'as',
   OVH_CONSUMER_KEY: 'ck',
   SITES_INGRESS_IPV4: '203.0.113.10',
-  SITES_CNAME_TARGET: 'sites.vitrio.fr',
+  SITES_CNAME_TARGET: 'sites.weboria.fr',
 };
 
 describe('validateApiEnv', () => {
@@ -64,11 +64,11 @@ describe('validateApiEnv', () => {
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
       ...PRODUCTION_DOMAINS,
-      SITES_BASE_DOMAIN: 'vitrio.fr',
+      SITES_BASE_DOMAIN: 'weboria.fr',
       INTERNAL_API_TOKEN: token,
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
-      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      SITES_PREVIEW_URL: 'https://apercu.weboria.fr',
     };
     expect(() => validateApiEnv(production)).toThrow(/TURNSTILE_SECRET_KEY est obligatoire/);
     expect(() =>
@@ -87,7 +87,7 @@ describe('validateApiEnv', () => {
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
       ...PRODUCTION_DOMAINS,
-      SITES_BASE_DOMAIN: 'vitrio.fr',
+      SITES_BASE_DOMAIN: 'weboria.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       TURNSTILE_SECRET_KEY: 'secret',
@@ -97,7 +97,7 @@ describe('validateApiEnv', () => {
       validateApiEnv({
         ...production,
         PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
-        SITES_PREVIEW_URL: 'http://apercu.vitrio.fr',
+        SITES_PREVIEW_URL: 'http://apercu.weboria.fr',
       }),
     ).toThrow(/SITES_PREVIEW_URL doit être en https/);
   });
@@ -113,11 +113,11 @@ describe('validateApiEnv', () => {
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
       ...PRODUCTION_DOMAINS,
-      SITES_BASE_DOMAIN: 'vitrio.fr',
+      SITES_BASE_DOMAIN: 'weboria.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
-      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      SITES_PREVIEW_URL: 'https://apercu.weboria.fr',
       TURNSTILE_SECRET_KEY: 'secret',
     };
     expect(validateApiEnv(production).ONBOARDING_FREE_LAUNCH).toBe(false);
@@ -133,13 +133,13 @@ describe('validateApiEnv', () => {
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
-      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      SITES_PREVIEW_URL: 'https://apercu.weboria.fr',
       TURNSTILE_SECRET_KEY: 'secret',
     };
     expect(() => validateApiEnv(production)).toThrow(/SITES_BASE_DOMAIN est obligatoire/);
     expect(
-      validateApiEnv({ ...production, SITES_BASE_DOMAIN: 'vitrio.fr' }).SITES_BASE_DOMAIN,
-    ).toBe('vitrio.fr');
+      validateApiEnv({ ...production, SITES_BASE_DOMAIN: 'weboria.fr' }).SITES_BASE_DOMAIN,
+    ).toBe('weboria.fr');
   });
 
   it('réserve la mise en ligne gratuite au développement sans Stripe', () => {
@@ -175,11 +175,11 @@ describe('validateApiEnv', () => {
       NODE_ENV: 'production',
       STRIPE_SECRET_KEY: 'sk_live_test',
       STRIPE_WEBHOOK_SECRET: 'whsec_test',
-      SITES_BASE_DOMAIN: 'vitrio.fr',
+      SITES_BASE_DOMAIN: 'weboria.fr',
       INTERNAL_API_TOKEN: 'x'.repeat(32),
       IP_HASH_SECRET: 'y'.repeat(32),
       PREVIEW_TOKEN_SECRET: 'z'.repeat(32),
-      SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
+      SITES_PREVIEW_URL: 'https://apercu.weboria.fr',
       TURNSTILE_SECRET_KEY: 'secret',
     };
     expect(() => validateApiEnv(production)).toThrow(/DOMAINS_REGISTRAR=ovh est obligatoire/);

@@ -11,11 +11,11 @@ import { MAX_IMAGE_SIDE, MediaProcessingService } from './media-processing.servi
 const JOB = { siteId: 'site-1', mediaId: 'media-1' };
 const CONFIG = {
   region: 'us-east-1',
-  bucket: 'vitrio-media',
+  bucket: 'weboria-media',
   accessKeyId: 'a',
   secretAccessKey: 's',
   forcePathStyle: true,
-  publicUrl: 'https://media.vitrio.fr/vitrio-media',
+  publicUrl: 'https://media.weboria.fr/weboria-media',
 };
 
 /** Stockage en mémoire : répond aux commandes Get, Put et Delete. */
@@ -77,7 +77,7 @@ describe('MediaProcessingService', () => {
       where: { id: 'media-1', siteId: 'site-1', status: 'PROCESSING' },
       data: {
         status: 'READY',
-        url: 'https://media.vitrio.fr/vitrio-media/sites/site-1/media-1.webp',
+        url: 'https://media.weboria.fr/weboria-media/sites/site-1/media-1.webp',
         width: MAX_IMAGE_SIDE,
         height: 1067,
       },

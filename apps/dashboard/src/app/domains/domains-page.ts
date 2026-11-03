@@ -21,8 +21,8 @@ import {
   normalizeCustomHostname,
   type SiteDomain,
   type SiteDomainsResponse,
-} from '@vitrio/shared-types';
-import { Badge, Button, Card, Field, PageHeader, TextInput, type Tone } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Card, Field, PageHeader, TextInput, type Tone } from '@weboria/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
@@ -185,7 +185,7 @@ const REFRESH_MS = 20_000;
               }
               @if (isOwner()) {
                 <div class="flex flex-wrap items-center gap-2">
-                  @if (domain.type === 'CUSTOM' && !domain.managedByVitrio) {
+                  @if (domain.type === 'CUSTOM' && !domain.managedByWeboria) {
                     @if (domain.status !== 'ACTIVE') {
                       <button
                         vtButton
@@ -208,7 +208,7 @@ const REFRESH_MS = 20_000;
                     </button>
                   }
                   @if (
-                    domain.managedByVitrio &&
+                    domain.managedByWeboria &&
                     (domain.status === 'ACTIVE' || domain.status === 'PENDING_VERIFICATION')
                   ) {
                     <button
@@ -443,7 +443,7 @@ export class DomainsPage {
     if (domain.type === 'SUBDOMAIN') {
       return 'Adresse gratuite, toujours active. Certificat SSL géré pour vous.';
     }
-    if (domain.managedByVitrio) {
+    if (domain.managedByWeboria) {
       switch (domain.status) {
         case 'REGISTERING':
           return 'Inclus dans votre formule. Commande en cours : le domaine est réservé dès le premier paiement de votre abonnement.';

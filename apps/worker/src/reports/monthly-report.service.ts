@@ -1,15 +1,15 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type Prisma, PrismaService } from '@vitrio/server-prisma';
+import { type Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   type GenerateReportJob,
   monthlyReportMailJobId,
   type MonthlyReportMailJob,
   NOTIFICATION_JOBS,
   QUEUES,
-} from '@vitrio/server-queues';
-import { sitePlan } from '@vitrio/site-schema';
-import { type AdviceAction, hasFeature, parseAdviceAction } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { sitePlan } from '@weboria/site-schema';
+import { type AdviceAction, hasFeature, parseAdviceAction } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from '../ai/copy-writer';
 import { collectReportData, type ReportData } from './report-data';

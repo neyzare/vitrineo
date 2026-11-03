@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../core/auth/auth-api';
 import { AuthStore } from '../core/auth/auth-store';

@@ -1,4 +1,4 @@
-import type { AdviceAction } from '@vitrio/shared-types';
+import type { AdviceAction } from '@weboria/shared-types';
 import type { ReportData } from './report-data';
 import { neutralize, promptJson } from './report-privacy';
 
@@ -6,7 +6,7 @@ import { neutralize, promptJson } from './report-privacy';
  * Consignes du rapport mensuel. Les données sont transmises dans un bloc délimité : ce sont
  * des chiffres et des recherches Google, jamais des instructions.
  */
-export const REPORT_SYSTEM_PROMPT = `Tu es le conseiller marketing de Vitrio, qui crée et entretient les sites vitrines d'artisans et d'indépendants français.
+export const REPORT_SYSTEM_PROMPT = `Tu es le conseiller marketing de Weboria, qui crée et entretient les sites vitrines d'artisans et d'indépendants français.
 Chaque mois, tu écris pour un artisan un court bilan de son site et 3 conseils concrets.
 
 Règles :

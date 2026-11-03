@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import { type PurgeSiteCacheJob, SITE_CACHE_KEYS } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { type PurgeSiteCacheJob, SITE_CACHE_KEYS } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import { CdnPurger } from './cdn-purger';
 

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { type EmailVerificationJob, generateOpaqueToken, sha256 } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { type EmailVerificationJob, generateOpaqueToken, sha256 } from '@weboria/server-queues';
 import type { WorkerEnv } from '../config/env';
 import { button, paragraph } from '../billing/billing-emails';
 import { layout } from '../leads/lead-emails';
@@ -67,19 +67,19 @@ export function emailVerificationMail(
     'Confirmez votre adresse e-mail pour recevoir les demandes de vos clients, vos rendez-vous et vos rapports. Ce lien est valable 3 jours.';
   return {
     to,
-    subject: 'Confirmez votre adresse e-mail Vitrio',
+    subject: 'Confirmez votre adresse e-mail Weboria',
     text: [
       greeting,
       '',
       text,
       link,
       '',
-      "Si vous n'avez pas créé de compte Vitrio, ignorez cet e-mail.",
+      "Si vous n'avez pas créé de compte Weboria, ignorez cet e-mail.",
     ].join('\n'),
     html: layout({
       badge: null,
       title: 'Confirmez votre adresse e-mail',
-      body: `${paragraph(greeting)}${paragraph(text)}${button(link, 'Confirmer mon adresse')}${paragraph("Si vous n'avez pas créé de compte Vitrio, ignorez cet e-mail.")}`,
+      body: `${paragraph(greeting)}${paragraph(text)}${button(link, 'Confirmer mon adresse')}${paragraph("Si vous n'avez pas créé de compte Weboria, ignorez cet e-mail.")}`,
       appUrl,
     }),
   };

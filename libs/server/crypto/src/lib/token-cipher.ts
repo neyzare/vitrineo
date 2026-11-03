@@ -9,7 +9,7 @@ const KEY_BYTES = 32;
  * Clé de développement (hors production uniquement) : les jetons OAuth locaux restent
  * lisibles d'un redémarrage à l'autre sans rien configurer.
  */
-export const DEV_TOKEN_ENCRYPTION_KEY = Buffer.alloc(KEY_BYTES, 'vitrio-dev-token-key').toString(
+export const DEV_TOKEN_ENCRYPTION_KEY = Buffer.alloc(KEY_BYTES, 'weboria-dev-token-key').toString(
   'base64',
 );
 

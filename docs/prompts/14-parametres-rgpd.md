@@ -8,7 +8,7 @@
 - Suppression de compte : confirmation forte, résiliation Stripe, suppression des données
   et des fichiers S3, mise hors ligne du site.
 - Accès : inviter un collaborateur sur un site (rôle).
-- Registre des traitements et page de confidentialité de Vitrio (modèles à relire par
+- Registre des traitements et page de confidentialité de Weboria (modèles à relire par
   un juriste, signalés comme tels).
 
 Terminé quand : purge, export et suppression sont testés de bout en bout.

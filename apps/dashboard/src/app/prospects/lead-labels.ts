@@ -1,4 +1,4 @@
-import type { LeadChannel, LeadStatus, TrafficSource } from '@vitrio/shared-types';
+import type { LeadChannel, LeadStatus, TrafficSource } from '@weboria/shared-types';
 
 /** Onglets de statut (maquettes Prospects) : libellés au pluriel. */
 export const STATUS_TABS: readonly { status: LeadStatus | null; label: string; short: string }[] = [

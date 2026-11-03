@@ -7,7 +7,7 @@ import type {
   ReportDetail,
   ReportsResponse,
   ReviewsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 /** Conseils IA, rapports mensuels et avis Google (`/api/sites/:siteId/…`). */

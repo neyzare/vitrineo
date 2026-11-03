@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import type { AppRequest } from '../common/http/request';
 import { SiteAccessGuard } from './site-access.guard';
 

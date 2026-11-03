@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
-import type { AiCopyInput } from '@vitrio/site-schema';
+import type { PrismaService } from '@weboria/server-prisma';
+import type { AiCopyInput } from '@weboria/site-schema';
 import type { WorkerEnv } from '../config/env';
 import { AiCopyService, checkCopy, MAX_CALLS } from './ai-copy.service';
 import { AiUnavailableError, type CopyReply, CopyWriter } from './copy-writer';

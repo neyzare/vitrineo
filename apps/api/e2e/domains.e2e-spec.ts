@@ -1,4 +1,4 @@
-import { DEV_INTERNAL_API_TOKEN, type SiteDomainsResponse } from '@vitrio/shared-types';
+import { DEV_INTERNAL_API_TOKEN, type SiteDomainsResponse } from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,
@@ -44,7 +44,7 @@ describe('Noms de domaine (e2e)', () => {
       .send({ hostname: `https://www.${hostname}/` })
       .expect(201);
     expect(created.body).toMatchObject({ hostname, status: 'PENDING_VERIFICATION' });
-    expect(created.body.dns[0]).toMatchObject({ type: 'TXT', name: `_vitrio.${hostname}` });
+    expect(created.body.dns[0]).toMatchObject({ type: 'TXT', name: `_weboria.${hostname}` });
 
     const list = (
       await e2e.http().get(`/api/sites/${martin.siteId}/domains`).set('Cookie', martin.cookie)
@@ -75,7 +75,7 @@ describe('Noms de domaine (e2e)', () => {
       .expect(404);
   });
 
-  it('refuse une adresse Vitrio ou un nom invalide', async () => {
+  it('refuse une adresse Weboria ou un nom invalide', async () => {
     const { siteId, cookie } = await owner('domaine-invalide');
     for (const hostname of ['martin.localhost', '192.168.1.10', 'martin']) {
       const refused = await e2e
@@ -115,7 +115,7 @@ describe('Noms de domaine (e2e)', () => {
       await ask(`www.${hostname}`).expect(200);
     });
 
-    it('refuse les sous-domaines Vitrio (certificat générique)', async () => {
+    it('refuse les sous-domaines Weboria (certificat générique)', async () => {
       const { siteId } = await owner('domaine-sous');
       const hostname = `sous-${suffix}.localhost`;
       await e2e.prisma.domain.create({

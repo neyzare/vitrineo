@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   type AuthUser,
   type DataExportItem,
   DEFAULT_NOTIFICATION_PREFERENCES,
   type NotificationPreferences,
   type SiteSettingsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { UpdateProfileDto, UpdateSiteSettingsDto } from './settings.dto';
 
 const PREFERENCES_SELECT = {

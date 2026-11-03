@@ -11,7 +11,7 @@ import type {
   SiteSettingsResponse,
   UpdateProfileRequest,
   UpdateSiteSettingsRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 /** Écran Paramètres : préférences, profil, accès, export et suppression du compte. */

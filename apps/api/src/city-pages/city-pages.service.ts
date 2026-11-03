@@ -7,13 +7,13 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   AI_JOBS,
   type GenerateCityPagesJob,
   generateCityPagesOptions,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import {
   CITY_PAGES_MAX,
   type CityPage,
@@ -22,8 +22,8 @@ import {
   citySlug,
   parseSiteContent,
   withSlugs,
-} from '@vitrio/site-schema';
-import type { CityPagesGenerationResponse } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import type { CityPagesGenerationResponse } from '@weboria/shared-types';
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import type { ApiEnv } from '../config/env';

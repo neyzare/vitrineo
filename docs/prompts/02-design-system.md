@@ -1,6 +1,6 @@
 # Étape 02 — Design system Angular
 
-À partir de `design/maquettes/DesignSystem.html` et de la skill `vitrio-design` :
+À partir de `design/maquettes/DesignSystem.html` et de la skill `weboria-design` :
 - Configure les tokens Tailwind et les polices (Bricolage Grotesque, Figtree).
 - Installe et thème spartan/ui avec ces tokens.
 - Crée dans `libs/ui` tous les composants listés dans la skill, standalone, OnPush,

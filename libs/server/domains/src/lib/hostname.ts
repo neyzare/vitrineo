@@ -1,4 +1,4 @@
-import { normalizeCustomHostname } from '@vitrio/shared-types';
+import { normalizeCustomHostname } from '@weboria/shared-types';
 import { parse } from 'tldts';
 
 export interface ParsedHostname {
@@ -13,7 +13,7 @@ export interface ParsedHostname {
 
 /**
  * Domaine d'un client, normalisé et contrôlé : suffixe public reconnu (liste ICANN), jamais
- * une adresse de Vitrio (`SITES_BASE_DOMAIN`, ses sous-domaines, `SITES_CNAME_TARGET`).
+ * une adresse de Weboria (`SITES_BASE_DOMAIN`, ses sous-domaines, `SITES_CNAME_TARGET`).
  * Renvoie la raison du refus (affichable), ou le nom analysé.
  */
 export function parseCustomHostname(
@@ -33,12 +33,12 @@ export function parseCustomHostname(
     return { issue: 'Extension de domaine inconnue.' };
   }
   const ours = [reserved.baseDomain, reserved.cnameTarget];
-  const vitrioDomain = parse(reserved.baseDomain).domain;
+  const weboriaDomain = parse(reserved.baseDomain).domain;
   if (
     ours.some((host) => hostname === host || hostname.endsWith(`.${host}`)) ||
-    (vitrioDomain && parsed.domain === vitrioDomain)
+    (weboriaDomain && parsed.domain === weboriaDomain)
   ) {
-    return { issue: 'Cette adresse appartient à Vitrio.' };
+    return { issue: 'Cette adresse appartient à Weboria.' };
   }
   return {
     hostname,

@@ -1,4 +1,4 @@
-import { ofMonth, type ReportMetrics } from '@vitrio/shared-types';
+import { ofMonth, type ReportMetrics } from '@weboria/shared-types';
 import { escapeHtml, layout } from '../leads/lead-emails';
 import type { OutgoingMail } from '../notifications/mailer.service';
 
@@ -160,7 +160,7 @@ export function monthlyReportMail(context: ReportMailContext): OutgoingMail {
       '',
       `Voir mes conseils : ${link}`,
       '',
-      'Vous recevez cet e-mail car vous êtes client Vitrio.',
+      'Vous recevez cet e-mail car vous êtes client Weboria.',
       `Gérer mes notifications : ${appUrl}/parametres`,
     ].join('\n'),
     html: layout({

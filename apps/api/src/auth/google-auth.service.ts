@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { generateOpaqueToken, normalizeEmail } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { generateOpaqueToken, normalizeEmail } from '@weboria/server-queues';
 import { CodeChallengeMethod, OAuth2Client } from 'google-auth-library';
 import type { ApiEnv } from '../config/env';
 import type { IssuedSession } from './auth.service';

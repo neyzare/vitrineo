@@ -1,7 +1,7 @@
 # Conseils IA et rapport mensuel (étape 13)
 
 Pour les formules qui incluent les conseils IA (Pro et Premium, `hasFeature(plan, 'advice')`),
-Vitrio envoie chaque mois un rapport et propose des actions concrètes, visibles dans l'écran
+Weboria envoie chaque mois un rapport et propose des actions concrètes, visibles dans l'écran
 Conseils IA (maquette AppConseils) et par e-mail (maquette EmailRapport).
 
 ```

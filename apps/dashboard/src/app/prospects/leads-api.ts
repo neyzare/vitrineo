@@ -5,7 +5,7 @@ import type {
   LeadContactChannel,
   LeadDetail,
   UpdateLeadRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Observable } from 'rxjs';
 
 /** Écritures sur les prospects d'un site ; les lectures passent par `httpResource`. */

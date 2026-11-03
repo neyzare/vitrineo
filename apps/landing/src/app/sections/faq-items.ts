@@ -23,6 +23,6 @@ export const FAQ_ITEMS: readonly { question: string; answer: string }[] = [
   {
     question: 'J’ai déjà un site, pouvez-vous le reprendre ?',
     answer:
-      'Vitrio crée un nouveau site à partir de vos réponses : vous pouvez y reprendre vos textes et vos photos dans l’éditeur, puis relier votre nom de domaine actuel pour que vos clients vous retrouvent à la même adresse.',
+      'Weboria crée un nouveau site à partir de vos réponses : vous pouvez y reprendre vos textes et vos photos dans l’éditeur, puis relier votre nom de domaine actuel pour que vos clients vous retrouvent à la même adresse.',
   },
 ];

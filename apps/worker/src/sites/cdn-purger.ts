@@ -32,7 +32,7 @@ export class CloudflareCdnPurger extends CdnPurger {
   constructor(
     private readonly apiToken: string,
     private readonly zoneId: string,
-    /** Seuls les hôtes de la zone sont derrière le CDN (`<slug>.vitrio.fr`). */
+    /** Seuls les hôtes de la zone sont derrière le CDN (`<slug>.weboria.fr`). */
     private readonly zoneDomain: string,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {

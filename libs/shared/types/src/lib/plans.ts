@@ -1,6 +1,6 @@
 import type { BillingInterval, SubscriptionStatus } from './enums';
 
-/** Formules d'abonnement Vitrio (prix HT mensuels, en centimes). */
+/** Formules d'abonnement Weboria (prix HT mensuels, en centimes). */
 export const PLAN_IDS = ['essentiel', 'pro', 'premium'] as const;
 
 export type PlanId = (typeof PLAN_IDS)[number];
@@ -23,7 +23,7 @@ export const PLAN_PRICE_CENTS: Readonly<Record<PlanId, Record<BillingInterval, n
 
 /** Clé de recherche du prix Stripe (`lookup_key`), posée par `tools/stripe/setup.ts`. */
 export function stripeLookupKey(plan: PlanId, interval: BillingInterval): string {
-  return `vitrio_${plan}_${interval === 'MONTH' ? 'monthly' : 'yearly'}`;
+  return `weboria_${plan}_${interval === 'MONTH' ? 'monthly' : 'yearly'}`;
 }
 
 interface PlanDetails {

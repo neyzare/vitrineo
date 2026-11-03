@@ -1,5 +1,5 @@
-import { DATA_EXPORT_TTL_DAYS } from '@vitrio/server-queues';
-import { INVITATION_TTL_DAYS, SITE_ROLE_LABELS, type SiteMemberRole } from '@vitrio/shared-types';
+import { DATA_EXPORT_TTL_DAYS } from '@weboria/server-queues';
+import { INVITATION_TTL_DAYS, SITE_ROLE_LABELS, type SiteMemberRole } from '@weboria/shared-types';
 import { button, paragraph } from '../billing/billing-emails';
 import { layout } from '../leads/lead-emails';
 import type { OutgoingMail } from '../notifications/mailer.service';
@@ -24,11 +24,11 @@ export interface InvitationMailContext {
 export function invitationMail(context: InvitationMailContext): OutgoingMail {
   const who = context.invitedBy ?? 'Le propriétaire du site';
   const role = SITE_ROLE_LABELS[context.role].toLowerCase();
-  const text = `${who} vous invite à rejoindre l’espace Vitrio de ${context.siteName}, en tant que ${role}.`;
+  const text = `${who} vous invite à rejoindre l’espace Weboria de ${context.siteName}, en tant que ${role}.`;
   const validity = `Ce lien est valable ${INVITATION_TTL_DAYS} jours. Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail.`;
   return {
     to: context.to,
-    subject: `Invitation à rejoindre ${context.siteName} sur Vitrio`,
+    subject: `Invitation à rejoindre ${context.siteName} sur Weboria`,
     text: [text, '', `Accepter l’invitation : ${context.link}`, '', validity].join('\n'),
     html: layout({
       badge: 'Invitation',
@@ -90,17 +90,17 @@ export function accountDeletedMail(context: {
   appUrl: string;
   siteName: string;
 }): OutgoingMail {
-  const text = `Comme vous l’avez demandé, le site ${context.siteName} et ses données (prospects, statistiques, contenus, photos) ont été supprimés de Vitrio. Votre abonnement est résilié.`;
+  const text = `Comme vous l’avez demandé, le site ${context.siteName} et ses données (prospects, statistiques, contenus, photos) ont été supprimés de Weboria. Votre abonnement est résilié.`;
   const invoices =
     'Vos factures restent disponibles auprès de notre prestataire de paiement, comme la loi l’impose pour la comptabilité.';
   return {
     to: context.to,
     subject: `Votre site ${context.siteName} a été supprimé`,
-    text: [text, '', invoices, '', 'Merci d’avoir utilisé Vitrio.'].join('\n'),
+    text: [text, '', invoices, '', 'Merci d’avoir utilisé Weboria.'].join('\n'),
     html: layout({
       badge: 'Compte supprimé',
       title: 'Vos données ont été supprimées',
-      body: `${paragraph(text)}${paragraph(invoices)}${paragraph('Merci d’avoir utilisé Vitrio.')}`,
+      body: `${paragraph(text)}${paragraph(invoices)}${paragraph('Merci d’avoir utilisé Weboria.')}`,
       appUrl: context.appUrl,
     }),
   };

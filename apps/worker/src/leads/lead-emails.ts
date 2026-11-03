@@ -1,4 +1,4 @@
-import type { TrafficSource } from '@vitrio/shared-types';
+import type { TrafficSource } from '@weboria/shared-types';
 import type { OutgoingMail } from '../notifications/mailer.service';
 
 /** Ce dont les e-mails de demande ont besoin. */
@@ -106,7 +106,7 @@ export function followUpMail(
 export function urgentLeadSms(context: LeadMailContext): string {
   const { lead } = context;
   const phone = lead.phone ? ` (${lead.phone})` : '';
-  const text = `Vitrio : demande urgente de ${truncate(lead.name, 30)}${phone} : ${truncate(lead.subject, 40)}. ${leadUrl(context)}`;
+  const text = `Weboria : demande urgente de ${truncate(lead.name, 30)}${phone} : ${truncate(lead.subject, 40)}. ${leadUrl(context)}`;
   return toGsm(text);
 }
 
@@ -131,7 +131,7 @@ export function toGsm(value: string): string {
   );
 }
 
-/** Mise en page commune des e-mails Vitrio (en-tête, bloc, pied avec les réglages). */
+/** Mise en page commune des e-mails Weboria (en-tête, bloc, pied avec les réglages). */
 export function layout(options: {
   badge: string | null;
   title: string;
@@ -142,7 +142,7 @@ export function layout(options: {
 }): string {
   const header = options.banner
     ? `<tr><td class="vt-block" style="padding:26px 32px 30px;background:#0a5c4c;border-radius:15px 15px 0 0">
-        <div style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#ffffff"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#ffffff;color:#0a5c4c;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</div>
+        <div style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#ffffff"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#ffffff;color:#0a5c4c;text-align:center;font-weight:800;margin-right:10px">V</span>Weboria</div>
         <div style="margin:26px 0 6px;font-size:14px;font-weight:600;color:#a7f3d0">${escapeHtml(options.banner.overline)}</div>
         <h1 class="vt-title" style="margin:0;font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;color:#ffffff">${escapeHtml(options.title)}</h1>
       </td></tr>`
@@ -167,7 +167,7 @@ export function layout(options: {
         header ??
         `<tr><td class="vt-block" style="padding:22px 32px;border-bottom:1px solid #eef0ec">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-          <td style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#0e7c66;color:#ffffff;text-align:center;font-weight:800;margin-right:10px">V</span>Vitrio</td>
+          <td style="font-family:'Bricolage Grotesque',Figtree,system-ui,-apple-system,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;letter-spacing:-0.02em"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:7px;background:#0e7c66;color:#ffffff;text-align:center;font-weight:800;margin-right:10px">V</span>Weboria</td>
           ${
             options.badge
               ? `<td align="right"><span style="display:inline-block;padding:3px 9px;border-radius:999px;background:#fee2e2;color:#b91c1c;font-size:12px;font-weight:600">${escapeHtml(options.badge)}</span></td>`
@@ -185,7 +185,7 @@ export function layout(options: {
         ${options.body}
       </td></tr>
     </table>
-    <p style="margin:18px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#66707c">Vous recevez cet e-mail car vous êtes client Vitrio.<br><a href="${escapeHtml(`${options.appUrl}/parametres`)}" style="color:#0e7c66;text-decoration:none;font-weight:600">Gérer mes notifications</a></p>
+    <p style="margin:18px 0 0;text-align:center;font-size:12px;line-height:1.6;color:#66707c">Vous recevez cet e-mail car vous êtes client Weboria.<br><a href="${escapeHtml(`${options.appUrl}/parametres`)}" style="color:#0e7c66;text-decoration:none;font-weight:600">Gérer mes notifications</a></p>
   </body>
 </html>`;
 }

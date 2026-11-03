@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { Section } from '@vitrio/site-schema';
+import type { Section } from '@weboria/site-schema';
 import { AreaSection } from '../sections/area-section';
 import { ContactSection } from '../sections/contact-section';
 import { EmergencySection } from '../sections/emergency-section';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { findSection } from '@vitrio/site-schema';
+import { findSection } from '@weboria/site-schema';
 import { SITE } from '../core/site';
 
 /**

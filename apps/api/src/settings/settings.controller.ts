@@ -19,7 +19,7 @@ import type {
   SiteInvitationItem,
   SiteMembersResponse,
   SiteSettingsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { CurrentUser, Public } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';
 import { CurrentSite, SiteAccessGuard, SiteRoles } from '../sites/site-access.guard';

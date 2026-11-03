@@ -9,7 +9,7 @@ import type { IsoDateTime } from './models';
  * Jeton interne de développement (routes `/api/internal/*`), partagé par défaut entre l'API et
  * le SSR des sites hors production. Jamais accepté en production.
  */
-export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-vitrio-not-for-production';
+export const DEV_INTERNAL_API_TOKEN = 'dev-internal-token-weboria-not-for-production';
 
 /** En-tête qui porte le jeton interne. */
 export const INTERNAL_TOKEN_HEADER = 'x-internal-token';
@@ -132,7 +132,7 @@ export interface SiteDomainRow {
 
 /**
  * Domaine canonique d'un site parmi ses domaines actifs : le principal, sinon le sous-domaine
- * Vitrio, sinon le premier. `null` quand aucun domaine n'est servi.
+ * Weboria, sinon le premier. `null` quand aucun domaine n'est servi.
  */
 export function canonicalHostname(domains: readonly SiteDomainRow[]): string | null {
   const active = domains.filter((domain) => isServableDomain(domain.status));

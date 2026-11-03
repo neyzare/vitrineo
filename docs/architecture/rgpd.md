@@ -65,7 +65,7 @@ rejouables :
 
 1. résilie immédiatement les abonnements Stripe ouverts du client, sans prorata, puis
    supprime le client Stripe (les factures restent chez Stripe) ;
-2. coupe le renouvellement automatique des domaines achetés par Vitrio chez le registrar
+2. coupe le renouvellement automatique des domaines achetés par Weboria chez le registrar
    (ils expirent à leur échéance) ;
 3. purge le cache (Redis puis CDN) tant que les domaines sont connus ;
 4. efface `sites/<siteId>/`, `uploads/<siteId>/` et `exports/<siteId>/` ;

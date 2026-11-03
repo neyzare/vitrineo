@@ -1,13 +1,13 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { leadJobId, type LeadReceivedJob, NOTIFICATION_JOBS, QUEUES } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { leadJobId, type LeadReceivedJob, NOTIFICATION_JOBS, QUEUES } from '@weboria/server-queues';
 import {
   classifyTrafficSource,
   type InternalLeadRequest,
   LEAD_FORM_LIMITS,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type { ApiEnv } from '../config/env';
 import { InternalSitesService } from './internal-sites.service';

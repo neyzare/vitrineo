@@ -38,7 +38,7 @@ describe('plans', () => {
   });
 
   it('nomme les prix Stripe de façon stable', () => {
-    expect(stripeLookupKey('pro', 'YEAR')).toBe('vitrio_pro_yearly');
+    expect(stripeLookupKey('pro', 'YEAR')).toBe('weboria_pro_yearly');
   });
 });
 

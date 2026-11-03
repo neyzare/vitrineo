@@ -5,7 +5,7 @@ import {
   type InternalAvailabilityResponse,
   INTERNAL_TOKEN_HEADER,
   LEAD_FORM_LIMITS,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { BookingValues } from '../app/core/site';
 import type { InternalApiEnv } from './env';
 import { apiMessage } from './lead-form';

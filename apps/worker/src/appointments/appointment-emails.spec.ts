@@ -30,9 +30,9 @@ describe('e-mails des rendez-vous', () => {
   });
 
   it('prévient le professionnel d’une annulation, avec le lien du dashboard', () => {
-    const mail = cancelledForOwnerMail(CONTEXT, 'pro@example.fr', 'https://app.vitrio.fr');
+    const mail = cancelledForOwnerMail(CONTEXT, 'pro@example.fr', 'https://app.weboria.fr');
     expect(mail.text).toContain('Sophie a annulé son rendez-vous du mardi 14 octobre à 9h30');
-    expect(mail.text).toContain('https://app.vitrio.fr/rendez-vous');
+    expect(mail.text).toContain('https://app.weboria.fr/rendez-vous');
   });
 
   it('donne le jour et l’heure de Paris', () => {

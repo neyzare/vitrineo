@@ -153,7 +153,7 @@ Cloudflare si le volume dépasse quelques milliers de requêtes par seconde.
    test « remboursement en échec puis rejeu ».
 2. **Domaine inclus obtenable à répétition.** Le code de transfert est donné dès l'achat, et un
    domaine transféré libère le droit de la formule (`domains.service.ts:457-473`,
-   `domain-sync.service.ts:401-425`, `purchase.ts:18-29`). Un abonné peut faire payer à Vitrio
+   `domain-sync.service.ts:401-425`, `purchase.ts:18-29`). Un abonné peut faire payer à Weboria
    un domaine par semaine. Limiter à un domaine inclus par période de 12 mois (garder une trace
    des domaines transférés) et ne donner le code qu'après un délai ou à la résiliation.
 3. **Un collaborateur peut exporter et supprimer tous les prospects**

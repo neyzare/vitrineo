@@ -86,7 +86,7 @@ services:
   caddy:
     <<: *defaults
     networks: [default]
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-caddy:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-caddy:${IMAGE_TAG}
     ports:
       - '80:80'
       - '443:443'
@@ -112,7 +112,7 @@ services:
   # Migrations Prisma, une fois par déploiement, avant l'API et le worker. Connexion directe
   # (verrou consultatif de session, incompatible avec PgBouncer en mode transaction).
   migrate:
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-migrate:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-migrate:${IMAGE_TAG}
     restart: 'no'
     networks: [default, coolify]
     environment:
@@ -142,7 +142,7 @@ services:
 
   api:
     <<: *defaults
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-api:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-api:${IMAGE_TAG}
     environment:
       <<: *app-env
       PORT: '3000'
@@ -156,7 +156,7 @@ services:
 
   worker:
     <<: *defaults
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-worker:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-worker:${IMAGE_TAG}
     environment:
       <<: *app-env
       WORKER_HEALTH_PORT: '3001'
@@ -168,7 +168,7 @@ services:
 
   sites:
     <<: *defaults
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-sites:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-sites:${IMAGE_TAG}
     # Service le plus exposé (rendu des contenus clients) : seulement ce qu'il lit, aucun secret
     # de paiement, de stockage, de chiffrement ni de base de données.
     networks: [default]
@@ -194,7 +194,7 @@ services:
   dashboard:
     <<: *defaults
     networks: [default]
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-dashboard:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-dashboard:${IMAGE_TAG}
     environment:
       APP_VERSION: ${IMAGE_TAG}
       DASHBOARD_SENTRY_DSN: ${DASHBOARD_SENTRY_DSN:-}
@@ -204,12 +204,12 @@ services:
     <<: *defaults
     networks: [default]
     # Une image par environnement : pré-rendue pour son adresse (LANDING_SITE_URL au build).
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-landing:${IMAGE_TAG}-${LANDING_FLAVOR:-production}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-landing:${IMAGE_TAG}-${LANDING_FLAVOR:-production}
 
   # Sauvegarde chiffrée de PostgreSQL (infra/backup), vers un stockage d'un autre fournisseur.
   backup:
     <<: *defaults
-    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/vitrio-backup:${IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/neyzare}/weboria-backup:${IMAGE_TAG}
     environment:
       DATABASE_URL: ${DIRECT_DATABASE_URL}
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-15 3 * * *}

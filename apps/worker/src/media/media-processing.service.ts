@@ -5,10 +5,10 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { ProcessMediaJob } from '@vitrio/server-queues';
-import { publicObjectUrl, STORAGE_KEYS, type StorageConfig } from '@vitrio/server-storage';
-import { MEDIA_MAX_BYTES } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import type { ProcessMediaJob } from '@weboria/server-queues';
+import { publicObjectUrl, STORAGE_KEYS, type StorageConfig } from '@weboria/server-storage';
+import { MEDIA_MAX_BYTES } from '@weboria/shared-types';
 import { UnrecoverableError } from 'bullmq';
 import sharp, { type OutputInfo } from 'sharp';
 

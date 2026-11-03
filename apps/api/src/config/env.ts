@@ -1,14 +1,14 @@
-import { checkDomainsEnv, domainsEnvShape } from '@vitrio/server-domains';
-import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
-import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
-import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { checkDomainsEnv, domainsEnvShape } from '@weboria/server-domains';
+import { DEV_TOKEN_ENCRYPTION_KEY } from '@weboria/server-crypto';
+import { checkStorageEnv, storageEnvShape } from '@weboria/server-storage';
+import { DEV_INTERNAL_API_TOKEN } from '@weboria/shared-types';
 import { z } from 'zod';
 
 /** Valeur de développement de IP_HASH_SECRET (jamais en production). */
-const DEV_IP_HASH_SECRET = 'dev-ip-hash-secret-vitrio-not-for-production';
+const DEV_IP_HASH_SECRET = 'dev-ip-hash-secret-weboria-not-for-production';
 
 /** Valeur de développement de PREVIEW_TOKEN_SECRET (jamais en production). */
-const DEV_PREVIEW_TOKEN_SECRET = 'dev-preview-token-secret-vitrio-not-for-production';
+const DEV_PREVIEW_TOKEN_SECRET = 'dev-preview-token-secret-weboria-not-for-production';
 
 const optionalString = z
   .string()
@@ -107,14 +107,14 @@ export const apiEnvSchema = z
     PREVIEW_TOKEN_SECRET: optionalString.pipe(z.string().min(32).optional()),
     /**
      * Adresse de l'aperçu des brouillons, servie par apps/sites sur un hôte dédié
-     * (production : `https://apercu.vitrio.fr`). En local : `http://apercu.localhost:4300`.
+     * (production : `https://apercu.weboria.fr`). En local : `http://apercu.localhost:4300`.
      */
     SITES_PREVIEW_URL: z
       .url({ protocol: /^https?$/ })
       .default('http://apercu.localhost:4300')
       .transform((url) => new URL(url).origin),
     /**
-     * Domaine des sous-domaines gratuits (`<slug>.vitrio.fr`). En local, `localhost` : le site
+     * Domaine des sous-domaines gratuits (`<slug>.weboria.fr`). En local, `localhost` : le site
      * répond sur `http://<slug>.localhost:4300`.
      */
     SITES_BASE_DOMAIN: z
@@ -124,7 +124,7 @@ export const apiEnvSchema = z
       .regex(/^[a-z0-9.-]+$/)
       .default('localhost'),
     /**
-     * Site Vitrio dont l'écran Visibilité reçoit les statistiques de la landing (domaine nu
+     * Site Weboria dont l'écran Visibilité reçoit les statistiques de la landing (domaine nu
      * SITES_BASE_DOMAIN, script des sites relayé par le proxy). Vide : landing non mesurée.
      */
     LANDING_SITE_ID: optionalString.pipe(z.uuid().optional()),
@@ -217,7 +217,7 @@ export const apiEnvSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['SITES_BASE_DOMAIN'],
-        message: 'SITES_BASE_DOMAIN est obligatoire en production (ex. vitrio.fr).',
+        message: 'SITES_BASE_DOMAIN est obligatoire en production (ex. weboria.fr).',
       });
     }
     if (env.NODE_ENV === 'production' && !env.TURNSTILE_SECRET_KEY) {

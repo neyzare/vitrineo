@@ -1,5 +1,5 @@
 import { S3Client } from '@aws-sdk/client-s3';
-import { isLocalHostname } from '@vitrio/site-schema';
+import { isLocalHostname } from '@weboria/site-schema';
 import { z } from 'zod';
 
 /**

@@ -3,7 +3,7 @@ import type {
   NotificationPreferences,
   SiteSettingsResponse,
   UpdateSiteSettingsRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
 import { SettingsApi } from './settings-api';

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
-# Images de production de Vitrio, une cible par service (docs/exploitation.md) :
-#   docker build --target api|worker|sites|dashboard|landing|migrate -t vitrio-<cible> .
+# Images de production de Weboria, une cible par service (docs/exploitation.md) :
+#   docker build --target api|worker|sites|dashboard|landing|migrate -t weboria-<cible> .
 # Construites et publiées par GitHub Actions (.github/workflows/deploy.yml), taguées par SHA.
 # Architecture : celle de la machine qui construit, ou --platform linux/arm64 (Hetzner CAX).
 

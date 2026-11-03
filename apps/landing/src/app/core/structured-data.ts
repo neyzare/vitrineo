@@ -1,4 +1,4 @@
-import { PLAN_DETAILS, PLAN_IDS, PLAN_MONTHLY_PRICE_CENTS } from '@vitrio/shared-types';
+import { PLAN_DETAILS, PLAN_IDS, PLAN_MONTHLY_PRICE_CENTS } from '@weboria/shared-types';
 import { FAQ_ITEMS } from '../sections/faq-items';
 import { HIGHLIGHTS } from '../sections/pricing';
 import type { LandingEnv } from './landing-env';
@@ -12,13 +12,13 @@ export function homeJsonLd(env: LandingEnv): object[] {
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'Vitrio',
+      name: 'Weboria',
       url: `${env.siteUrl}/`,
     },
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'Vitrio',
+      name: 'Weboria',
       applicationCategory: 'BusinessApplication',
       operatingSystem: 'Web',
       description:

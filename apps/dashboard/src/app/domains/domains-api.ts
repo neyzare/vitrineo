@@ -5,7 +5,7 @@ import type {
   DomainTransferCodeResponse,
   SiteDomain,
   SiteDomainsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 /** Domaines d'un site (`/api/sites/:siteId/domains/*`). */

@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { LeadDetail as LeadDetailData } from '@vitrio/shared-types';
+import type { LeadDetail as LeadDetailData } from '@weboria/shared-types';
 import {
   Button,
   Card,
@@ -21,7 +21,7 @@ import {
   DrawerContent,
   EmptyState,
   Skeleton,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { ShellChrome } from '../core/layout/shell-chrome';
 import { SiteContext } from '../core/site/site-context';
 import { LeadDetail } from './lead-detail';

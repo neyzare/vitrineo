@@ -6,8 +6,8 @@ import {
   type Section,
   type SiteContent,
   type SiteDraft,
-} from '@vitrio/site-schema';
-import { SITE_EDITOR_ERRORS, type SiteEditorResponse, type SiteStyle } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import { SITE_EDITOR_ERRORS, type SiteEditorResponse, type SiteStyle } from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteEditorApi } from './site-editor-api';

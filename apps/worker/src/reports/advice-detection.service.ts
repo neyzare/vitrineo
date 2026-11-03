@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type Prisma, PrismaService } from '@vitrio/server-prisma';
-import type { DetectAdviceJob } from '@vitrio/server-queues';
-import { sitePlan, slugify } from '@vitrio/site-schema';
+import { type Prisma, PrismaService } from '@weboria/server-prisma';
+import type { DetectAdviceJob } from '@weboria/server-queues';
+import { sitePlan, slugify } from '@weboria/site-schema';
 import {
   addDays,
   type AdviceAction,
@@ -9,7 +9,7 @@ import {
   hasFeature,
   parisDay,
   parseAdviceAction,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { safeQuery } from './report-privacy';
 import { WORKER_BILLING_ENABLED } from './monthly-report.service';
 import { shortQuery, uncoveredQuery } from './report-rules';

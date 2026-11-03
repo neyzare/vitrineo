@@ -8,11 +8,11 @@ export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
  * En local (http), le préfixe est interdit par les navigateurs : nom simple.
  */
 export function sessionCookieName(production: boolean): string {
-  return production ? '__Host-vitrio_session' : 'vitrio_session';
+  return production ? '__Host-weboria_session' : 'weboria_session';
 }
 
 export function oauthCookieName(production: boolean): string {
-  return production ? '__Host-vitrio_oauth' : 'vitrio_oauth';
+  return production ? '__Host-weboria_oauth' : 'weboria_oauth';
 }
 
 function baseOptions(production: boolean): CookieOptions {

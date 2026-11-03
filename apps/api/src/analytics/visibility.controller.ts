@@ -1,6 +1,6 @@
-import { hasFeature } from '@vitrio/shared-types';
+import { hasFeature } from '@weboria/shared-types';
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import type { VisibilityResponse } from '@vitrio/shared-types';
+import type { VisibilityResponse } from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import { DashboardQueryDto } from '../dashboard/dashboard.controller';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';

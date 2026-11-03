@@ -5,8 +5,8 @@ import {
   TRADE_CATEGORIES,
   type TradeCategory,
   tradeDefinition,
-} from '@vitrio/site-schema';
-import { PLAN_DETAILS, PLAN_MONTHLY_PRICE_CENTS, type PlanId } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import { PLAN_DETAILS, PLAN_MONTHLY_PRICE_CENTS, type PlanId } from '@weboria/shared-types';
 import { LANDING_ENV } from '../core/landing-env';
 import { Seo } from '../core/seo';
 
@@ -203,7 +203,7 @@ export class ModelsPage {
 
   constructor() {
     inject(Seo).apply({
-      title: 'Modèles de sites pour indépendants - Vitrio',
+      title: 'Modèles de sites pour indépendants - Weboria',
       description:
         'Des modèles de sites vitrines pour artisans, commerçants et professions libérales : choisissez une mise en page, l’IA rédige vos textes.',
       path: '/modeles/',

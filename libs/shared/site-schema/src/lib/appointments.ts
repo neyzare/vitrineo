@@ -1,4 +1,4 @@
-import { addDays, parisDay, parisInstant } from '@vitrio/shared-types';
+import { addDays, parisDay, parisInstant } from '@weboria/shared-types';
 import { z } from 'zod';
 import { openingHoursSchema, type WeekDay } from './site-content.schema';
 

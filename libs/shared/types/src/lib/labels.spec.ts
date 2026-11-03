@@ -33,9 +33,9 @@ describe('leadEventLabel', () => {
   it('distingue les contacts lancés depuis la fiche', () => {
     expect(
       leadEventLabel({ type: 'CALL_OUTBOUND', data: { via: 'dashboard' } }, 'QUOTE_FORM'),
-    ).toBe('Appel lancé depuis Vitrio');
+    ).toBe('Appel lancé depuis Weboria');
     expect(leadEventLabel({ type: 'SMS_SENT', data: { via: 'dashboard' } }, 'QUOTE_FORM')).toBe(
-      'SMS écrit depuis Vitrio',
+      'SMS écrit depuis Weboria',
     );
   });
 

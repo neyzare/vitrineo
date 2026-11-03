@@ -2,7 +2,7 @@ import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { RESERVED_PAGE_SLUGS, siteContentSchema } from '@vitrio/site-schema';
+import { RESERVED_PAGE_SLUGS, siteContentSchema } from '@weboria/site-schema';
 import { siteFixture } from '../../testing/site-fixture';
 import { appRoutes } from '../app.routes';
 import { SITE_ICONS } from '../core/icons';

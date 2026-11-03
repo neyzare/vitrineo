@@ -1,8 +1,8 @@
 import type { DomainSyncService } from '../domains/domain-sync.service';
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
-import { NOTIFICATION_JOBS, SITE_JOBS } from '@vitrio/server-queues';
-import type { Stripe } from '@vitrio/server-stripe';
+import type { PrismaService } from '@weboria/server-prisma';
+import { NOTIFICATION_JOBS, SITE_JOBS } from '@weboria/server-queues';
+import type { Stripe } from '@weboria/server-stripe';
 import type { WorkerEnv } from '../config/env';
 import type { InternalApiClient } from './internal-api.client';
 import { StripeSyncService } from './stripe-sync.service';
@@ -14,7 +14,7 @@ function stripeSubscription(status: string, overrides: Record<string, unknown> =
     id: 'sub_1',
     status,
     customer: 'cus_1',
-    metadata: { vitrio_site_id: SITE_ID },
+    metadata: { weboria_site_id: SITE_ID },
     cancel_at_period_end: false,
     canceled_at: null,
     default_payment_method: null,
@@ -23,7 +23,7 @@ function stripeSubscription(status: string, overrides: Record<string, unknown> =
         {
           current_period_start: 1_790_000_000,
           current_period_end: 1_792_592_000,
-          price: { id: 'price_pro', lookup_key: 'vitrio_pro_monthly' },
+          price: { id: 'price_pro', lookup_key: 'weboria_pro_monthly' },
         },
       ],
     },
@@ -69,7 +69,7 @@ function setup(options: {
       update: vi.fn().mockResolvedValue({}),
     },
     invoice: { upsert: vi.fn().mockResolvedValue({}) },
-    domain: { findMany: vi.fn().mockResolvedValue([{ hostname: 'martin.vitrio.fr' }]) },
+    domain: { findMany: vi.fn().mockResolvedValue([{ hostname: 'martin.weboria.fr' }]) },
     $queryRaw: vi.fn().mockResolvedValue([]),
     $transaction: vi.fn(),
   };
@@ -180,7 +180,7 @@ describe('StripeSyncService', () => {
     });
     expect(redis.del).toHaveBeenCalledWith(
       expect.stringContaining(SITE_ID),
-      expect.stringContaining('martin.vitrio.fr'),
+      expect.stringContaining('martin.weboria.fr'),
     );
     expect(sites.add).toHaveBeenCalledWith(
       SITE_JOBS.purgeCache,
@@ -205,7 +205,7 @@ describe('StripeSyncService', () => {
 
   it('refuse un événement dont la metadata désigne un autre site', async () => {
     const { service, prisma } = setup({
-      subscription: stripeSubscription('active', { metadata: { vitrio_site_id: 'autre-site' } }),
+      subscription: stripeSubscription('active', { metadata: { weboria_site_id: 'autre-site' } }),
     });
     await service.processEvent({ eventId: 'evt_1' });
     expect(prisma.subscription.upsert).not.toHaveBeenCalled();

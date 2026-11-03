@@ -13,7 +13,7 @@ import type {
   InternalAvailabilityResponse,
   SiteHostResponse,
   SiteRenderResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/decorators';
 import {

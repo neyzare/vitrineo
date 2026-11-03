@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import type { VisibilityResponse } from '@vitrio/shared-types';
+import type { VisibilityResponse } from '@weboria/shared-types';
 import { SiteContext } from '../core/site/site-context';
 import { of } from 'rxjs';
 import { AudienceChart } from './audience-chart';

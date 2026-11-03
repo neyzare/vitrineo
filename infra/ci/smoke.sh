@@ -6,7 +6,7 @@ set -euo pipefail
 
 export IMAGE_REGISTRY="${IMAGE_REGISTRY:-local}" IMAGE_TAG="${IMAGE_TAG:-local}"
 export LANDING_FLAVOR="${LANDING_FLAVOR:-preprod-local}"
-compose=(docker compose -p vitrio-smoke -f docker-compose.prod.yml
+compose=(docker compose -p weboria-smoke -f docker-compose.prod.yml
   -f infra/local/docker-compose.preprod-local.yml --env-file infra/local/preprod-local.env)
 trap '"${compose[@]}" logs --tail 50 api worker sites migrate || true; "${compose[@]}" down -v' EXIT
 
@@ -23,8 +23,8 @@ check() {
   echo "ok ${code} ${url}"
 }
 
-base=https://vitrio.localhost:18443
-app=https://app.vitrio.localhost:18443
+base=https://weboria.localhost:18443
+app=https://app.weboria.localhost:18443
 check "${base}/" 200
 check "${base}/cgv/" 200
 check "${base}/page-inexistante" 404
@@ -32,8 +32,8 @@ check "${app}/" 200
 check "${app}/config.json" 200
 check "${app}/api/health/ready" 200
 check "${app}/api/internal/domains/check?domain=a.fr" 404
-check "https://api.vitrio.localhost:18443/api/health" 200
-check "https://inconnu.vitrio.localhost:18443/" 404
+check "https://api.weboria.localhost:18443/api/health" 200
+check "https://inconnu.weboria.localhost:18443/" 404
 curl -sk "${app}/config.json" | grep -q '"sentryDsn"' || { echo "config.json invalide" >&2; exit 1; }
 
 # `ask` de Caddy avec le vrai jeton (dans la query) : 404 attendu pour un domaine inconnu, jamais

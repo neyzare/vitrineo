@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { Seo } from '../core/seo';
 
 /** Page introuvable, pré-rendue en 404.html (jamais indexée). */
@@ -19,7 +19,7 @@ import { Seo } from '../core/seo';
 export class NotFoundPage {
   constructor() {
     inject(Seo).apply({
-      title: 'Page introuvable - Vitrio',
+      title: 'Page introuvable - Weboria',
       description: 'Cette page n’existe pas ou a été déplacée.',
       path: '/404',
       index: false,

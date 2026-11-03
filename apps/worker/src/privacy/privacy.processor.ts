@@ -6,7 +6,7 @@ import {
   PRIVACY_JOBS,
   privacyJobId,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import type { Job, Queue } from 'bullmq';
 import { DataExportService } from './data-export.service';
 import { PrivacyMaintenanceService } from './privacy-maintenance.service';

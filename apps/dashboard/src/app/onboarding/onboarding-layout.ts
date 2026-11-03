@@ -3,7 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon } from '@ng-icons/core';
 import { filter, map } from 'rxjs';
-import { cn } from '@vitrio/ui';
+import { cn } from '@weboria/ui';
 import { ONBOARDING_PATHS, ONBOARDING_STEP_LABELS, OnboardingStore } from './onboarding-store';
 
 /**
@@ -17,13 +17,13 @@ import { ONBOARDING_PATHS, ONBOARDING_STEP_LABELS, OnboardingStore } from './onb
   host: { class: 'flex min-h-dvh flex-col bg-background' },
   template: `
     <header class="flex items-center gap-4 border-b border-line bg-surface px-5 py-4 lg:px-10">
-      <a routerLink="/" class="flex items-center gap-2.5" aria-label="Vitrio, tableau de bord">
+      <a routerLink="/" class="flex items-center gap-2.5" aria-label="Weboria, tableau de bord">
         <span
           class="flex size-[30px] items-center justify-center rounded-control bg-primary font-display text-[17px] font-extrabold text-surface"
           aria-hidden="true"
           >V</span
         >
-        <span class="font-display text-[19px] font-bold tracking-tight text-ink">Vitrio</span>
+        <span class="font-display text-[19px] font-bold tracking-tight text-ink">Weboria</span>
       </a>
       <span class="flex-1"></span>
       <nav aria-label="Étapes" class="flex items-center gap-2.5">

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DEFAULT_NOTIFICATION_PREFERENCES, type SiteSettingsResponse } from '@vitrio/shared-types';
+import { DEFAULT_NOTIFICATION_PREFERENCES, type SiteSettingsResponse } from '@weboria/shared-types';
 import { SiteContext } from '../core/site/site-context';
 import { fileSize, retentionLabel } from './data-tab';
 import { followUpLabel } from './notifications-tab';

@@ -12,7 +12,7 @@ import { Steps } from '../sections/steps';
 import { Testimonial } from '../sections/testimonial';
 import { Trades } from '../sections/trades';
 
-/** Page d'accueil de Vitrio (maquette Main), pré-rendue au build. */
+/** Page d'accueil de Weboria (maquette Main), pré-rendue au build. */
 @Component({
   selector: 'vl-home-page',
   imports: [
@@ -42,7 +42,7 @@ import { Trades } from '../sections/trades';
 export class HomePage {
   constructor() {
     inject(Seo).apply({
-      title: 'Vitrio : votre site pro en ligne en 10 minutes',
+      title: 'Weboria : votre site pro en ligne en 10 minutes',
       description:
         'Choisissez votre métier, l’IA rédige vos textes, vous choisissez votre nom de domaine. Hébergement et maintenance inclus dès 29 € HT par mois, suivi de vos demandes de clients avec la formule Pro.',
       path: '/',

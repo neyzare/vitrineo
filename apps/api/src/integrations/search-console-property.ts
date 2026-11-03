@@ -21,7 +21,7 @@ export function pickSearchConsoleProperty(
     const domain = usable.find((site) => {
       if (!site.siteUrl.startsWith('sc-domain:')) return false;
       const property = site.siteUrl.slice('sc-domain:'.length).toLowerCase();
-      // Jamais un domaine parent : `sc-domain:vitrio.fr` couvrirait les autres clients.
+      // Jamais un domaine parent : `sc-domain:weboria.fr` couvrirait les autres clients.
       return host === property || host === `www.${property}`;
     });
     if (domain) return domain.siteUrl;

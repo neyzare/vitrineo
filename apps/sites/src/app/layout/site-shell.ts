@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
-import { siteColor } from '@vitrio/shared-types';
+import { siteColor } from '@weboria/shared-types';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';

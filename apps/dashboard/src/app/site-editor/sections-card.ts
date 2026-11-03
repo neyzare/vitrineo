@@ -18,8 +18,8 @@ import {
   FIXED_SECTIONS,
   SECTION_LABELS,
   type Section,
-} from '@vitrio/site-schema';
-import { Badge, Button, Card, Select, Toggle } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { Badge, Button, Card, Select, Toggle } from '@weboria/ui';
 
 /** Ligne d'aide sous le nom d'une section (maquette AppMonSite). */
 export function sectionHint(section: Section): string {

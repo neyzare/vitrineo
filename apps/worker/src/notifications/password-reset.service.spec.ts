@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
-import { sha256 } from '@vitrio/server-queues';
+import type { PrismaService } from '@weboria/server-prisma';
+import { sha256 } from '@weboria/server-queues';
 import type { MailerService, OutgoingMail } from './mailer.service';
 import { passwordResetMail, PasswordResetService } from './password-reset.service';
 

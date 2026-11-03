@@ -65,7 +65,7 @@ export interface SiteMember {
   createdAt: IsoDateTime;
 }
 
-/** `data` est validé par `siteContentSchema` (@vitrio/site-schema). */
+/** `data` est validé par `siteContentSchema` (@weboria/site-schema). */
 export interface SiteContentVersion<TData = unknown> {
   id: string;
   siteId: string;
@@ -89,7 +89,7 @@ export interface Domain {
   type: DomainType;
   status: DomainStatus;
   isPrimary: boolean;
-  managedByVitrio: boolean;
+  managedByWeboria: boolean;
   /** Valeur de l'enregistrement DNS TXT à créer pour prouver la propriété du domaine. */
   verificationToken: string | null;
   verifiedAt: IsoDateTime | null;

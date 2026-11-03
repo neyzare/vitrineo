@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import type { DailyPoint } from '@vitrio/shared-types';
-import { SegmentedControl } from '@vitrio/ui';
+import type { DailyPoint } from '@weboria/shared-types';
+import { SegmentedControl } from '@weboria/ui';
 import type { EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { formatInteger, formatShortDay } from '../core/format';

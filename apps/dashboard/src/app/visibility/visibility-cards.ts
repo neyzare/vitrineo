@@ -6,8 +6,8 @@ import type {
   PageViews,
   SearchConsoleStatus,
   SearchQueryRow,
-} from '@vitrio/shared-types';
-import { Badge, Button, Card, IconTile, ProgressBar } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Card, IconTile, ProgressBar } from '@weboria/ui';
 import { formatFixed, formatInteger, formatPlaces, formatRate } from './visibility-format';
 
 /** « Pages les plus vues ». */

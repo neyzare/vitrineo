@@ -8,7 +8,7 @@ import type {
   ResetPasswordRequest,
   SignupRequest,
   VerifyEmailRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Observable } from 'rxjs';
 
 /** Appels HTTP de l'authentification (la session vit dans un cookie httpOnly). */

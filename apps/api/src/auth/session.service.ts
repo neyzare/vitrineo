@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { type Prisma, PrismaService } from '@vitrio/server-prisma';
-import { generateOpaqueToken, sha256 } from '@vitrio/server-queues';
+import { type Prisma, PrismaService } from '@weboria/server-prisma';
+import { generateOpaqueToken, sha256 } from '@weboria/server-queues';
 import { SESSION_DURATION_MS } from './session-cookie';
 
 /** Prolongation de la session au plus une fois par jour (évite une écriture par requête). */

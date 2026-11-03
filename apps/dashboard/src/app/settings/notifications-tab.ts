@@ -8,8 +8,8 @@ import {
   PLAN_DETAILS,
   type PlanFeature,
   planFor,
-} from '@vitrio/shared-types';
-import { Badge, Card, Select, Toggle } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Card, Select, Toggle } from '@weboria/ui';
 import { SiteContext } from '../core/site/site-context';
 import { SettingRow } from './setting-row';
 import { SettingsState } from './settings-state';
@@ -94,7 +94,7 @@ export function followUpLabel(minutes: number): string {
         <vt-setting-row
           #followUp="vtSettingRow"
           label="Relance si une demande reste sans réponse"
-          description="Vitrio vous relance après le délai choisi."
+          description="Weboria vous relance après le délai choisi."
         >
           <select
             vtSelect

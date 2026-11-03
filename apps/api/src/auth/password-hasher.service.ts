@@ -13,7 +13,7 @@ export class PasswordHasher implements OnModuleInit {
   private dummyHash = '';
 
   async onModuleInit(): Promise<void> {
-    this.dummyHash = await hash('vitrio-dummy-password', ARGON2_OPTIONS);
+    this.dummyHash = await hash('weboria-dummy-password', ARGON2_OPTIONS);
   }
 
   hash(password: string): Promise<string> {

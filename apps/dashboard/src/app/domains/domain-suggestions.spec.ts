@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { DomainSuggestion } from '@vitrio/shared-types';
+import type { DomainSuggestion } from '@weboria/shared-types';
 import { DomainSuggestions } from './domain-suggestions';
 
 const SUGGESTIONS: DomainSuggestion[] = [

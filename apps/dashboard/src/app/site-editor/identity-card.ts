@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { type Business, WEEK_DAYS, type WeekDay } from '@vitrio/site-schema';
+import { type Business, WEEK_DAYS, type WeekDay } from '@weboria/site-schema';
 import {
   OFFERED_SITE_STYLES,
   PLAN_DETAILS,
@@ -10,8 +10,8 @@ import {
   type SiteStyle,
   styleAllowed,
   stylePlan,
-} from '@vitrio/shared-types';
-import { Button, Card, Field, Select, TextInput } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Button, Card, Field, Select, TextInput } from '@weboria/ui';
 import { SiteContext } from '../core/site/site-context';
 import { SiteEditorStore } from './site-editor-store';
 

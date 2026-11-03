@@ -16,7 +16,7 @@ import {
   PutBucketLifecycleConfigurationCommand,
   PutBucketPolicyCommand,
 } from '@aws-sdk/client-s3';
-import { createS3Client, storageConfigFrom, storageEnvShape } from '@vitrio/server-storage';
+import { createS3Client, storageConfigFrom, storageEnvShape } from '@weboria/server-storage';
 import { z } from 'zod';
 
 const env = z.object({ ...storageEnvShape, APP_URL: z.url() }).parse(process.env);

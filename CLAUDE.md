@@ -1,9 +1,9 @@
-# Vitrio — SaaS de sites vitrines pour indépendants
+# Weboria — SaaS de sites vitrines pour indépendants
 
 ## Le produit
 
 Un indépendant (plombier, coiffeuse, kiné…) choisit son métier, l'IA rédige son site,
-il choisit son nom de domaine, et Vitrio héberge, maintient et suit ses prospects.
+il choisit son nom de domaine, et Weboria héberge, maintient et suit ses prospects.
 Formules : Essentiel 29 €, Pro 59 €, Premium 99 € HT/mois.
 Les maquettes de référence sont dans `design/maquettes/*.html` (22 écrans).
 Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/etape NN`).
@@ -12,7 +12,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
 
 - `apps/dashboard` : Angular (SPA) — espace de l'indépendant.
 - `apps/sites` : Angular SSR — rend TOUS les sites clients selon le domaine (Host).
-- `apps/landing` : Angular pré-rendu au build - landing de Vitrio (domaine principal), statique, sans JS.
+- `apps/landing` : Angular pré-rendu au build - landing de Weboria (domaine principal), statique, sans JS.
 - `apps/api` : NestJS — API REST, auth, webhooks Stripe, ingestion analytics.
 - `apps/worker` : NestJS — tâches de fond BullMQ (emails, SMS, IA, agrégats, rapports).
 - `libs/shared/types` : DTO et types partagés front/back (source de vérité des contrats).
@@ -44,7 +44,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
 
 - Avant de coder une étape : lire le prompt de l'étape, proposer un plan court, puis coder.
 - Toujours réutiliser `libs/ui` et `libs/shared` avant de créer quelque chose de nouveau.
-- Pour un écran : suivre la maquette HTML correspondante (skill `vitrio-design`).
+- Pour un écran : suivre la maquette HTML correspondante (skill `weboria-design`).
 - Terminer chaque étape par : lint + typecheck + tests des projets touchés, puis un résumé
   de ce qui a été fait et de ce qui reste.
 - Textes de l'interface en français, code et noms de variables en anglais.

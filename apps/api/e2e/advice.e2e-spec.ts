@@ -1,4 +1,4 @@
-import type { AdviceListResponse, ReportsResponse, ReviewsResponse } from '@vitrio/shared-types';
+import type { AdviceListResponse, ReportsResponse, ReviewsResponse } from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

@@ -1,4 +1,4 @@
-import type { LeadBoardColumn, LeadListItem } from '@vitrio/shared-types';
+import type { LeadBoardColumn, LeadListItem } from '@weboria/shared-types';
 import { moveLead } from './leads-board';
 
 function item(id: string, status: LeadListItem['status']): LeadListItem {

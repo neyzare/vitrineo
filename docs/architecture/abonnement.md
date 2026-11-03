@@ -17,9 +17,9 @@ Worker ─relit l'objet chez Stripe─▶ Subscription / Invoice ─▶ effets s
 
 `pnpm stripe:setup` (idempotent, `tools/stripe/setup.ts`) crée ou met à jour :
 
-- un produit par formule (metadata `vitrio_plan`) ;
+- un produit par formule (metadata `weboria_plan`) ;
 - deux prix HT par formule, mensuel et annuel (« 2 mois offerts » : 10 × le mensuel),
-  retrouvés par `lookup_key` (`vitrio_pro_monthly`…). Aucun identifiant de prix dans la
+  retrouvés par `lookup_key` (`weboria_pro_monthly`…). Aucun identifiant de prix dans la
   configuration ; un nouveau montant crée un nouveau prix qui reprend la clé ;
 - le taux de TVA de 20 % (hors taxes) appliqué aux abonnements ;
 - la configuration du portail client (carte, factures, informations de facturation,
@@ -47,7 +47,7 @@ identifiant Stripe : un rejeu ne crée rien) puis confié au worker ; la répons
 
 Le worker (`apps/worker/src/billing`) **relit toujours l'objet chez Stripe** avant d'écrire :
 l'ordre d'arrivée des événements n'a pas d'importance. Le site est retrouvé par son client
-Stripe ; une metadata `vitrio_site_id` qui désignerait un autre site fait refuser
+Stripe ; une metadata `weboria_site_id` qui désignerait un autre site fait refuser
 l'événement. Un événement jamais traité (Redis indisponible) est repris par le balayage
 toutes les 5 minutes ; le journal est purgé après 90 jours.
 

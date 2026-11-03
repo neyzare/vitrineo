@@ -49,9 +49,9 @@ describe('script des sites', () => {
   it('sans choix : bandeau affiché, mesure anonyme, seule la provenance dans l’onglet', () => {
     const { beacons, form, banner } = run();
     expect(banner.hidden).toBe(false);
-    const stored = JSON.parse(sessionStorage.getItem('vitrio-visite') ?? 'null') as object;
+    const stored = JSON.parse(sessionStorage.getItem('weboria-visite') ?? 'null') as object;
     expect(Object.keys(stored)).toEqual(['r']);
-    expect(localStorage.getItem('vitrio-id')).toBeNull();
+    expect(localStorage.getItem('weboria-id')).toBeNull();
     expect(beacons[0]).toMatchObject({ t: 'V', e: 1 });
     expect(beacons[0]).not.toHaveProperty('u');
     expect(form['landingPath']?.value).toBe(location.pathname);
@@ -60,7 +60,7 @@ describe('script des sites', () => {
 
   it('après « Accepter » : identifiant, visite et historique joints aux statistiques et au formulaire', () => {
     run().click('1');
-    expect(JSON.parse(localStorage.getItem('vitrio-consent') ?? '{}')).toMatchObject({ a: 1 });
+    expect(JSON.parse(localStorage.getItem('weboria-consent') ?? '{}')).toMatchObject({ a: 1 });
     const { beacons, form, banner } = run();
     expect(banner.hidden).toBe(true);
     const view = beacons.find((beacon) => beacon['t'] === 'V');
@@ -83,14 +83,16 @@ describe('script des sites', () => {
     const { beacons, form, click } = run();
     click('0');
     expect(beacons.at(-1)).toMatchObject({ t: 'R' });
-    expect(localStorage.getItem('vitrio-id')).toBeNull();
-    expect(Object.keys(JSON.parse(sessionStorage.getItem('vitrio-visite') ?? '{}'))).toEqual(['r']);
+    expect(localStorage.getItem('weboria-id')).toBeNull();
+    expect(Object.keys(JSON.parse(sessionStorage.getItem('weboria-visite') ?? '{}'))).toEqual([
+      'r',
+    ]);
     expect(form['pagesViewed']?.value).toBe('');
   });
 
   it('un choix de plus de 6 mois est redemandé', () => {
     localStorage.setItem(
-      'vitrio-consent',
+      'weboria-consent',
       JSON.stringify({ a: 1, t: Date.now() - 200 * 86_400_000 }),
     );
     const { banner, beacons } = run();
@@ -103,7 +105,7 @@ describe('script des sites', () => {
       const { beacons, form, banner } = run(privacy);
       expect(beacons).toEqual([]);
       expect(banner.hidden).toBe(true);
-      expect(sessionStorage.getItem('vitrio-visite')).toBeNull();
+      expect(sessionStorage.getItem('weboria-visite')).toBeNull();
       expect(form['landingPath']?.value).toBe('');
     }
   });

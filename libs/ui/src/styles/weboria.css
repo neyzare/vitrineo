@@ -11,7 +11,7 @@
 /* spartan/ui : variantes (data-open, data-checked…), overlays CDK et animations. */
 @import '@spartan-ng/brain/hlm-tailwind-preset.css';
 
-/* Tokens Vitrio, importés après le preset : ils l'emportent sur les noms communs
+/* Tokens Weboria, importés après le preset : ils l'emportent sur les noms communs
    (primary, accent, muted, background). */
 @import './theme.css';
 
@@ -28,10 +28,10 @@
 }
 
 /*
- * Pont entre les variables de thème de spartan et les tokens Vitrio. Attention : chez
- * spartan, `muted` et `accent` sont des fonds neutres ; chez Vitrio, `muted` est une couleur
+ * Pont entre les variables de thème de spartan et les tokens Weboria. Attention : chez
+ * spartan, `muted` et `accent` sont des fonds neutres ; chez Weboria, `muted` est une couleur
  * de texte et `accent` l'ambre des boutons d'appel. Les composants de libs/ui n'utilisent
- * que les noms Vitrio.
+ * que les noms Weboria.
  */
 :root {
   --radius: 10px;

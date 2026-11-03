@@ -1,7 +1,7 @@
 import type { S3Client } from '@aws-sdk/client-s3';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createS3Client, type StorageConfig, storageConfigFrom } from '@vitrio/server-storage';
+import { createS3Client, type StorageConfig, storageConfigFrom } from '@weboria/server-storage';
 import type { ApiEnv } from '../config/env';
 
 /** Stockage des photos, ou `null` s'il n'est pas configuré (envoi de photos désactivé). */

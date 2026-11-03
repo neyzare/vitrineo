@@ -19,7 +19,7 @@ import {
   type ReportsResponse,
   type ReviewsResponse,
   type UpdateAdviceRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsIn } from 'class-validator';
 import type { RequestSite } from '../common/http/request';
 import { FeatureGuard, RequiresFeature } from '../sites/feature.guard';

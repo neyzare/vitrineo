@@ -87,14 +87,14 @@ export function leadEventLabel(event: LeadEventPayload, channel: LeadChannel): s
       return RECEIVED_LABELS[channel];
     case 'CALL_OUTBOUND':
       return event.data?.via === 'dashboard'
-        ? 'Appel lancé depuis Vitrio'
+        ? 'Appel lancé depuis Weboria'
         : `Appel sortant${callDuration(event.data?.durationSec)}`;
     case 'CALL_INBOUND':
       return `Appel reçu${callDuration(event.data?.durationSec)}`;
     case 'EMAIL_SENT':
-      return event.data?.via === 'dashboard' ? 'E-mail écrit depuis Vitrio' : 'E-mail envoyé';
+      return event.data?.via === 'dashboard' ? 'E-mail écrit depuis Weboria' : 'E-mail envoyé';
     case 'SMS_SENT':
-      return event.data?.via === 'dashboard' ? 'SMS écrit depuis Vitrio' : 'SMS envoyé';
+      return event.data?.via === 'dashboard' ? 'SMS écrit depuis Weboria' : 'SMS envoyé';
     case 'QUOTE_SENT':
       return 'Devis envoyé par e-mail';
     case 'QUOTE_VIEWED':

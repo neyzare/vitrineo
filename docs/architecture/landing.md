@@ -1,7 +1,7 @@
 # Landing (étape 15)
 
-Landing de Vitrio (maquette Main) dans une app dédiée, `apps/landing`, **pré-rendue au build**
-puis servie en fichiers statiques par le CDN, sur le domaine principal (`vitrio.fr`).
+Landing de Weboria (maquette Main) dans une app dédiée, `apps/landing`, **pré-rendue au build**
+puis servie en fichiers statiques par le CDN, sur le domaine principal (`weboria.fr`).
 
 ## Pourquoi une app dédiée
 
@@ -12,7 +12,7 @@ puis servie en fichiers statiques par le CDN, sur le domaine principal (`vitrio.
   toutes les routes en `RenderMode.Prerender`), sans hydratation. Aucun serveur Node à faire
   tourner. Seul JavaScript dans le navigateur : `/site.js`, le script des sites clients (mesure
   d'audience et bandeau de consentement), servi avec `/collect` par apps/sites via le Caddy
-  d'entrée. Les statistiques vont dans le site Vitrio désigné par `LANDING_SITE_ID` (écran
+  d'entrée. Les statistiques vont dans le site Weboria désigné par `LANDING_SITE_ID` (écran
   Visibilité de ce site) ; sans cette variable, elles sont ignorées.
 
 ## Build
@@ -45,7 +45,7 @@ En développement : `pnpm nx serve landing` (port 4400).
 
 | Clé              | Effet                                                                   |
 | ---------------- | ----------------------------------------------------------------------- |
-| `customersCount` | « Déjà N indépendants en ligne avec Vitrio » (sinon une phrase neutre). |
+| `customersCount` | « Déjà N indépendants en ligne avec Weboria » (sinon une phrase neutre). |
 | `trialDays`      | Essai gratuit annoncé (« gratuitement », « N jours pour l'essayer »).   |
 | `testimonial`    | Section témoignage (citation, nom, métier et ville d'un vrai client).   |
 | `links.*`        | « Exemples » (navigation, héros) et colonne Ressources du pied de page. |

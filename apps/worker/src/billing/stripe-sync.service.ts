@@ -1,7 +1,7 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   BILLING_JOBS,
   type BillingNotificationJob,
@@ -13,7 +13,7 @@ import {
   SITE_CACHE_KEYS,
   SITE_JOBS,
   stripeEventJobId,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import {
   invoiceData,
   canceledForNonPayment,
@@ -23,12 +23,12 @@ import {
   STRIPE_METADATA,
   stripeId,
   subscriptionData,
-} from '@vitrio/server-stripe';
+} from '@weboria/server-stripe';
 import {
   ACCESS_STATUSES,
   type SubscriptionStatus,
   type SuspensionReason,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
@@ -211,7 +211,7 @@ export class StripeSyncService {
     if (!site) return;
     const data = subscriptionData(subscription);
     if (!data) {
-      this.logger.warn(`Abonnement ${subscription.id} sans formule Vitrio : ignoré.`);
+      this.logger.warn(`Abonnement ${subscription.id} sans formule Weboria : ignoré.`);
       return;
     }
 
@@ -359,7 +359,7 @@ export class StripeSyncService {
   }
 
   /**
-   * Site du client Stripe. La metadata `vitrio_site_id`, quand elle existe, doit désigner le
+   * Site du client Stripe. La metadata `weboria_site_id`, quand elle existe, doit désigner le
    * même site : sinon l'événement est refusé (journalisé), jamais appliqué à un autre site.
    */
   private async siteOf(

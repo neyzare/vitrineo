@@ -1,10 +1,10 @@
 import { InjectionToken } from '@angular/core';
-import type { SiteContent } from '@vitrio/site-schema';
+import type { SiteContent } from '@weboria/site-schema';
 import type {
   InternalAppointmentByToken,
   InternalAvailabilityResponse,
   SiteRenderResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 
 /** Site publié en cours de rendu (réponse de l'API interne). */
 export type RenderedSite = SiteRenderResponse<SiteContent>;

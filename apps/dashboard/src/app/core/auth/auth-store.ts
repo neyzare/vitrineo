@@ -1,10 +1,10 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import type { LoginRequest, MeResponse, SignupRequest, SiteSummary } from '@vitrio/shared-types';
+import type { LoginRequest, MeResponse, SignupRequest, SiteSummary } from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 import { forgetPendingModel } from '../../onboarding/pending-model';
 import { AuthApi } from './auth-api';
 
-const ACTIVE_SITE_KEY = 'vitrio.activeSite';
+const ACTIVE_SITE_KEY = 'weboria.activeSite';
 
 /**
  * État de connexion du dashboard : utilisateur, sites accessibles et site actif. Le site

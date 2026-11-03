@@ -10,7 +10,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   emailVerificationDeduplication,
   type EmailVerificationJob,
@@ -19,8 +19,8 @@ import {
   passwordResetDeduplication,
   QUEUES,
   sha256,
-} from '@vitrio/server-queues';
-import type { AuthUser, MeResponse, SiteSummary } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import type { AuthUser, MeResponse, SiteSummary } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';

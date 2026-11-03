@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { LeadStatus } from '@vitrio/shared-types';
+import type { LeadStatus } from '@weboria/shared-types';
 import {
   Avatar,
   Badge,
@@ -35,7 +35,7 @@ import {
   type TimelineItem,
   Toggle,
   TopBar,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 
 interface Swatch {
   name: string;
@@ -265,7 +265,7 @@ export class Styleguide {
     {
       id: 'martin-chauffage',
       name: 'Martin Chauffage',
-      domain: 'martin-chauffage.vitrio.fr',
+      domain: 'martin-chauffage.weboria.fr',
       online: false,
     },
   ];

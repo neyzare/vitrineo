@@ -1,13 +1,13 @@
 import { BullModule } from '@nestjs/bullmq';
 import { APP_FILTER } from '@nestjs/core';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
-import { httpSerializers, loggerOptions } from '@vitrio/server-observability';
+import { httpSerializers, loggerOptions } from '@weboria/server-observability';
 import { LoggerModule } from 'nestjs-pino';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { PrismaModule } from '@vitrio/server-prisma';
-import { DEFAULT_JOB_OPTIONS } from '@vitrio/server-queues';
+import { PrismaModule } from '@weboria/server-prisma';
+import { DEFAULT_JOB_OPTIONS } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import { AdviceModule } from '../advice/advice.module';
 import { AnalyticsModule } from '../analytics/analytics.module';

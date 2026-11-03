@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { MonthlyReportMailJob } from '@vitrio/server-queues';
-import type { ReportMetrics } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import type { MonthlyReportMailJob } from '@weboria/server-queues';
+import type { ReportMetrics } from '@weboria/shared-types';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';

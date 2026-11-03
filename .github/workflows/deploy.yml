@@ -63,11 +63,11 @@ jobs:
           target: ${{ matrix.context == '.' && matrix.target || '' }}
           platforms: ${{ env.PLATFORMS }}
           push: true
-          tags: ${{ env.REGISTRY }}/vitrio-${{ matrix.target }}:${{ github.sha }}
+          tags: ${{ env.REGISTRY }}/weboria-${{ matrix.target }}:${{ github.sha }}
           build-args: APP_VERSION=${{ github.sha }}
           # Une portée par cible : les jobs de la matrice ne s'écrasent pas le cache.
-          cache-from: type=gha,scope=vitrio-${{ matrix.target }}
-          cache-to: type=gha,scope=vitrio-${{ matrix.target }},mode=max
+          cache-from: type=gha,scope=weboria-${{ matrix.target }}
+          cache-to: type=gha,scope=weboria-${{ matrix.target }},mode=max
 
   # Landing : une image par environnement, pré-rendue pour son adresse (build strict). Adresses
   # lues dans des variables de dépôt : aucun environnement GitHub (pas d'approbation de
@@ -95,13 +95,13 @@ jobs:
           target: landing
           platforms: ${{ env.PLATFORMS }}
           push: true
-          tags: ${{ env.REGISTRY }}/vitrio-landing:${{ github.sha }}-${{ matrix.flavor }}
+          tags: ${{ env.REGISTRY }}/weboria-landing:${{ github.sha }}-${{ matrix.flavor }}
           build-args: |
             LANDING_SITE_URL=${{ matrix.flavor == 'production' && vars.LANDING_SITE_URL_PRODUCTION || vars.LANDING_SITE_URL_PREPRODUCTION }}
             LANDING_APP_URL=${{ matrix.flavor == 'production' && vars.LANDING_APP_URL_PRODUCTION || vars.LANDING_APP_URL_PREPRODUCTION }}
             LANDING_SITES_URL=${{ matrix.flavor == 'production' && vars.LANDING_SITES_URL_PRODUCTION || vars.LANDING_SITES_URL_PREPRODUCTION }}
-          cache-from: type=gha,scope=vitrio-landing
-          cache-to: type=gha,scope=vitrio-landing,mode=max
+          cache-from: type=gha,scope=weboria-landing
+          cache-to: type=gha,scope=weboria-landing,mode=max
 
   smoke:
     needs: [images, landing]
@@ -173,9 +173,9 @@ jobs:
       - name: Vérifier que les images du SHA existent
         run: |
           for target in api worker sites dashboard migrate caddy backup; do
-            docker manifest inspect "${REGISTRY}/vitrio-${target}:${SHA}" > /dev/null
+            docker manifest inspect "${REGISTRY}/weboria-${target}:${SHA}" > /dev/null
           done
-          docker manifest inspect "${REGISTRY}/vitrio-landing:${SHA}-production" > /dev/null
+          docker manifest inspect "${REGISTRY}/weboria-landing:${SHA}-production" > /dev/null
       - run: infra/ci/coolify-deploy.sh "${{ vars.COOLIFY_SERVICE_UUID }}" "${SHA}" production
         env:
           COOLIFY_URL: ${{ secrets.COOLIFY_URL }}

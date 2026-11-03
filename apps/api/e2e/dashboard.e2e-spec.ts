@@ -5,7 +5,7 @@ import {
   parisDay,
   type SiteLayoutResponse,
   startOfParisDay,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { createE2eApp, createSite, createUser, type E2eApp, login, uniqueEmail } from './support';
 
 describe('Accueil du dashboard (e2e)', () => {

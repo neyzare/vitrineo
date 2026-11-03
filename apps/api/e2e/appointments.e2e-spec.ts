@@ -4,13 +4,13 @@ import {
   DEV_INTERNAL_API_TOKEN,
   INTERNAL_TOKEN_HEADER,
   type InternalAvailabilityResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   type AppointmentSettings,
   DEFAULT_APPOINTMENT_SETTINGS,
   plumberModernContent,
   SITE_CONTENT_VERSION,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   createE2eApp,
   createSite,

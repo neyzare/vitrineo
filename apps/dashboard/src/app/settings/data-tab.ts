@@ -11,8 +11,8 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { type DataExportItem, LEAD_RETENTION_MONTHS } from '@vitrio/shared-types';
-import { Button, Card, Field, Select, TextInput } from '@vitrio/ui';
+import { type DataExportItem, LEAD_RETENTION_MONTHS } from '@weboria/shared-types';
+import { Button, Card, Field, Select, TextInput } from '@weboria/ui';
 import { frenchDate } from '../billing/billing-page';
 import { AuthStore } from '../core/auth/auth-store';
 import { apiErrorMessage } from '../core/http-errors';
@@ -54,7 +54,7 @@ function sameName(a: string, b: string): boolean {
     @if (state.settings(); as settings) {
       <vt-card
         title="Données et RGPD"
-        subtitle="Vous êtes responsable des données de vos prospects. Vitrio vous aide à rester conforme."
+        subtitle="Vous êtes responsable des données de vos prospects. Weboria vous aide à rester conforme."
         class="gap-0"
       >
         <vt-setting-row
@@ -212,7 +212,7 @@ function sameName(a: string, b: string): boolean {
       </vt-card>
 
       <p class="text-[13px] text-muted">
-        Comment Vitrio traite vos données :
+        Comment Weboria traite vos données :
         <a routerLink="/confidentialite" class="font-semibold text-primary hover:text-primary-dark"
           >politique de confidentialité</a
         >.

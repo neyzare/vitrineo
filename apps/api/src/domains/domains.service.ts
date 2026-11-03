@@ -25,9 +25,9 @@ import {
   parseCustomHostname,
   requestCachePurge,
   restorePrimaryDomain,
-} from '@vitrio/server-domains';
-import { type Prisma, PrismaService } from '@vitrio/server-prisma';
-import { DOMAIN_JOBS, type DomainJob, domainJobId, QUEUES } from '@vitrio/server-queues';
+} from '@weboria/server-domains';
+import { type Prisma, PrismaService } from '@weboria/server-prisma';
+import { DOMAIN_JOBS, type DomainJob, domainJobId, QUEUES } from '@weboria/server-queues';
 import {
   DOMAIN_ERRORS,
   type DomainSearchResponse,
@@ -35,7 +35,7 @@ import {
   normalizeHostname,
   type SiteDomain,
   type SiteDomainsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { STRIPE, type StripeContext } from '../billing/stripe.module';
@@ -63,7 +63,7 @@ type DomainRow = {
   type: 'SUBDOMAIN' | 'CUSTOM';
   status: SiteDomain['status'];
   isPrimary: boolean;
-  managedByVitrio: boolean;
+  managedByWeboria: boolean;
   verificationToken: string | null;
   expiresAt: Date | null;
   registeredAt: Date | null;
@@ -78,7 +78,7 @@ const DOMAIN_SELECT = {
   type: true,
   status: true,
   isPrimary: true,
-  managedByVitrio: true,
+  managedByWeboria: true,
   verificationToken: true,
   expiresAt: true,
   registeredAt: true,
@@ -339,7 +339,7 @@ export class DomainsService {
           hostname,
           type: 'CUSTOM',
           status: 'REGISTERING',
-          managedByVitrio: true,
+          managedByWeboria: true,
         },
         select: DOMAIN_SELECT,
       });
@@ -357,7 +357,7 @@ export class DomainsService {
   async connect(siteId: string, input: string): Promise<SiteDomain> {
     const hostname = await this.validateConnect(siteId, input);
     const connected = await this.prisma.domain.count({
-      where: { siteId, type: 'CUSTOM', managedByVitrio: false, status: { not: 'FAILED' } },
+      where: { siteId, type: 'CUSTOM', managedByWeboria: false, status: { not: 'FAILED' } },
     });
     if (connected >= MAX_CONNECTED_DOMAINS) {
       throw new ConflictException(`${MAX_CONNECTED_DOMAINS} domaines reliés au plus par site.`);
@@ -371,7 +371,7 @@ export class DomainsService {
           hostname,
           type: 'CUSTOM',
           status: 'PENDING_VERIFICATION',
-          managedByVitrio: false,
+          managedByWeboria: false,
           verificationToken: newVerificationToken(),
         },
         select: DOMAIN_SELECT,
@@ -384,7 +384,7 @@ export class DomainsService {
     return this.toDto(domain);
   }
 
-  /** Domaine reliable : nom valide (hors adresses Vitrio), pas déjà relié. */
+  /** Domaine reliable : nom valide (hors adresses Weboria), pas déjà relié. */
   async validateConnect(siteId: string, input: string): Promise<string> {
     const { hostname } = this.parse(input);
     await this.assertFree(siteId, hostname);
@@ -403,7 +403,7 @@ export class DomainsService {
         siteId: true,
         type: true,
         status: true,
-        managedByVitrio: true,
+        managedByWeboria: true,
         createdAt: true,
       },
     });
@@ -438,7 +438,7 @@ export class DomainsService {
     const domain = await this.find(siteId, domainId);
     // Sous-domaine et domaine inclus : suivis par le worker (un domaine inclus n'est vérifiable
     // qu'une fois acheté, sans preuve TXT) ; le bouton sert aux domaines reliés.
-    if (domain.type === 'SUBDOMAIN' || domain.managedByVitrio) return this.toDto(domain);
+    if (domain.type === 'SUBDOMAIN' || domain.managedByWeboria) return this.toDto(domain);
     await this.enqueue(DOMAIN_JOBS.check, { siteId, domainId });
     return this.toDto(domain);
   }
@@ -449,7 +449,7 @@ export class DomainsService {
    */
   async remove(siteId: string, domainId: string): Promise<void> {
     const domain = await this.find(siteId, domainId);
-    if (domain.type === 'SUBDOMAIN' || domain.managedByVitrio) {
+    if (domain.type === 'SUBDOMAIN' || domain.managedByWeboria) {
       throw new ConflictException('Ce domaine ne peut pas être retiré.');
     }
     await this.prisma.$transaction(async (tx) => {
@@ -469,10 +469,10 @@ export class DomainsService {
     domainId: string,
   ): Promise<{ hostname: string; code: string }> {
     const domain = await this.find(siteId, domainId);
-    if (!domain.managedByVitrio || !['ACTIVE', 'PENDING_VERIFICATION'].includes(domain.status)) {
+    if (!domain.managedByWeboria || !['ACTIVE', 'PENDING_VERIFICATION'].includes(domain.status)) {
       throw new ConflictException('Ce domaine n’a pas de code de transfert.');
     }
-    // Domaine payé par Vitrio : code remis 60 jours après l'achat, ou dès la fin de
+    // Domaine payé par Weboria : code remis 60 jours après l'achat, ou dès la fin de
     // l'abonnement (le domaine reste alors à l'artisan).
     const availableAt = domain.registeredAt
       ? new Date(domain.registeredAt.getTime() + TRANSFER_CODE_DELAY_MS)
@@ -529,7 +529,7 @@ export class DomainsService {
 
   /**
    * Certificat à délivrer pour ce nom : domaine d'un client actif (ou `www.` de celui-ci),
-   * site en ligne ou en pause. Jamais les sous-domaines Vitrio (certificat générique), jamais
+   * site en ligne ou en pause. Jamais les sous-domaines Weboria (certificat générique), jamais
    * la base pour un nom mal formé, et `false` si Redis ou la base ne répondent pas.
    */
   async allowsCertificate(rawDomain: string): Promise<boolean> {
@@ -556,7 +556,7 @@ export class DomainsService {
     return domain;
   }
 
-  /** Règles des domaines de clients : adresses Vitrio exclues, `.test` en bac à sable. */
+  /** Règles des domaines de clients : adresses Weboria exclues, `.test` en bac à sable. */
   private get hostRules() {
     return {
       baseDomain: this.ctx.baseDomain,
@@ -589,7 +589,7 @@ export class DomainsService {
   private toDto(domain: DomainRow): SiteDomain {
     const pending =
       domain.type === 'CUSTOM' &&
-      !domain.managedByVitrio &&
+      !domain.managedByWeboria &&
       domain.verificationToken !== null &&
       domain.status !== 'ACTIVE';
     const parsed = pending ? parseCustomHostname(domain.hostname, this.hostRules) : null;
@@ -599,7 +599,7 @@ export class DomainsService {
       type: domain.type,
       status: domain.status,
       isPrimary: domain.isPrimary,
-      managedByVitrio: domain.managedByVitrio,
+      managedByWeboria: domain.managedByWeboria,
       expiresAt: domain.expiresAt?.toISOString() ?? null,
       lastCheckedAt: domain.lastCheckedAt?.toISOString() ?? null,
       issue: domain.lastIssue,
@@ -621,7 +621,7 @@ export class DomainsService {
 function staleClaimWhere(): Prisma.DomainWhereInput {
   return {
     type: 'CUSTOM',
-    managedByVitrio: false,
+    managedByWeboria: false,
     OR: [
       { status: 'FAILED' },
       { status: 'PENDING_VERIFICATION', createdAt: { lt: new Date(Date.now() - STALE_CLAIM_MS) } },
@@ -632,12 +632,12 @@ function staleClaimWhere(): Prisma.DomainWhereInput {
 function isStaleClaim(domain: {
   type: string;
   status: string;
-  managedByVitrio: boolean;
+  managedByWeboria: boolean;
   createdAt: Date;
 }): boolean {
   return (
     domain.type === 'CUSTOM' &&
-    !domain.managedByVitrio &&
+    !domain.managedByWeboria &&
     (domain.status === 'FAILED' ||
       (domain.status === 'PENDING_VERIFICATION' &&
         Date.now() - domain.createdAt.getTime() > STALE_CLAIM_MS))

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 
 /** Sessions révoquées gardées une semaine (diagnostic), puis supprimées. */
 const REVOKED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;

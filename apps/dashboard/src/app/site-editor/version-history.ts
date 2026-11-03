@@ -8,8 +8,8 @@ import {
   signal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { SiteVersionSummary } from '@vitrio/shared-types';
-import { Badge, Button, EmptyState, Skeleton } from '@vitrio/ui';
+import type { SiteVersionSummary } from '@weboria/shared-types';
+import { Badge, Button, EmptyState, Skeleton } from '@weboria/ui';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteEditorApi } from './site-editor-api';
 

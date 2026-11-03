@@ -3,13 +3,13 @@ import type { INestApplication } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { hash } from '@node-rs/argon2';
-import { PrismaService } from '@vitrio/server-prisma';
-import { createS3Client } from '@vitrio/server-storage';
+import { PrismaService } from '@weboria/server-prisma';
+import { createS3Client } from '@weboria/server-storage';
 import request from 'supertest';
 
 /** Origine du dashboard : exigée par le contrôle CSRF sur les requêtes qui modifient. */
 export const ORIGIN = 'http://localhost:4200';
-export const SESSION_COOKIE = 'vitrio_session';
+export const SESSION_COOKIE = 'weboria_session';
 
 export interface E2eApp {
   app: INestApplication;
@@ -105,7 +105,7 @@ export async function login(e2e: E2eApp, email: string, password: string): Promi
   return sessionCookie(response.headers['set-cookie']);
 }
 
-/** Extrait `vitrio_session=…` des en-têtes Set-Cookie. */
+/** Extrait `weboria_session=…` des en-têtes Set-Cookie. */
 export function sessionCookie(setCookie: string | string[] | undefined): string {
   const cookies = Array.isArray(setCookie) ? setCookie : setCookie ? [setCookie] : [];
   const session = cookies.find((cookie) => cookie.startsWith(`${SESSION_COOKIE}=`));
@@ -117,11 +117,11 @@ export function sessionCookie(setCookie: string | string[] | undefined): string 
 export const E2E_S3 = {
   S3_ENDPOINT: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
   S3_REGION: 'us-east-1',
-  S3_BUCKET: 'vitrio-e2e',
-  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
+  S3_BUCKET: 'weboria-e2e',
+  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'weboria',
   S3_SECRET_ACCESS_KEY: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
   S3_FORCE_PATH_STYLE: 'true',
-  S3_PUBLIC_URL: 'https://media.example.test/vitrio-e2e',
+  S3_PUBLIC_URL: 'https://media.example.test/weboria-e2e',
 };
 
 /**

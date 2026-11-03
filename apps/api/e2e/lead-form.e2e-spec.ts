@@ -1,7 +1,7 @@
 import { getQueueToken } from '@nestjs/bullmq';
-import { QUEUES } from '@vitrio/server-queues';
-import { DEV_INTERNAL_API_TOKEN, INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
-import { plumberModernContent, SITE_CONTENT_VERSION } from '@vitrio/site-schema';
+import { QUEUES } from '@weboria/server-queues';
+import { DEV_INTERNAL_API_TOKEN, INTERNAL_TOKEN_HEADER } from '@weboria/shared-types';
+import { plumberModernContent, SITE_CONTENT_VERSION } from '@weboria/site-schema';
 import type { Queue } from 'bullmq';
 import { createE2eApp, createSite, createUser, type E2eApp, uniqueEmail } from './support';
 

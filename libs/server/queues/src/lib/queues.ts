@@ -338,11 +338,11 @@ export const DOMAIN_JOBS = {
    * de l'abonnement.
    */
   register: 'register-domain',
-  /** Vérification des DNS d'un domaine (preuve de propriété et routage vers Vitrio). */
+  /** Vérification des DNS d'un domaine (preuve de propriété et routage vers Weboria). */
   check: 'check-domain',
   /**
    * Toutes les 15 minutes : vérifications en attente (intervalle croissant avec l'âge de la
-   * demande), commandes à reprendre, domaines actifs qui ne pointent plus vers Vitrio,
+   * demande), commandes à reprendre, domaines actifs qui ne pointent plus vers Weboria,
    * demandes abandonnées, renouvellement selon l'abonnement.
    */
   sweep: 'sweep-domains',

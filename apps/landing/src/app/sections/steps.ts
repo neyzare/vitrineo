@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { Badge } from '@vitrio/ui';
+import { Badge } from '@weboria/ui';
 import { SectionHeading } from './section-heading';
 
 /** Trois étapes de création (maquette Main), chacune illustrée par un aperçu. */

@@ -5,8 +5,8 @@ import {
   QUEUES,
   type SearchConsoleSyncJob,
   searchConsoleSyncOptions,
-} from '@vitrio/server-queues';
-import { parisDay } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { parisDay } from '@weboria/shared-types';
 import type { Job, Queue } from 'bullmq';
 import { SearchConsoleSyncService } from './search-console-sync.service';
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { type IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { enabledSections, hasContent, pageOfSection, type Section } from '@vitrio/site-schema';
+import { enabledSections, hasContent, pageOfSection, type Section } from '@weboria/site-schema';
 import { telHref } from '../core/format';
 import { SITE } from '../core/site';
 

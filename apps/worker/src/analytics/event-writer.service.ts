@@ -1,13 +1,13 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@vitrio/server-queues';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
+import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@weboria/server-queues';
 import {
   ANALYTICS_EVENT_TYPES,
   ANALYTICS_LIMITS,
   DEVICE_TYPES,
   TRACKING_ID,
   TRAFFIC_SOURCES,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { randomUUID } from 'node:crypto';
 import type Redis from 'ioredis';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { formatDays, formatTime, telHref } from '../core/format';
-import { cityPagePath, visibleCityPages } from '@vitrio/site-schema';
+import { cityPagePath, visibleCityPages } from '@weboria/site-schema';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';
 
@@ -104,7 +104,7 @@ import { isSignature } from '../signature/signature';
           Gérer les cookies
         </button>
         <span class="hidden flex-1 sm:block"></span>
-        <span class="py-3">Site réalisé avec Vitrio</span>
+        <span class="py-3">Site réalisé avec Weboria</span>
       </div>
     </div>
   `,

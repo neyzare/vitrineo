@@ -10,8 +10,8 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
-import type { AppointmentSettings } from '@vitrio/site-schema';
-import type { AppointmentsResponse } from '@vitrio/shared-types';
+import type { AppointmentSettings } from '@weboria/site-schema';
+import type { AppointmentsResponse } from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import { FeatureGuard, RequiresFeature } from '../sites/feature.guard';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';

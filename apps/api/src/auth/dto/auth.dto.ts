@@ -6,8 +6,8 @@ import {
   type ResetPasswordRequest,
   type SignupRequest,
   type VerifyEmailRequest,
-} from '@vitrio/shared-types';
-import { normalizeEmail } from '@vitrio/server-queues';
+} from '@weboria/shared-types';
+import { normalizeEmail } from '@weboria/server-queues';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, Length, MaxLength, MinLength } from 'class-validator';
 

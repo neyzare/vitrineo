@@ -6,7 +6,7 @@ import type {
   CheckoutResponse,
   PortalRequest,
   PortalResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 /** Abonnement du site (`/api/sites/:siteId/billing/*`) : lecture, Checkout, portail Stripe. */

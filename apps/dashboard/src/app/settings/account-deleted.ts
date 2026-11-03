@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { AuthLayout } from '../auth/auth-layout';
 
 /** Après la demande de suppression : le site est hors ligne, l'effacement suit. */

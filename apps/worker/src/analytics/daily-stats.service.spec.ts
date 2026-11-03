@@ -1,4 +1,4 @@
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import { DailyStatsService } from './daily-stats.service';
 
 describe('DailyStatsService.aggregateRecent', () => {

@@ -1,18 +1,18 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   type AppointmentJob,
   appointmentJobId,
   NOTIFICATION_JOBS,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import {
   type AppointmentSettings,
   appointmentSettingsSchema,
   DEFAULT_APPOINTMENT_SETTINGS,
-} from '@vitrio/site-schema';
-import { type AppointmentsResponse, startOfParisDay, parisDay } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import { type AppointmentsResponse, startOfParisDay, parisDay } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import { z } from 'zod';
 import { SitePublisher } from '../content/site-publisher.service';

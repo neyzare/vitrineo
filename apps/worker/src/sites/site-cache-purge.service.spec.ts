@@ -1,4 +1,4 @@
-import { SITE_CACHE_KEYS } from '@vitrio/server-queues';
+import { SITE_CACHE_KEYS } from '@weboria/server-queues';
 import { SiteCachePurgeService } from './site-cache-purge.service';
 
 describe('SiteCachePurgeService', () => {
@@ -10,7 +10,7 @@ describe('SiteCachePurgeService', () => {
         updateMany: vi.fn(),
       },
       domain: {
-        findMany: vi.fn().mockResolvedValue([{ hostname: 'a.fr' }, { hostname: 'a.vitrio.fr' }]),
+        findMany: vi.fn().mockResolvedValue([{ hostname: 'a.fr' }, { hostname: 'a.weboria.fr' }]),
       },
     };
     const redis = {
@@ -41,10 +41,10 @@ describe('SiteCachePurgeService', () => {
       `redis:${[
         SITE_CACHE_KEYS.content('site-1'),
         SITE_CACHE_KEYS.host('a.fr'),
-        SITE_CACHE_KEYS.host('a.vitrio.fr'),
+        SITE_CACHE_KEYS.host('a.weboria.fr'),
         SITE_CACHE_KEYS.host('ancien.fr'),
       ].join(',')}`,
-      'cdn:a.fr,a.vitrio.fr,ancien.fr',
+      'cdn:a.fr,a.weboria.fr,ancien.fr',
       'srem:ancien.fr,a.fr',
     ]);
     expect(redis.smembers).toHaveBeenCalledWith(SITE_CACHE_KEYS.purgeHosts('site-1'));

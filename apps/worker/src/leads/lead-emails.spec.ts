@@ -58,7 +58,7 @@ describe('followUpMail et SMS', () => {
   it('résume la demande urgente en un SMS', () => {
     const sms = urgentLeadSms(context);
     expect(sms).toBe(
-      "Vitrio : demande urgente de Sophie Lambert (06 45 78 12 90) : Fuite sous l'évier. http://localhost:4200/prospects/lead-1",
+      "Weboria : demande urgente de Sophie Lambert (06 45 78 12 90) : Fuite sous l'évier. http://localhost:4200/prospects/lead-1",
     );
   });
 

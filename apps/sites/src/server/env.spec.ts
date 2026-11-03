@@ -1,4 +1,4 @@
-import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { DEV_INTERNAL_API_TOKEN } from '@weboria/shared-types';
 import { readSitesEnv } from './env';
 
 describe('readSitesEnv', () => {
@@ -32,13 +32,13 @@ describe('readSitesEnv', () => {
     expect(() => readSitesEnv(production)).toThrow(/SITES_PREVIEW_URL/);
     expect(() => readSitesEnv(production)).toThrow(/APP_URL/);
     expect(() =>
-      readSitesEnv({ ...production, SITES_PREVIEW_URL: 'http://apercu.vitrio.fr' }),
+      readSitesEnv({ ...production, SITES_PREVIEW_URL: 'http://apercu.weboria.fr' }),
     ).toThrow(/SITES_PREVIEW_URL/);
     expect(
       readSitesEnv({
         ...production,
-        SITES_PREVIEW_URL: 'https://apercu.vitrio.fr',
-        APP_URL: 'https://app.vitrio.fr',
+        SITES_PREVIEW_URL: 'https://apercu.weboria.fr',
+        APP_URL: 'https://app.weboria.fr',
         HOSTING_PROVIDER_NAME: 'OVH SAS',
         HOSTING_PROVIDER_ADDRESS: '2 rue Kellermann, 59100 Roubaix',
         HOSTING_PROVIDER_PHONE: '09 72 10 10 07',

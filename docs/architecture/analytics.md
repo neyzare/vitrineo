@@ -152,14 +152,14 @@ enregistrée. C'est le cas en local, où l'écran le signale.
   peuvent se connecter.
 - Déclarer l'URL de retour `…/api/integrations/google/callback` dans la console Google
   Cloud (`GOOGLE_OAUTH_REDIRECT_URI`).
-- Seuls les domaines personnalisés sont concernés : un sous-domaine `*.vitrio.fr` ne peut pas
+- Seuls les domaines personnalisés sont concernés : un sous-domaine `*.weboria.fr` ne peut pas
   être validé par le client dans Search Console.
 
 ## Tests
 
 - `nx e2e api` : collecte (site du Host, aucune IP ni User-Agent en file, limites, robots),
   isolation de l'écran Visibilité, droits et retour de la connexion Search Console.
-- `nx e2e worker` : SQL brut sur une vraie base (`vitrio_worker_test`). Il vérifie
+- `nx e2e worker` : SQL brut sur une vraie base (`weboria_worker_test`). Il vérifie
   l'écriture sans doublon, un site supprimé ignoré, les agrégats séparés par site, les bornes
   de minuit à Paris, le regroupement sous `*`, l'idempotence et la remise à zéro des demandes.
 - Unitaires : script et relais des sites, file Redis (verrou, panne de base, mise de côté),

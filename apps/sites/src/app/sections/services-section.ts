@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
+import { effectiveVariant, type SectionOf } from '@weboria/site-schema';
 import { SERVICE_ICONS } from '../core/icons';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';

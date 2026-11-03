@@ -1,4 +1,4 @@
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import type { ConfigService } from '@nestjs/config';
 import type { MailerService } from '../notifications/mailer.service';
 import type { WorkerEnv } from '../config/env';

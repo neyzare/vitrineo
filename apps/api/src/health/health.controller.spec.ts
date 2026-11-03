@@ -1,5 +1,5 @@
 import { ServiceUnavailableException } from '@nestjs/common';
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import type Redis from 'ioredis';
 import { HealthController } from './health.controller';
 

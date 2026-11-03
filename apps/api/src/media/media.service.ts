@@ -10,16 +10,16 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import { MEDIA_JOBS, mediaJobId, type ProcessMediaJob, QUEUES } from '@vitrio/server-queues';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
+import { PrismaService } from '@weboria/server-prisma';
+import { MEDIA_JOBS, mediaJobId, type ProcessMediaJob, QUEUES } from '@weboria/server-queues';
+import { STORAGE_KEYS } from '@weboria/server-storage';
 import {
   type CreateMediaUploadRequest,
   MEDIA_MAX_BYTES,
   MEDIA_UPLOADS_PER_HOUR,
   type MediaResponse,
   type MediaUploadResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import { type Storage, STORAGE } from '../storage/storage.module';
 

@@ -7,7 +7,7 @@ import {
   sectionsOfPage,
   type SitePage as Page,
   visiblePages,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { Seo } from '../core/seo';
 import { FORM_CONFIG, type RenderedSite, SITE } from '../core/site';
 import { SectionList } from './section-list';

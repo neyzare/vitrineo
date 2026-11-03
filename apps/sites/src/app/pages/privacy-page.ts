@@ -48,7 +48,7 @@ import { LegalPage } from './legal-page';
       <section>
         <h2>Destinataires</h2>
         <p>
-          Vos informations sont réservées à {{ legal.legalName }}. Elles sont hébergées par Vitrio,
+          Vos informations sont réservées à {{ legal.legalName }}. Elles sont hébergées par Weboria,
           qui fournit ce site et agit comme sous-traitant, ainsi que par ses prestataires d’envoi
           d’e-mails et de SMS pour vous répondre. Le formulaire est protégé contre les envois
           automatiques par Cloudflare Turnstile, qui reçoit votre adresse IP et des informations

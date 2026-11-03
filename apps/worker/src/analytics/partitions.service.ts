@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import type { WorkerEnv } from '../config/env';
 
 /** Nom renvoyé par `expired_analytics_event_partitions` (déjà échappé par `format('%I')`). */

@@ -5,7 +5,7 @@ section) : seule la couleur change. Cette étape crée le vocabulaire de design 
 piochera (étape 20) et que l'éditeur avancé exposera (étape 23).
 
 - Maquettes d'abord : nouvelles dispositions et styles « Classique » et « Chaleureux » en HTML
-  dans `design/maquettes/` (skill `vitrio-design`), validées par l'utilisateur avant le rendu.
+  dans `design/maquettes/` (skill `weboria-design`), validées par l'utilisateur avant le rendu.
 - Schéma (`libs/shared/site-schema`) : champ `variant` par type de section (énumération
   fermée, valeur par défaut = disposition actuelle) ; les contenus et versions déjà en base
   restent valides sans migration de données.

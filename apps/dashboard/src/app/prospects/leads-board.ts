@@ -17,8 +17,8 @@ import {
   type LeadBoardColumn,
   type LeadListItem,
   type LeadStatus,
-} from '@vitrio/shared-types';
-import { Badge, Button, ProspectCard, TONE_SOLID } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, ProspectCard, TONE_SOLID } from '@weboria/ui';
 import { formatReceivedShort } from '../core/format';
 import { SiteContext } from '../core/site/site-context';
 import { cardFooter, formatAmount, STATUS_TONES } from './lead-format';

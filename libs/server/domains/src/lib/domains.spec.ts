@@ -7,8 +7,8 @@ import { type DomainRegistrar, type RegistrantContact, SandboxRegistrar } from '
 import { domainCandidates, MAX_SUGGESTIONS } from './suggestions';
 import { includedDomainUsed } from './purchase';
 
-const RESERVED = { baseDomain: 'vitrio.fr', cnameTarget: 'sites.vitrio.fr' };
-const INGRESS = { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.vitrio.fr' };
+const RESERVED = { baseDomain: 'weboria.fr', cnameTarget: 'sites.weboria.fr' };
+const INGRESS = { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.weboria.fr' };
 
 describe('parseCustomHostname', () => {
   it('distingue domaine nu et sous-domaine (suffixes publics)', () => {
@@ -23,14 +23,14 @@ describe('parseCustomHostname', () => {
     });
   });
 
-  it('refuse une extension inconnue, un suffixe seul et les adresses de Vitrio', () => {
+  it('refuse une extension inconnue, un suffixe seul et les adresses de Weboria', () => {
     expect(parseCustomHostname('martin.inconnu', RESERVED)).toEqual({
       issue: 'Extension de domaine inconnue.',
     });
     expect(parseCustomHostname('co.uk', RESERVED)).toHaveProperty('issue');
-    for (const host of ['vitrio.fr', 'martin.vitrio.fr', 'sites.vitrio.fr', 'api.vitrio.fr']) {
+    for (const host of ['weboria.fr', 'martin.weboria.fr', 'sites.weboria.fr', 'api.weboria.fr']) {
       expect(parseCustomHostname(host, RESERVED)).toEqual({
-        issue: 'Cette adresse appartient à Vitrio.',
+        issue: 'Cette adresse appartient à Weboria.',
       });
     }
   });
@@ -66,12 +66,12 @@ describe('dnsInstructions', () => {
     expect(dnsInstructions('martin.fr', true, 'jeton', INGRESS)).toEqual([
       {
         type: 'TXT',
-        name: '_vitrio.martin.fr',
-        value: 'vitrio-verification=jeton',
+        name: '_weboria.martin.fr',
+        value: 'weboria-verification=jeton',
         purpose: 'ownership',
       },
       { type: 'A', name: 'martin.fr', value: '203.0.113.10', purpose: 'routing' },
-      { type: 'CNAME', name: 'www.martin.fr', value: 'sites.vitrio.fr', purpose: 'routing' },
+      { type: 'CNAME', name: 'www.martin.fr', value: 'sites.weboria.fr', purpose: 'routing' },
     ]);
   });
 

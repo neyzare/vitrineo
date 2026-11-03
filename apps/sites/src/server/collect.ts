@@ -6,7 +6,7 @@ import {
   SITE_PATH,
   type SiteEventType,
   TRACKING_ID,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { InternalApiEnv } from './env';
 
 /**

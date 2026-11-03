@@ -7,8 +7,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import { type DraftReviewReplyJob, QUEUES, REPORT_JOBS, reportJobId } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { type DraftReviewReplyJob, QUEUES, REPORT_JOBS, reportJobId } from '@weboria/server-queues';
 import {
   ADVICE_STATUSES,
   type AdviceItem,
@@ -21,7 +21,7 @@ import {
   type ReportSummary,
   type ReviewItem,
   type ReviewsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';

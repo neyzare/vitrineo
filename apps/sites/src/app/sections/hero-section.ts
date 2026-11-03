@@ -8,7 +8,7 @@ import {
   sectionRoute,
   type SectionOf,
   type SiteContent,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { formatRating, telHref } from '../core/format';
 import { SITE } from '../core/site';
 import { isSignature } from '../signature/signature';

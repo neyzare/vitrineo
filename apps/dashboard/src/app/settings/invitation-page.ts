@@ -12,8 +12,8 @@ import {
   type InvitationPreviewResponse,
   SITE_ROLE_DESCRIPTIONS,
   SITE_ROLE_LABELS,
-} from '@vitrio/shared-types';
-import { Button } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Button } from '@weboria/ui';
 import { AuthLayout } from '../auth/auth-layout';
 import { AuthStore } from '../core/auth/auth-store';
 import { apiErrorMessage } from '../core/http-errors';
@@ -108,8 +108,8 @@ export class InvitationPage implements OnInit {
   });
   protected readonly subheading = computed(() => {
     const invitation = this.preview();
-    if (!invitation) return 'Rejoignez l’espace Vitrio d’un professionnel.';
-    return `${invitation.invitedBy ?? 'Le propriétaire du site'} vous invite à suivre son site et ses demandes sur Vitrio.`;
+    if (!invitation) return 'Rejoignez l’espace Weboria d’un professionnel.';
+    return `${invitation.invitedBy ?? 'Le propriétaire du site'} vous invite à suivre son site et ses demandes sur Weboria.`;
   });
   protected readonly wrongAccount = computed(() => {
     const email = this.store.user()?.email;

@@ -1,7 +1,7 @@
 import { InternalTokenGuard } from '../src/internal-sites/internal-token.guard';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
-import type { MeResponse, SiteSummary } from '@vitrio/shared-types';
+import type { MeResponse, SiteSummary } from '@weboria/shared-types';
 import { SiteAccessGuard } from '../src/sites/site-access.guard';
 import { createE2eApp, createSite, createUser, type E2eApp, login, uniqueEmail } from './support';
 

@@ -1,4 +1,4 @@
-import type { StartOnboardingRequest } from '@vitrio/shared-types';
+import type { StartOnboardingRequest } from '@weboria/shared-types';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** Enveloppe de l'étape Métier ; les valeurs sont validées par `tradeStepSchema`. */

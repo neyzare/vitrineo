@@ -1,6 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   type AppointmentJob,
   appointmentJobId,
@@ -8,7 +8,7 @@ import {
   type LeadReceivedJob,
   NOTIFICATION_JOBS,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import {
   type AppointmentSettings,
   appointmentSettingsSchema,
@@ -17,7 +17,7 @@ import {
   findSection,
   isAvailable,
   type SiteContent,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   type InternalAppointmentByToken,
   type InternalAppointmentRequest,
@@ -26,7 +26,7 @@ import {
   parisInstant,
   parisTime,
   type SiteRenderResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import { createHash } from 'node:crypto';
 import { lockSite } from '../content/site-publisher.service';

@@ -60,7 +60,7 @@ services:
     image: caddy:2.10-alpine
     profiles: ['caddy']
     environment:
-      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token-vitrio-not-for-production}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token-weboria-not-for-production}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     ports:

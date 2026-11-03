@@ -1,5 +1,5 @@
-import { slugify } from '@vitrio/site-schema';
-import { type AdviceAction, ofMonth, sitePageLabel } from '@vitrio/shared-types';
+import { slugify } from '@weboria/site-schema';
+import { type AdviceAction, ofMonth, sitePageLabel } from '@weboria/shared-types';
 import type { ReportData } from './report-data';
 import { formatDelay } from './report-format';
 

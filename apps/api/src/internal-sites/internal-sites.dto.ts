@@ -11,7 +11,7 @@ import {
   SITE_PATH,
   type SiteEventType,
   TRACKING_ID,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,

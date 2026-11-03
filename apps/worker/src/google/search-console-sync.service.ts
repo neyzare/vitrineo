@@ -1,11 +1,11 @@
-import { sitePlan } from '@vitrio/site-schema';
-import { hasFeature } from '@vitrio/shared-types';
+import { sitePlan } from '@weboria/site-schema';
+import { hasFeature } from '@weboria/shared-types';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { type TokenCipher, tokenCipherFromEnv } from '@vitrio/server-crypto';
-import type { SearchConsoleSyncJob } from '@vitrio/server-queues';
-import { addDays, dateColumn, INTEGRATION_ERRORS, parisDay } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import { type TokenCipher, tokenCipherFromEnv } from '@weboria/server-crypto';
+import type { SearchConsoleSyncJob } from '@weboria/server-queues';
+import { addDays, dateColumn, INTEGRATION_ERRORS, parisDay } from '@weboria/shared-types';
 import { UnrecoverableError } from 'bullmq';
 import { OAuth2Client } from 'google-auth-library';
 import type { WorkerEnv } from '../config/env';

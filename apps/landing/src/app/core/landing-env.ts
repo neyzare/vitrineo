@@ -7,8 +7,8 @@ export interface LandingEnv {
   /** Tableau de bord : inscription et connexion. */
   appUrl: string;
   /**
-   * Domaine des sites des clients (`https://vitrio.fr`) : sites d'exemple des modèles,
-   * `https://modele-<id>.vitrio.fr`.
+   * Domaine des sites des clients (`https://weboria.fr`) : sites d'exemple des modèles,
+   * `https://modele-<id>.weboria.fr`.
    */
   sitesUrl: string;
 }
@@ -52,7 +52,7 @@ export function readLandingEnv(env: Record<string, string | undefined>): Landing
   return {
     siteUrl: read('LANDING_SITE_URL', DEFAULTS.siteUrl),
     appUrl: read('LANDING_APP_URL', DEFAULTS.appUrl),
-    // Domaine des sites : celui de la landing par défaut (vitrio.fr pour les deux en production).
+    // Domaine des sites : celui de la landing par défaut (weboria.fr pour les deux en production).
     sitesUrl: env['LANDING_SITES_URL']?.trim()
       ? read('LANDING_SITES_URL', DEFAULTS.sitesUrl)
       : strict

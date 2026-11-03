@@ -16,7 +16,7 @@ import {
   TRAFFIC_SOURCE_LABELS,
   TRAFFIC_SOURCES,
   type TrafficSource,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   Button,
   Card,
@@ -27,7 +27,7 @@ import {
   PageHeader,
   SegmentedControl,
   Skeleton,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { debounceTime, distinctUntilChanged, filter, map, Subject } from 'rxjs';
 import { formatInteger, formatPercent } from '../core/format';
 import { SiteContext } from '../core/site/site-context';

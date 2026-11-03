@@ -73,7 +73,7 @@ const SANDBOX_TAKEN = new Set([
   'coiffure',
   'electricien',
   'google',
-  'vitrio',
+  'weboria',
 ]);
 
 /**

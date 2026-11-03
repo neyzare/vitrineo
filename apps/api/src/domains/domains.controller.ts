@@ -18,7 +18,7 @@ import type {
   DomainTransferCodeResponse,
   SiteDomain,
   SiteDomainsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { CurrentUser, Public } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';
 import { InternalQueryTokenGuard } from '../internal-sites/internal-token.guard';

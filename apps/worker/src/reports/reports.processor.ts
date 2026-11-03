@@ -7,8 +7,8 @@ import {
   QUEUES,
   REPORT_JOBS,
   reportJobId,
-} from '@vitrio/server-queues';
-import { parisDay } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { parisDay } from '@weboria/shared-types';
 import type { Job, Queue } from 'bullmq';
 import { AdviceDetectionService } from './advice-detection.service';
 import { MonthlyReportService } from './monthly-report.service';

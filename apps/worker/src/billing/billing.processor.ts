@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import { BILLING_JOBS, type ProcessStripeEventJob, QUEUES } from '@vitrio/server-queues';
+import { BILLING_JOBS, type ProcessStripeEventJob, QUEUES } from '@weboria/server-queues';
 import type { Job, Queue } from 'bullmq';
 import { StripeSyncService } from './stripe-sync.service';
 

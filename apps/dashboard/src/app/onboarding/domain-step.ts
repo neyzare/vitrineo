@@ -11,13 +11,13 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { type DomainStep as DomainAnswer, slugify, slugIssue } from '@vitrio/site-schema';
+import { type DomainStep as DomainAnswer, slugify, slugIssue } from '@weboria/site-schema';
 import {
   type DomainSuggestion,
   normalizeCustomHostname,
   type SlugAvailabilityResponse,
-} from '@vitrio/shared-types';
-import { Badge, Button, Field, IconTile, TextInput } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Field, IconTile, TextInput } from '@weboria/ui';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
 import { DomainSuggestions } from '../domains/domain-suggestions';
@@ -31,7 +31,7 @@ type Selection =
 
 /**
  * Étape 4 : adresse du site (maquette Onb4Domaine). Le domaine inclus dans la formule
- * (commandé après le premier paiement), l'adresse gratuite `<slug>.vitrio.fr` seule, ou un
+ * (commandé après le premier paiement), l'adresse gratuite `<slug>.weboria.fr` seule, ou un
  * domaine que l'artisan possède déjà (relié après la mise en ligne). L'adresse gratuite est
  * toujours créée : c'est elle qui sert tant que le domaine n'est pas actif.
  */
@@ -245,7 +245,7 @@ export class DomainStep {
 
   private readonly saved = this.store.answers().domain;
 
-  protected readonly baseDomain = computed(() => this.store.state()?.baseDomain ?? 'vitrio.fr');
+  protected readonly baseDomain = computed(() => this.store.state()?.baseDomain ?? 'weboria.fr');
   protected query = this.initialQuery();
   protected readonly suggestions = signal<DomainSuggestion[]>([]);
   protected readonly searching = signal(false);

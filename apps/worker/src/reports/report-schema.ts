@@ -1,5 +1,5 @@
-import { SECTION_LABELS } from '@vitrio/site-schema';
-import { ADDABLE_SECTIONS, ADVICE_SCREENS, type AdviceAction } from '@vitrio/shared-types';
+import { SECTION_LABELS } from '@weboria/site-schema';
+import { ADDABLE_SECTIONS, ADVICE_SCREENS, type AdviceAction } from '@weboria/shared-types';
 import { z } from 'zod';
 import { containsContact } from './report-privacy';
 import { duplicatesPending } from './report-rules';

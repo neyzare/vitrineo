@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { hasContent, sectionsOfPage } from '@vitrio/site-schema';
+import { hasContent, sectionsOfPage } from '@weboria/site-schema';
 import { Seo } from '../core/seo';
 import { FORM_CONFIG, SITE } from '../core/site';
 import { isSignature } from '../signature/signature';

@@ -10,7 +10,7 @@ import {
   SITE_FONTS,
   SITE_STYLES,
   type SubscriptionStatus,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { z } from 'zod';
 import {
   type Business,
@@ -63,7 +63,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 // --- Sous-domaine -------------------------------------------------------------
 
 /**
- * Sous-domaines jamais attribués à un client : hôtes de Vitrio (aperçu, API, dashboard), et
+ * Sous-domaines jamais attribués à un client : hôtes de Weboria (aperçu, API, dashboard), et
  * noms qui prêteraient à confusion (hameçonnage).
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
@@ -84,7 +84,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'status',
   'support',
   'test',
-  'vitrio',
+  'weboria',
   'www',
 ]);
 

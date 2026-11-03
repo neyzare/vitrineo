@@ -46,7 +46,7 @@ planifié `sweep-purges` reprend chaque minute les purges en attente depuis plus
 ```
 dashboard ──POST /content/preview──▶ API : lien signé (30 min)
    │
-   └─ iframe https://apercu.vitrio.fr/apercu/<jeton>/#<section>
+   └─ iframe https://apercu.weboria.fr/apercu/<jeton>/#<section>
              │  (apps/sites, hôte dédié, jamais le domaine d'un client)
              └─GET /api/internal/sites/preview?token=──▶ API : brouillon (sinon version en ligne)
 ```
@@ -164,4 +164,4 @@ Maquettes `SiteDispositions` et `SiteStyles`.
 - Score d'audit : étapes 13 et 17.
 - Nettoyage des photos plus utilisées par aucune version : à planifier avec la suppression de
   compte (étape 14).
-- Déclaration DNS et certificat de `apercu.vitrio.fr` : étape 16.
+- Déclaration DNS et certificat de `apercu.weboria.fr` : étape 16.

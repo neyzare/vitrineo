@@ -12,7 +12,7 @@ import {
   PLAN_DETAILS,
   type PlanFeature,
   planFor,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { AppRequest } from '../common/http/request';
 
 export const REQUIRED_FEATURE = 'requiredFeature';

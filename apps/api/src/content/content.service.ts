@@ -6,7 +6,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   cityPagesChanged,
   parseSiteContent,
@@ -17,7 +17,7 @@ import {
   type SiteContent,
   structureChanged,
   structureIssues,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   hasFeature,
   type PlanId,
@@ -31,7 +31,7 @@ import {
   type SiteEditorResponse,
   type SiteStyle,
   type SiteVersionsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { planRequired } from '../sites/feature.guard';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';

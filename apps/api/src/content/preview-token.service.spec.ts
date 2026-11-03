@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
-import { PREVIEW_TOKEN_PATTERN } from '@vitrio/shared-types';
+import { PREVIEW_TOKEN_PATTERN } from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 import { PreviewTokenService } from './preview-token.service';
 

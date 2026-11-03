@@ -3,7 +3,7 @@ import {
   MEDIA_MAX_BYTES,
   MEDIA_UPLOAD_TYPES,
   type MediaUploadType,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsIn, IsInt, Max, Min } from 'class-validator';
 
 export class CreateMediaUploadDto implements CreateMediaUploadRequest {

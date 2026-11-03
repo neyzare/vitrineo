@@ -7,9 +7,9 @@ import {
   type S3Client,
 } from '@aws-sdk/client-s3';
 import type { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { Stripe } from '@vitrio/server-stripe';
-import { createS3Client, STORAGE_KEYS, type StorageConfig } from '@vitrio/server-storage';
+import { PrismaService } from '@weboria/server-prisma';
+import type { Stripe } from '@weboria/server-stripe';
+import { createS3Client, STORAGE_KEYS, type StorageConfig } from '@weboria/server-storage';
 import { strFromU8, unzipSync } from 'fflate';
 import type { WorkerEnv } from '../src/config/env';
 import type { WorkerStorage } from '../src/media/media-processing.service';
@@ -26,11 +26,11 @@ const DAY_MS = 86_400_000;
 const STORAGE: StorageConfig = {
   endpoint: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
   region: 'us-east-1',
-  bucket: 'vitrio-worker-int',
-  accessKeyId: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
+  bucket: 'weboria-worker-int',
+  accessKeyId: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'weboria',
   secretAccessKey: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
   forcePathStyle: true,
-  publicUrl: 'https://media.example.test/vitrio-worker-int',
+  publicUrl: 'https://media.example.test/weboria-worker-int',
 };
 
 /**
@@ -64,7 +64,7 @@ async function storageOrNull(): Promise<S3Client | null> {
  */
 describe('RGPD : purge, export et suppression (intégration)', () => {
   const config = {
-    get: (key: string) => (key === 'APP_URL' ? 'https://app.vitrio.test' : undefined),
+    get: (key: string) => (key === 'APP_URL' ? 'https://app.weboria.test' : undefined),
     getOrThrow: () => INT_ENV.DATABASE_URL,
   } as unknown as ConfigService<WorkerEnv, true>;
   const prisma = new PrismaService(config as unknown as ConfigService);
@@ -179,7 +179,7 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
         type: 'CUSTOM',
         status: 'ACTIVE',
         isPrimary: true,
-        managedByVitrio: true,
+        managedByWeboria: true,
       },
     });
     await prisma.siteInvitation.create({
@@ -324,7 +324,7 @@ describe('RGPD : purge, export et suppression (intégration)', () => {
         subject: 'Votre export de données est prêt',
       }),
     ]);
-    expect(sent[0]?.text).toContain('https://app.vitrio.test/parametres/donnees');
+    expect(sent[0]?.text).toContain('https://app.weboria.test/parametres/donnees');
 
     // Rejoué (l'e-mail avait échoué) : l'archive n'est pas refaite, seul l'e-mail repart.
     sent.length = 0;

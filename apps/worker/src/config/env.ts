@@ -1,7 +1,7 @@
-import { DEV_TOKEN_ENCRYPTION_KEY } from '@vitrio/server-crypto';
-import { checkDomainsEnv, domainsEnvShape } from '@vitrio/server-domains';
-import { checkStorageEnv, storageEnvShape } from '@vitrio/server-storage';
-import { DEV_INTERNAL_API_TOKEN } from '@vitrio/shared-types';
+import { DEV_TOKEN_ENCRYPTION_KEY } from '@weboria/server-crypto';
+import { checkDomainsEnv, domainsEnvShape } from '@weboria/server-domains';
+import { checkStorageEnv, storageEnvShape } from '@weboria/server-storage';
+import { DEV_INTERNAL_API_TOKEN } from '@weboria/shared-types';
 import { z } from 'zod';
 
 const optionalString = z
@@ -32,7 +32,7 @@ export const workerEnvSchema = z
     BREVO_SMS_SENDER: z
       .string()
       .regex(/^[A-Za-z0-9]{1,11}$/)
-      .default('Vitrio'),
+      .default('Weboria'),
     /** Synchro Google Search Console : identifiants OAuth de l'API (vides : synchro désactivée). */
     GOOGLE_OAUTH_CLIENT_ID: optionalString,
     GOOGLE_OAUTH_CLIENT_SECRET: optionalString,
@@ -84,7 +84,7 @@ export const workerEnvSchema = z
     CDN_PROVIDER: z.enum(['log', 'cloudflare']).default('log'),
     CLOUDFLARE_API_TOKEN: optionalString,
     CLOUDFLARE_ZONE_ID: optionalString,
-    /** Domaine de la zone Cloudflare (`vitrio.fr`) : seuls ses sous-domaines sont purgés. */
+    /** Domaine de la zone Cloudflare (`weboria.fr`) : seuls ses sous-domaines sont purgés. */
     CDN_ZONE_DOMAIN: optionalString,
   })
   .transform((env) => ({

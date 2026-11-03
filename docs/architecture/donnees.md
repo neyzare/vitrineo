@@ -48,7 +48,7 @@ restent identiques à ceux du schéma (`libs/server/prisma/src/lib/enum-parity.s
 | `SiteInvitation` | Invitation d'un collaborateur (e-mail, rôle, invitant). Seul le SHA-256 du jeton du lien est stocké (tiré par le worker à l'envoi) ; une invitation par adresse et par site, 7 jours. Voir `rgpd.md`. |
 | `SiteContent` | Contenu du site en JSON (validé par `siteContentSchema`) et apparence (couleur, modèle, typographie), versionnés : `version` croissante par site, statut brouillon / publié / archivé, `revision` (verrou optimiste du brouillon), `schemaVersion` pour migrer le format. Un seul brouillon par site (index unique partiel). Voir `editeur.md`. |
 | `Media`       | Photo envoyée par l'éditeur : statut (envoi, traitement, prête, échec), URL publique et dimensions de l'image traitée. Fichiers sous `uploads/<siteId>/` puis `sites/<siteId>/` dans le stockage S3. |
-| `Domain`      | Sous-domaine Vitrio, domaine inclus acheté par Vitrio (`managedByVitrio`) ou domaine du client relié. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut (`REGISTERING` → `PENDING_VERIFICATION` → `ACTIVE`, `FAILED`, `EXPIRED`), commande en étapes (`registrarCartId`, `registrarOrderId`), dernier problème (`lastIssue`), dates d'enregistrement et d'expiration. Index uniques partiels : un seul domaine principal et un seul domaine inclus non échoué par site (voir `domaines.md`). |
+| `Domain`      | Sous-domaine Weboria, domaine inclus acheté par Weboria (`managedByWeboria`) ou domaine du client relié. `hostname` unique sert à résoudre le site depuis l'en-tête Host (via un cache Redis, jamais une requête par page vue). Statut (`REGISTERING` → `PENDING_VERIFICATION` → `ACTIVE`, `FAILED`, `EXPIRED`), commande en étapes (`registrarCartId`, `registrarOrderId`), dernier problème (`lastIssue`), dates d'enregistrement et d'expiration. Index uniques partiels : un seul domaine principal et un seul domaine inclus non échoué par site (voir `domaines.md`). |
 | `AiGeneration` | Rédaction des textes par l'IA à l'inscription : entrée (métier, activité), copie validée, modèle, appels, tokens et coût estimé. Une seule en cours par site (index unique partiel). Écrite par le worker, lue par l'API. Voir `onboarding.md`. |
 | `StripeEvent` | Événements Stripe reçus par le webhook : idempotence et reprise (traités par le worker). Sans `siteId` (site connu au traitement, par le client Stripe). Purgé après 90 jours. Voir `abonnement.md`. |
 
@@ -175,7 +175,7 @@ pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.pris
 ## Authentification (étape 03)
 
 - **Session opaque** plutôt que JWT : un jeton aléatoire de 256 bits dans un cookie
-  `httpOnly`, `SameSite=Lax` (`__Host-vitrio_session` en production, `Secure`, sans
+  `httpOnly`, `SameSite=Lax` (`__Host-weboria_session` en production, `Secure`, sans
   `Domain`, donc impossible à poser depuis un sous-domaine client). La base ne garde que son
   SHA-256 (`Session.tokenHash`). Avantages : révocation immédiate (déconnexion, changement de
   mot de passe), aucune clé de signature à gérer ; coût : une requête indexée par appel.

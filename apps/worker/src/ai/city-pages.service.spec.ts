@@ -1,4 +1,4 @@
-import type { CityPagesInput } from '@vitrio/site-schema';
+import type { CityPagesInput } from '@weboria/site-schema';
 import { checkCityPages } from './city-pages.service';
 
 const INPUT: CityPagesInput = {

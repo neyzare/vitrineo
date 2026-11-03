@@ -1,4 +1,4 @@
-import type { DailyPoint } from '@vitrio/shared-types';
+import type { DailyPoint } from '@weboria/shared-types';
 import { group } from './visits-chart';
 
 const days = (from: string, count: number): DailyPoint[] =>

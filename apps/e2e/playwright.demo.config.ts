@@ -2,10 +2,10 @@ import { defineConfig } from '@playwright/test';
 import base from './playwright.config';
 
 // Tournage de la vidéo de démonstration de la landing (`pnpm nx demo-video e2e`), jamais lancé
-// avec les tests. Mêmes serveurs que les tests, sauf l'API : sous-domaines en `vitrio.fr` pour
-// que la vidéo montre les adresses de production. Chromium résout `*.vitrio.fr` en local.
+// avec les tests. Mêmes serveurs que les tests, sauf l'API : sous-domaines en `weboria.fr` pour
+// que la vidéo montre les adresses de production. Chromium résout `*.weboria.fr` en local.
 // La clé Claude du .env est gardée si elle existe (vrais textes rédigés par l'IA).
-const DEMO_DOMAIN = 'vitrio.fr';
+const DEMO_DOMAIN = 'weboria.fr';
 // Build de production des sites : le serveur de dev (Vite) refuse les hôtes inconnus.
 export const DEMO_SITES_PORT = 4310;
 

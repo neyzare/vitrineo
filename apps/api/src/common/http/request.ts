@@ -1,4 +1,4 @@
-import type { PlanId, SiteMemberRole } from '@vitrio/shared-types';
+import type { PlanId, SiteMemberRole } from '@weboria/shared-types';
 import type { Request } from 'express';
 
 /** Utilisateur de la session courante, posé par le SessionGuard. */

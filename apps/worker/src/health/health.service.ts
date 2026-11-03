@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Sentry from '@sentry/nestjs';
-import { QUEUES } from '@vitrio/server-queues';
+import { QUEUES } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import type { Server } from 'node:http';
 import { AiProcessor } from '../ai/ai.processor';

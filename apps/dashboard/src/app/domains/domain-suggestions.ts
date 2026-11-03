@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
-import type { DomainSuggestion } from '@vitrio/shared-types';
-import { Badge } from '@vitrio/ui';
+import type { DomainSuggestion } from '@weboria/shared-types';
+import { Badge } from '@weboria/ui';
 
 /**
  * Liste des noms proposés (maquette Onb4Domaine) : boutons radio, seuls les noms inclus dans

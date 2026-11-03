@@ -14,9 +14,9 @@ import {
   citySlug,
   defaultCityPage,
   suggestedCities,
-} from '@vitrio/site-schema';
-import { hasFeature, PLAN_DETAILS, planFor } from '@vitrio/shared-types';
-import { Button, Card, Chip, Field, Textarea, TextInput } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { hasFeature, PLAN_DETAILS, planFor } from '@weboria/shared-types';
+import { Button, Card, Chip, Field, Textarea, TextInput } from '@weboria/ui';
 import { SiteContext } from '../core/site/site-context';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteEditorApi } from './site-editor-api';

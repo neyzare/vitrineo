@@ -14,8 +14,8 @@ import {
   type SiteInvitationJob,
   weeklyDigestJobId,
   type WeeklyDigestJob,
-} from '@vitrio/server-queues';
-import { parisDay } from '@vitrio/shared-types';
+} from '@weboria/server-queues';
+import { parisDay } from '@weboria/shared-types';
 import type { Job, Queue } from 'bullmq';
 import { AppointmentMailService } from '../appointments/appointment-mail.service';
 import { WeeklyDigestService } from '../digest/weekly-digest.service';

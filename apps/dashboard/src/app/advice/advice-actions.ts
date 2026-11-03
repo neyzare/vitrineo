@@ -1,11 +1,11 @@
-import type { AdviceAction, AdviceItem } from '@vitrio/shared-types';
-import type { IconTileTone, VitrioIconName } from '@vitrio/ui';
+import type { AdviceAction, AdviceItem } from '@weboria/shared-types';
+import type { IconTileTone, WeboriaIconName } from '@weboria/ui';
 
 /** Bouton principal d'un conseil : libellé et écran du dashboard qu'il ouvre. */
 export interface AdviceLink {
   label: string;
   link: string;
-  icon?: VitrioIconName;
+  icon?: WeboriaIconName;
 }
 
 const SCREEN_LINKS: Readonly<Record<string, AdviceLink>> = {
@@ -38,13 +38,13 @@ export function adviceLink(action: AdviceAction | null, applied = false): Advice
 }
 
 /** Pastille d'un conseil, selon ce qu'il propose (couleurs de la maquette). */
-export function adviceTile(advice: AdviceItem): { icon: VitrioIconName; tone: IconTileTone } {
+export function adviceTile(advice: AdviceItem): { icon: WeboriaIconName; tone: IconTileTone } {
   const tile = actionTile(advice);
   // Appliqué : même icône, en vert (maquette).
   return advice.status === 'APPLIED' ? { icon: tile.icon, tone: 'primary-soft' } : tile;
 }
 
-function actionTile(advice: AdviceItem): { icon: VitrioIconName; tone: IconTileTone } {
+function actionTile(advice: AdviceItem): { icon: WeboriaIconName; tone: IconTileTone } {
   switch (advice.action?.type) {
     case 'ADD_SECTION':
       return advice.action.section === 'gallery'

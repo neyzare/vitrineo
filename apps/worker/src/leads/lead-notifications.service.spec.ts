@@ -1,4 +1,4 @@
-import { NOTIFICATION_SENT_KEYS } from '@vitrio/server-queues';
+import { NOTIFICATION_SENT_KEYS } from '@weboria/server-queues';
 import { LeadNotificationsService } from './lead-notifications.service';
 
 function setup(options: {

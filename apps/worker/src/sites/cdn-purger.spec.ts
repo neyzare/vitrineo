@@ -11,8 +11,8 @@ describe('CloudflareCdnPurger', () => {
       });
       return new Response(JSON.stringify({ success: true }), { status: 200 });
     }) as typeof fetch;
-    const purger = new CloudflareCdnPurger('jeton', 'zone-1', 'vitrio.fr', fetchImpl);
-    const hosts = Array.from({ length: 31 }, (_, i) => `site-${i}.vitrio.fr`);
+    const purger = new CloudflareCdnPurger('jeton', 'zone-1', 'weboria.fr', fetchImpl);
+    const hosts = Array.from({ length: 31 }, (_, i) => `site-${i}.weboria.fr`);
 
     await purger.purgeHosts([...hosts, 'plomberie-martin.fr']);
 
@@ -25,8 +25,8 @@ describe('CloudflareCdnPurger', () => {
   it('échoue si Cloudflare refuse, pour que la purge soit rejouée', async () => {
     const fetchImpl = (async () =>
       new Response(JSON.stringify({ success: false }), { status: 403 })) as unknown as typeof fetch;
-    const purger = new CloudflareCdnPurger('jeton', 'zone-1', 'vitrio.fr', fetchImpl);
-    await expect(purger.purgeHosts(['a.vitrio.fr'])).rejects.toThrow(/HTTP 403/);
+    const purger = new CloudflareCdnPurger('jeton', 'zone-1', 'weboria.fr', fetchImpl);
+    await expect(purger.purgeHosts(['a.weboria.fr'])).rejects.toThrow(/HTTP 403/);
   });
 
   it('ne fait aucun appel pour un domaine client seul', async () => {
@@ -35,7 +35,7 @@ describe('CloudflareCdnPurger', () => {
       called = true;
       return new Response('{}');
     }) as unknown as typeof fetch;
-    await new CloudflareCdnPurger('j', 'z', 'vitrio.fr', fetchImpl).purgeHosts(['client.fr']);
+    await new CloudflareCdnPurger('j', 'z', 'weboria.fr', fetchImpl).purgeHosts(['client.fr']);
     expect(called).toBe(false);
   });
 });

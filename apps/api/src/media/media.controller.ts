@@ -9,7 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { MediaResponse, MediaUploadResponse } from '@vitrio/shared-types';
+import type { MediaResponse, MediaUploadResponse } from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';
 import { CreateMediaUploadDto } from './media.dto';

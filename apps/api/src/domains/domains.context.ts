@@ -5,7 +5,7 @@ import {
   type DomainRegistrar,
   type Ingress,
   ingressFrom,
-} from '@vitrio/server-domains';
+} from '@weboria/server-domains';
 import type { ApiEnv } from '../config/env';
 
 export const DOMAINS = Symbol('DOMAINS');
@@ -14,7 +14,7 @@ export const DOMAINS = Symbol('DOMAINS');
 export interface DomainsContext {
   registrar: DomainRegistrar;
   ingress: Ingress;
-  /** Domaine des sous-domaines gratuits (`vitrio.fr`). */
+  /** Domaine des sous-domaines gratuits (`weboria.fr`). */
   baseDomain: string;
   /** Prix annuel HT maximal d'un domaine inclus, en centimes. */
   priceCapCents: number;

@@ -1,4 +1,4 @@
-// Schéma Prisma de Vitrio. Description des tables : docs/architecture/donnees.md
+// Schéma Prisma de Weboria. Description des tables : docs/architecture/donnees.md
 //
 // Règle multi-tenant (CLAUDE.md, principe 1) : toute table métier porte `siteId`,
 // et ses index commencent par `siteId`. Les seules tables sans `siteId` sont les
@@ -128,13 +128,13 @@ enum SiteFont {
 model Site {
   id                     String            @id @default(uuid(7)) @db.Uuid
   name                   String
-  /// Sous-domaine Vitrio (`<slug>.vitrio.fr`), unique.
+  /// Sous-domaine Weboria (`<slug>.weboria.fr`), unique.
   slug                   String            @unique
   /// Métier choisi à l'onboarding (clé d'un template de `libs/shared/site-schema`).
   trade                  String
   style                  SiteStyle         @default(MODERN)
   font                   SiteFont          @default(MODERN)
-  /// Dernier domaine inclus commandé par Vitrio pour ce site : un seul par période de 12 mois
+  /// Dernier domaine inclus commandé par Weboria pour ce site : un seul par période de 12 mois
   /// (gardé même si le domaine est transféré ou retiré du site).
   includedDomainRegisteredAt DateTime?
   primaryColor           String            @default("#0e7c66")
@@ -305,14 +305,14 @@ model Domain {
   type              DomainType
   status            DomainStatus @default(PENDING_VERIFICATION)
   isPrimary         Boolean      @default(false)
-  /// Domaine acheté et renouvelé par Vitrio (sinon : domaine du client, seulement relié).
-  managedByVitrio   Boolean      @default(false)
+  /// Domaine acheté et renouvelé par Weboria (sinon : domaine du client, seulement relié).
+  managedByWeboria   Boolean      @default(false) @map("managedByVitrio")
   verificationToken String?
   verifiedAt        DateTime?
   lastCheckedAt     DateTime?
   /// Dernier problème constaté (DNS, commande), affichable à l'artisan.
   lastIssue         String?
-  /// Domaine actif dont les DNS ne pointent plus vers Vitrio depuis cette date.
+  /// Domaine actif dont les DNS ne pointent plus vers Weboria depuis cette date.
   failingSince      DateTime?
   /// Commande chez le registrar, en étapes enregistrées (une relance ne rachète jamais).
   registrarCartId   String?

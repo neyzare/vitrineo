@@ -1,4 +1,4 @@
-import { createStripeClient } from '@vitrio/server-stripe';
+import { createStripeClient } from '@weboria/server-stripe';
 import { BillingMailService } from '../billing/billing-mail.service';
 import { BillingProcessor } from '../billing/billing.processor';
 import { InternalApiClient } from '../billing/internal-api.client';
@@ -10,10 +10,10 @@ import { AiProcessor } from '../ai/ai.processor';
 import { ClaudeCopyWriter, CopyWriter, UnconfiguredCopyWriter } from '../ai/copy-writer';
 import { BullModule } from '@nestjs/bullmq';
 import { SentryModule } from '@sentry/nestjs/setup';
-import { loggerOptions } from '@vitrio/server-observability';
+import { loggerOptions } from '@weboria/server-observability';
 import { LoggerModule } from 'nestjs-pino';
 import { HealthService } from '../health/health.service';
-import { createDomainServices, ingressFrom } from '@vitrio/server-domains';
+import { createDomainServices, ingressFrom } from '@weboria/server-domains';
 import {
   DomainSyncService,
   WORKER_DOMAINS,
@@ -28,9 +28,9 @@ import { ReviewReplyService } from '../reports/review-reply.service';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
-import { PrismaModule } from '@vitrio/server-prisma';
-import { DEFAULT_JOB_OPTIONS, QUEUES } from '@vitrio/server-queues';
-import { createS3Client, storageConfigFrom } from '@vitrio/server-storage';
+import { PrismaModule } from '@weboria/server-prisma';
+import { DEFAULT_JOB_OPTIONS, QUEUES } from '@weboria/server-queues';
+import { createS3Client, storageConfigFrom } from '@weboria/server-storage';
 import Redis from 'ioredis';
 import { AnalyticsProcessor } from '../analytics/analytics.processor';
 import { DailyStatsService } from '../analytics/daily-stats.service';

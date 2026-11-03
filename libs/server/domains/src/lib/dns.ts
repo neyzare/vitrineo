@@ -1,15 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { Resolver } from 'node:dns/promises';
-import type { DnsRecord } from '@vitrio/shared-types';
+import type { DnsRecord } from '@weboria/shared-types';
 import type { Ingress } from './env';
 
 /** Nom de l'enregistrement TXT qui prouve la propriété d'un domaine relié. */
 export function ownershipRecordName(hostname: string): string {
-  return `_vitrio.${hostname}`;
+  return `_weboria.${hostname}`;
 }
 
 export function ownershipRecordValue(token: string): string {
-  return `vitrio-verification=${token}`;
+  return `weboria-verification=${token}`;
 }
 
 /** Jeton de preuve de propriété (TXT), propre à chaque demande de connexion. */
@@ -56,7 +56,7 @@ export function dnsInstructions(
 export interface DnsCheckRequest {
   hostname: string;
   apex: boolean;
-  /** `null` : domaine acheté par Vitrio (zone à nous, pas de preuve de propriété). */
+  /** `null` : domaine acheté par Weboria (zone à nous, pas de preuve de propriété). */
   token: string | null;
 }
 
@@ -107,7 +107,7 @@ export class PublicDnsChecker implements DnsChecker {
       return {
         ok: false,
         issue: ipv4.length
-          ? `${hostname} pointe vers ${ipv4.join(', ')} et non vers Vitrio (proxy ou ancien hébergeur ?).`
+          ? `${hostname} pointe vers ${ipv4.join(', ')} et non vers Weboria (proxy ou ancien hébergeur ?).`
           : `${hostname} ne pointe nulle part : ajoutez l'enregistrement ${apex ? 'A' : 'CNAME'}.`,
       };
     }

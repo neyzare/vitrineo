@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import type { OnboardingAnswerKey, OnboardingAnswers } from '@vitrio/site-schema';
+import type { OnboardingAnswerKey, OnboardingAnswers } from '@weboria/site-schema';
 import { AuthStore } from '../core/auth/auth-store';
 import { forgetPendingModel, pendingModel } from './pending-model';
 import { type GenerationState, OnboardingApi, type OnboardingState } from './onboarding-api';

@@ -15,7 +15,7 @@ import {
   type DataExportItem,
   type DeleteAccountRequest,
   PASSWORD_MAX_LENGTH,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';

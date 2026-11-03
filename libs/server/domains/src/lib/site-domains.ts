@@ -1,4 +1,4 @@
-import type { Prisma } from '@vitrio/server-prisma';
+import type { Prisma } from '@weboria/server-prisma';
 
 /** Une modification de domaine à la fois par site : verrou sur la ligne du site. */
 export async function lockSiteDomains(tx: Prisma.TransactionClient, siteId: string): Promise<void> {
@@ -18,7 +18,7 @@ export async function restorePrimaryDomain(
   await tx.domain.updateMany({ where: { siteId, isPrimary: true }, data: { isPrimary: false } });
   const fallback =
     (await tx.domain.findFirst({
-      where: { siteId, status: 'ACTIVE', managedByVitrio: true },
+      where: { siteId, status: 'ACTIVE', managedByWeboria: true },
       select: { id: true },
     })) ??
     (await tx.domain.findFirst({

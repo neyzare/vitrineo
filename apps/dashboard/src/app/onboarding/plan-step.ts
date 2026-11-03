@@ -12,7 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { tradeDefinition } from '@vitrio/site-schema';
+import { tradeDefinition } from '@weboria/site-schema';
 import {
   PLAN_DETAILS,
   PLAN_IDS,
@@ -22,8 +22,8 @@ import {
   SITE_STYLE_LABELS,
   stylePlan,
   VAT_RATE,
-} from '@vitrio/shared-types';
-import { Button, cn, IconTile, type VitrioIconName } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Button, cn, IconTile, type WeboriaIconName } from '@weboria/ui';
 import { formatEuros } from '../core/format';
 import { isStripeUrl } from '../billing/billing-api';
 import { apiErrorMessage } from '../core/http-errors';
@@ -245,7 +245,7 @@ export class PlanStep {
   /** Paiement par Stripe Checkout, puis mise en ligne à la confirmation du paiement. */
   protected readonly billingEnabled = computed(() => this.store.state()?.billingEnabled ?? false);
   protected readonly canLaunch = computed(() => this.billingEnabled() || this.freeLaunch());
-  protected readonly baseDomain = computed(() => this.store.state()?.baseDomain ?? 'vitrio.fr');
+  protected readonly baseDomain = computed(() => this.store.state()?.baseDomain ?? 'weboria.fr');
   protected readonly businessName = computed(
     () => this.store.answers().activity?.businessName ?? 'Votre site',
   );
@@ -261,7 +261,7 @@ export class PlanStep {
     () => SITE_STYLE_LABELS[this.store.answers().style?.style ?? 'SOCLE'],
   );
   protected readonly tradeIcon = computed(
-    () => tradeDefinition(this.store.answers().trade?.trade ?? 'autre').icon as VitrioIconName,
+    () => tradeDefinition(this.store.answers().trade?.trade ?? 'autre').icon as WeboriaIconName,
   );
 
   private readonly cents = computed(() => PLAN_MONTHLY_PRICE_CENTS[this.plan()]);

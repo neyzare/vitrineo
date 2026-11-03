@@ -23,9 +23,9 @@ import {
   legalAnswersSchema,
   schemaIssues,
   tradeDefinition,
-} from '@vitrio/site-schema';
-import { ONBOARDING_ERRORS } from '@vitrio/shared-types';
-import { Button, Field, Textarea, TextInput, Toggle } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { ONBOARDING_ERRORS } from '@weboria/shared-types';
+import { Button, Field, Textarea, TextInput, Toggle } from '@weboria/ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { debounceTime } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';

@@ -7,7 +7,7 @@ import {
   hasContent,
   sectionRoute,
   visibleCityPages,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { telHref } from '../core/format';
 import { Seo } from '../core/seo';
 import { FORM_CONFIG, type RenderedSite, SITE } from '../core/site';

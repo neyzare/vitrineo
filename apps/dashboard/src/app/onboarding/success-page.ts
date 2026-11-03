@@ -8,8 +8,8 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { LaunchCheckKey, LaunchChecklistResponse } from '@vitrio/shared-types';
-import { Button, IconTile, type VitrioIconName } from '@vitrio/ui';
+import type { LaunchCheckKey, LaunchChecklistResponse } from '@weboria/shared-types';
+import { Button, IconTile, type WeboriaIconName } from '@weboria/ui';
 import { AuthStore } from '../core/auth/auth-store';
 import { OnboardingStore } from './onboarding-store';
 
@@ -21,7 +21,7 @@ const CHECK_LABELS: Readonly<Record<LaunchCheckKey, string>> = {
   sitemap: 'Plan du site prêt pour Google',
 };
 
-const NEXT: readonly { icon: VitrioIconName; title: string; text: string; link: string }[] = [
+const NEXT: readonly { icon: WeboriaIconName; title: string; text: string; link: string }[] = [
   {
     icon: 'lucideMapPin',
     title: 'Reliez votre fiche Google',
@@ -55,13 +55,13 @@ const MAX_RETRIES = 5;
     class: 'flex min-h-dvh flex-col items-center justify-center gap-7 bg-background px-5 py-10',
   },
   template: `
-    <a routerLink="/" class="flex items-center gap-2.5" aria-label="Vitrio, tableau de bord">
+    <a routerLink="/" class="flex items-center gap-2.5" aria-label="Weboria, tableau de bord">
       <span
         class="flex size-[30px] items-center justify-center rounded-control bg-primary font-display text-[17px] font-extrabold text-surface"
         aria-hidden="true"
         >V</span
       >
-      <span class="font-display text-[19px] font-bold tracking-tight text-ink">Vitrio</span>
+      <span class="font-display text-[19px] font-bold tracking-tight text-ink">Weboria</span>
     </a>
     <span
       class="flex size-[76px] items-center justify-center rounded-full bg-primary text-surface"

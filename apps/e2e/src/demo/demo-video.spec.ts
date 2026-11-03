@@ -153,7 +153,7 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await cursorVisibility('visible');
   await caption(page, 'Votre site est en ligne');
   await pause(page, 2500);
-  const link = page.getByRole('link', { name: /\.vitrio\.fr \(nouvel onglet\)$/ });
+  const link = page.getByRole('link', { name: /\.weboria\.fr \(nouvel onglet\)$/ });
   const host = new URL((await link.getAttribute('href')) as string).hostname;
   await pointAt(page, link);
   await pause(page, 1000);

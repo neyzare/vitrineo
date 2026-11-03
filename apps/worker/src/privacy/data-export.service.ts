@@ -1,10 +1,10 @@
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { DATA_EXPORT_TTL_DAYS, type ExportDataJob } from '@vitrio/server-queues';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
-import { formatCsvDateTime, formatCsvEuros, leadsToCsv, dayOf, toCsv } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import { DATA_EXPORT_TTL_DAYS, type ExportDataJob } from '@weboria/server-queues';
+import { STORAGE_KEYS } from '@weboria/server-storage';
+import { formatCsvDateTime, formatCsvEuros, leadsToCsv, dayOf, toCsv } from '@weboria/shared-types';
 import { strToU8, zipSync } from 'fflate';
 import type { WorkerEnv } from '../config/env';
 import { WORKER_STORAGE, type WorkerStorage } from '../media/media-processing.service';
@@ -13,7 +13,7 @@ import { dataExportFailedMail, dataExportReadyMail } from './privacy-emails';
 
 const DAY_MS = 86_400_000;
 
-const README = `Export de vos données Vitrio
+const README = `Export de vos données Weboria
 ============================
 
 Tous les fichiers CSV s'ouvrent dans Excel ou LibreOffice (séparateur « ; », UTF-8).
@@ -163,7 +163,7 @@ export class DataExportService {
               type: true,
               status: true,
               isPrimary: true,
-              managedByVitrio: true,
+              managedByWeboria: true,
               registeredAt: true,
               expiresAt: true,
               createdAt: true,

@@ -1,12 +1,12 @@
 /**
- * Prépare le compte Stripe de Vitrio : `pnpm stripe:setup` (mode test par défaut).
+ * Prépare le compte Stripe de Weboria : `pnpm stripe:setup` (mode test par défaut).
  * Idempotent : peut être relancé à chaque changement de prix ou de libellé.
  *
- * - un produit par formule (metadata `vitrio_plan`) ;
- * - deux prix HT par formule, mensuel et annuel (lookup_key `vitrio_<formule>_<période>`).
+ * - un produit par formule (metadata `weboria_plan`) ;
+ * - deux prix HT par formule, mensuel et annuel (lookup_key `weboria_<formule>_<période>`).
  *   Un prix Stripe n'est pas modifiable : un nouveau montant crée un nouveau prix qui reprend
  *   la lookup_key, les abonnements existants gardent l'ancien ;
- * - le taux de TVA de 20 % (hors taxes, metadata `vitrio_tax`) ;
+ * - le taux de TVA de 20 % (hors taxes, metadata `weboria_tax`) ;
  * - la configuration du portail client : moyen de paiement, factures, informations de
  *   facturation, résiliation en fin de période, changement de formule entre nos prix.
  *
@@ -14,14 +14,19 @@
  * relances sur 7 jours, puis résiliation de l'abonnement (voir docs/architecture/abonnement.md).
  */
 import 'dotenv/config';
-import { createStripeClient, FR_VAT_20, type Stripe, STRIPE_METADATA } from '@vitrio/server-stripe';
+import {
+  createStripeClient,
+  FR_VAT_20,
+  type Stripe,
+  STRIPE_METADATA,
+} from '@weboria/server-stripe';
 import {
   BILLING_INTERVALS,
   PLAN_DETAILS,
   PLAN_IDS,
   PLAN_PRICE_CENTS,
   stripeLookupKey,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { z } from 'zod';
 
 const env = z
@@ -56,7 +61,7 @@ async function ensureProducts(): Promise<Map<string, Stripe.Product>> {
   for (const plan of PLAN_IDS) {
     const details = PLAN_DETAILS[plan];
     const fields = {
-      name: `Vitrio ${details.label}`,
+      name: `Weboria ${details.label}`,
       description: details.tagline,
       metadata: { [STRIPE_METADATA.plan]: plan },
     };
@@ -130,7 +135,7 @@ async function ensurePortal(
   prices: Map<string, Stripe.Price>,
 ): Promise<Stripe.BillingPortal.Configuration> {
   const params = {
-    business_profile: { headline: 'Vitrio : gérez votre abonnement' },
+    business_profile: { headline: 'Weboria : gérez votre abonnement' },
     default_return_url: `${env.APP_URL.replace(/\/+$/, '')}/abonnement`,
     features: {
       customer_update: {

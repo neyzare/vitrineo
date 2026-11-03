@@ -1,5 +1,5 @@
-import type { DnsChecker, DomainRegistrar } from '@vitrio/server-domains';
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { DnsChecker, DomainRegistrar } from '@weboria/server-domains';
+import type { PrismaService } from '@weboria/server-prisma';
 import { DomainSyncService, type WorkerDomains } from './domain-sync.service';
 
 const SITE_ID = '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
@@ -13,7 +13,7 @@ function domainRow(overrides: object = {}) {
     type: 'CUSTOM',
     status: 'REGISTERING',
     isPrimary: false,
-    managedByVitrio: true,
+    managedByWeboria: true,
     verificationToken: null,
     failingSince: null,
     registrarCartId: null,
@@ -48,7 +48,7 @@ function setup(
         where.isPrimary ? (options.primary ?? null) : domain,
       ),
       findFirstOrThrow: vi.fn().mockResolvedValue(domain),
-      findMany: vi.fn().mockResolvedValue([{ hostname: 'plomberie-martin.vitrio.fr' }]),
+      findMany: vi.fn().mockResolvedValue([{ hostname: 'plomberie-martin.weboria.fr' }]),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       count: vi.fn().mockResolvedValue(0),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -110,7 +110,7 @@ function setup(
   const domains: WorkerDomains = {
     registrar: registrar as unknown as DomainRegistrar,
     dns: dns as unknown as DnsChecker,
-    ingress: { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.vitrio.fr' },
+    ingress: { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.weboria.fr' },
     priceCapCents: 1500,
     billingEnabled: true,
   };
@@ -258,7 +258,7 @@ describe('DomainSyncService.check', () => {
   const connected = (overrides: object = {}) =>
     domainRow({
       status: 'PENDING_VERIFICATION',
-      managedByVitrio: false,
+      managedByWeboria: false,
       verificationToken: 'jeton',
       ...overrides,
     });
@@ -266,7 +266,7 @@ describe('DomainSyncService.check', () => {
   it('active un domaine vérifié, en fait l’adresse principale et purge le cache', async () => {
     const { service, dns, prisma, sites, redis } = setup({
       domain: connected(),
-      primary: { id: 's1', type: 'SUBDOMAIN', managedByVitrio: false },
+      primary: { id: 's1', type: 'SUBDOMAIN', managedByWeboria: false },
     });
     await service.check(job);
     expect(dns.check).toHaveBeenCalledWith({
@@ -294,7 +294,7 @@ describe('DomainSyncService.check', () => {
   it('garde le domaine acheté comme adresse principale', async () => {
     const { service, prisma } = setup({
       domain: connected(),
-      primary: { id: 'p1', type: 'CUSTOM', managedByVitrio: true },
+      primary: { id: 'p1', type: 'CUSTOM', managedByWeboria: true },
     });
     await service.check(job);
     expect(prisma.domain.updateMany).not.toHaveBeenCalledWith(
@@ -323,7 +323,7 @@ describe('DomainSyncService.check', () => {
     );
   });
 
-  it('désactive un domaine relié qui ne pointe plus vers Vitrio depuis 3 jours', async () => {
+  it('désactive un domaine relié qui ne pointe plus vers Weboria depuis 3 jours', async () => {
     const { service, prisma, sites } = setup({
       domain: connected({
         status: 'ACTIVE',
@@ -384,7 +384,7 @@ describe('DomainSyncService.check', () => {
     await service.check(job);
     expect(prisma.domain.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ status: 'FAILED', managedByVitrio: false }),
+        data: expect.objectContaining({ status: 'FAILED', managedByWeboria: false }),
       }),
     );
   });

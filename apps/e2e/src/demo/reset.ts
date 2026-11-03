@@ -3,7 +3,7 @@ import { Client } from 'pg';
 
 /**
  * Avant le tournage : supprime les comptes et sites des tournages précédents, pour que la
- * vidéo montre `plomberie-durand.vitrio.fr` et non `plomberie-durand-2.vitrio.fr`.
+ * vidéo montre `plomberie-durand.weboria.fr` et non `plomberie-durand-2.weboria.fr`.
  * Ne touche qu'aux données de démonstration (base de dev).
  */
 export default async function reset(): Promise<void> {

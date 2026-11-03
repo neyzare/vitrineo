@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   addDays,
   type AdvancedAudience,
@@ -21,7 +21,7 @@ import {
   sitePageLabel,
   startOfParisDay,
   type VisibilityResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { percentShares } from '../common/stats/shares';
 import { SearchConsoleService } from '../integrations/search-console.service';
 

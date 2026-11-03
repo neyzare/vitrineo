@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { cn } from '../core/cn';
-import type { VitrioIconName } from '../core/icons';
+import type { WeboriaIconName } from '../core/icons';
 
 export type IconTileTone =
   | 'primary'
@@ -42,8 +42,8 @@ const SIZES: Readonly<Record<IconTileSize, { box: string; icon: string }>> = {
   template: `<ng-icon [name]="icon()" [size]="iconSize()" />`,
 })
 export class IconTile {
-  /** Nom d'une icône de VITRIO_ICONS (ex. `lucideTriangleAlert`). */
-  readonly icon = input.required<VitrioIconName>();
+  /** Nom d'une icône de WEBORIA_ICONS (ex. `lucideTriangleAlert`). */
+  readonly icon = input.required<WeboriaIconName>();
   readonly tone = input<IconTileTone>('primary-soft');
   readonly size = input<IconTileSize>('md');
 

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { effectiveVariant, type SectionOf } from '@vitrio/site-schema';
+import { effectiveVariant, type SectionOf } from '@weboria/site-schema';
 import { formatRating } from '../core/format';
 
 /**

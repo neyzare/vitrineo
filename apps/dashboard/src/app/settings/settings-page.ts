@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Button, PageHeader } from '@vitrio/ui';
+import { Button, PageHeader } from '@weboria/ui';
 import { SiteContext } from '../core/site/site-context';
 import { AccessTab } from './access-tab';
 import { CompanyTab } from './company-tab';

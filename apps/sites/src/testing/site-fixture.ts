@@ -1,4 +1,4 @@
-import { plumberModernContent, siteContentSchema } from '@vitrio/site-schema';
+import { plumberModernContent, siteContentSchema } from '@weboria/site-schema';
 import type { RenderedSite } from '../app/core/site';
 
 /** Site publié de test (template plombier), personnalisable par nom et domaine. */

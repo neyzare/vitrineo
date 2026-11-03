@@ -5,7 +5,7 @@ import {
   type LegalDocument,
   PRIVACY_POLICY,
   TERMS_OF_SALE,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 
 const DOCUMENTS: Readonly<Record<'privacy' | 'terms', LegalDocument>> = {
   privacy: PRIVACY_POLICY,
@@ -20,7 +20,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
 });
 
 /**
- * Document juridique de Vitrio (page publique, modèle à valider) : politique de confidentialité
+ * Document juridique de Weboria (page publique, modèle à valider) : politique de confidentialité
  * ou conditions générales de vente, selon la route (`data.document`). Textes partagés avec la
  * landing (libs/shared/types/src/lib/legal.ts).
  */
@@ -37,7 +37,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
           aria-hidden="true"
           >V</span
         >
-        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Vitrio</span>
+        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Weboria</span>
       </a>
 
       @if (!reviewed) {

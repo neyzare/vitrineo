@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import type { GenerateCopyJob } from '@vitrio/server-queues';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
+import type { GenerateCopyJob } from '@weboria/server-queues';
 import {
   type AiCopy,
   type AiCopyInput,
@@ -10,7 +10,7 @@ import {
   compositionSchema,
   composableSections,
   compositionIssues,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { z } from 'zod';
 import type { WorkerEnv } from '../config/env';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from './copy-writer';

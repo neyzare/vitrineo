@@ -9,8 +9,8 @@ describe('journaux', () => {
     );
     expect(sanitizeUrl('/invitation?jeton=abc')).toBe('/invitation?jeton=[masqué]');
     expect(sanitizeUrl('/api/health')).toBe('/api/health');
-    expect(sanitizeUrl('https://apercu.vitrio.fr/apercu/eyJzaXRl.abc/services')).toBe(
-      'https://apercu.vitrio.fr/apercu/[masqué]/services',
+    expect(sanitizeUrl('https://apercu.weboria.fr/apercu/eyJzaXRl.abc/services')).toBe(
+      'https://apercu.weboria.fr/apercu/[masqué]/services',
     );
     expect(sanitizeUrl('/rendez-vous/annuler/AbC123-_xyz?x=1')).toBe(
       '/rendez-vous/annuler/[masqué]?x=[masqué]',
@@ -74,15 +74,15 @@ describe('Sentry', () => {
       type: undefined,
       user: { ip_address: '1.2.3.4', email: 'a@b.c', id: 'u1' },
       request: {
-        url: 'https://api.vitrio.fr/api/internal/domains/check?token=secret',
-        cookies: { vitrio_session: 's' },
+        url: 'https://api.weboria.fr/api/internal/domains/check?token=secret',
+        cookies: { weboria_session: 's' },
         headers: { cookie: 's', 'x-forwarded-for': '1.2.3.4', 'user-agent': 'ua' },
         query_string: 'token=secret',
       },
     } as ErrorEvent);
     expect(event.user).toEqual({ id: 'u1' });
     expect(event.request).toEqual({
-      url: 'https://api.vitrio.fr/api/internal/domains/check?token=[masqué]',
+      url: 'https://api.weboria.fr/api/internal/domains/check?token=[masqué]',
       headers: { 'user-agent': 'ua' },
     });
   });

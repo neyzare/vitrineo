@@ -18,7 +18,7 @@ const subscription = {
       {
         current_period_start: 1_790_000_000,
         current_period_end: 1_792_592_000,
-        price: { id: 'price_pro_m', lookup_key: 'vitrio_pro_monthly' },
+        price: { id: 'price_pro_m', lookup_key: 'weboria_pro_monthly' },
       },
     ],
   },
@@ -29,9 +29,9 @@ const subscription = {
 } as unknown as Stripe.Subscription;
 
 describe('stripe', () => {
-  it('connaît les 6 prix Vitrio et en déduit formule et période', () => {
+  it('connaît les 6 prix Weboria et en déduit formule et période', () => {
     expect(PRICE_LOOKUP_KEYS).toHaveLength(6);
-    expect(planFromLookupKey('vitrio_premium_yearly')).toEqual({
+    expect(planFromLookupKey('weboria_premium_yearly')).toEqual({
       plan: 'premium',
       interval: 'YEAR',
     });
@@ -77,7 +77,7 @@ describe('stripe', () => {
               id: 'price_old',
               lookup_key: null,
               recurring: { interval: 'year' },
-              product: { id: 'prod_premium', metadata: { vitrio_plan: 'premium' } },
+              product: { id: 'prod_premium', metadata: { weboria_plan: 'premium' } },
             },
           },
         ],
@@ -86,7 +86,7 @@ describe('stripe', () => {
     expect(subscriptionData(legacy)).toMatchObject({ plan: 'premium', interval: 'YEAR' });
   });
 
-  it('ignore un abonnement dont le prix n’est pas une formule Vitrio', () => {
+  it('ignore un abonnement dont le prix n’est pas une formule Weboria', () => {
     const foreign = {
       ...subscription,
       items: { data: [{ ...subscription.items.data[0], price: { id: 'p', lookup_key: null } }] },

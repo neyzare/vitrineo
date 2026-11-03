@@ -1,4 +1,4 @@
-export { sitePlan } from '@vitrio/site-schema';
+export { sitePlan } from '@weboria/site-schema';
 
 /** Sélection Prisma suffisante pour la formule effective d'un site (`sitePlan`). */
 export const SITE_PLAN_SELECT = {

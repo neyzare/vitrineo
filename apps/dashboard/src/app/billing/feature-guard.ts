@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';
-import { hasFeature, type PlanFeature, type SiteLayoutResponse } from '@vitrio/shared-types';
+import { hasFeature, type PlanFeature, type SiteLayoutResponse } from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 

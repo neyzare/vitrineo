@@ -6,7 +6,7 @@ import {
   type PlanId,
   stripeLookupKey,
   type SubscriptionStatus,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import Stripe from 'stripe';
 
 /**
@@ -20,16 +20,16 @@ export const STRIPE_API_VERSION = '2026-08-26.dahlia';
 
 /** Marqueurs posés sur les objets créés par `tools/stripe/setup.ts`. */
 export const STRIPE_METADATA = {
-  /** Produit d'une formule : `vitrio_plan=pro`. */
-  plan: 'vitrio_plan',
-  /** Taux de TVA des abonnements : `vitrio_tax=fr_vat_20`. */
-  taxRate: 'vitrio_tax',
-  /** Configuration du portail client : `vitrio_portal=default`. */
-  portal: 'vitrio_portal',
+  /** Produit d'une formule : `weboria_plan=pro`. */
+  plan: 'weboria_plan',
+  /** Taux de TVA des abonnements : `weboria_tax=fr_vat_20`. */
+  taxRate: 'weboria_tax',
+  /** Configuration du portail client : `weboria_portal=default`. */
+  portal: 'weboria_portal',
   /** Site d'un objet (client, abonnement, session) : contrôle croisé avec le client Stripe. */
-  siteId: 'vitrio_site_id',
-  /** Session Checkout de l'inscription : `vitrio_purpose=onboarding`. */
-  purpose: 'vitrio_purpose',
+  siteId: 'weboria_site_id',
+  /** Session Checkout de l'inscription : `weboria_purpose=onboarding`. */
+  purpose: 'weboria_purpose',
 } as const;
 
 export const FR_VAT_20 = 'fr_vat_20';
@@ -39,7 +39,7 @@ export function createStripeClient(secretKey: string): Stripe {
     apiVersion: STRIPE_API_VERSION,
     maxNetworkRetries: 2,
     timeout: 20_000,
-    appInfo: { name: 'Vitrio' },
+    appInfo: { name: 'Weboria' },
   });
 }
 
@@ -67,7 +67,7 @@ export function planFromLookupKey(
 const CATALOG_TTL_MS = 10 * 60_000;
 
 /**
- * Catalogue Stripe de Vitrio (prix, TVA, portail), lu une fois puis gardé 10 minutes.
+ * Catalogue Stripe de Weboria (prix, TVA, portail), lu une fois puis gardé 10 minutes.
  * Un objet manquant signale un `tools/stripe/setup.ts` non lancé : erreur explicite.
  */
 export class StripeCatalog {
@@ -177,7 +177,7 @@ export function canceledForNonPayment(subscription: Stripe.Subscription): boolea
 
 /**
  * Données de `Subscription` depuis l'abonnement Stripe relu (avec `SUBSCRIPTION_EXPAND`).
- * `null` pour un abonnement dont le prix n'est pas une formule Vitrio.
+ * `null` pour un abonnement dont le prix n'est pas une formule Weboria.
  */
 export function subscriptionData(subscription: Stripe.Subscription) {
   const item = subscription.items.data[0];

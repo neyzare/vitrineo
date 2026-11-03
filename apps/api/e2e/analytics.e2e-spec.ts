@@ -1,11 +1,11 @@
-import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@vitrio/server-queues';
+import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@weboria/server-queues';
 import {
   DEV_INTERNAL_API_TOKEN,
   INTERNAL_TOKEN_HEADER,
   parisDay,
   dateColumn,
   type VisibilityResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type Redis from 'ioredis';
 import { REDIS } from '../src/common/redis.module';
 import { SiteAnalyticsService } from '../src/internal-sites/site-analytics.service';

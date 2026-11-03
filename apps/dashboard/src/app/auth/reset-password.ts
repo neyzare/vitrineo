@@ -9,8 +9,8 @@ import {
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@vitrio/shared-types';
-import { Button, Field, TextInput } from '@vitrio/ui';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@weboria/shared-types';
+import { Button, Field, TextInput } from '@weboria/ui';
 import { firstValueFrom } from 'rxjs';
 import { AuthApi } from '../core/auth/auth-api';
 import { AuthStore } from '../core/auth/auth-store';

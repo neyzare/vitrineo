@@ -3,7 +3,7 @@
 # le proxy de Coolify doit être désactivé sur ce serveur.
 #
 # - Sous-domaines gratuits <slug>.{$SITES_BASE_DOMAIN} : derrière le CDN (Cloudflare), un seul
-#   certificat générique obtenu par défi DNS-01 chez Cloudflare (zone du domaine de Vitrio).
+#   certificat générique obtenu par défi DNS-01 chez Cloudflare (zone du domaine de Weboria).
 # - Domaines des clients : servis directement (jamais par le CDN), certificat à la demande
 #   (on-demand TLS) délivré seulement si l'API répond 200 à `ask` (domaine vérifié et actif).
 # - IP du visiteur : l'en-tête CF-Connecting-IP n'est cru que venant des plages de Cloudflare ;
@@ -64,7 +64,7 @@
 	}
 }
 
-# Domaine nu de Vitrio : la landing (apps/landing). Son script de mesure et de bandeau
+# Domaine nu de Weboria : la landing (apps/landing). Son script de mesure et de bandeau
 # (/site.js) et ses statistiques (/collect) passent par apps/sites, comme sur les sites des
 # clients ; l'API les range dans le site LANDING_SITE_ID.
 {$SITES_BASE_DOMAIN} {
@@ -79,7 +79,7 @@
 	}
 }
 
-# www.<domaine de Vitrio> : redirigé vers le domaine nu (sinon pris par le bloc générique).
+# www.<domaine de Weboria> : redirigé vers le domaine nu (sinon pris par le bloc générique).
 www.{$SITES_BASE_DOMAIN} {
 	import wildcard_tls
 	redir https://{$SITES_BASE_DOMAIN}{uri} 308

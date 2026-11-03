@@ -15,19 +15,19 @@ const complete = {
   NODE_ENV: 'development',
   S3_ENDPOINT: 'http://localhost:9000',
   S3_REGION: 'us-east-1',
-  S3_BUCKET: 'vitrio-media',
-  S3_ACCESS_KEY_ID: 'vitrio',
+  S3_BUCKET: 'weboria-media',
+  S3_ACCESS_KEY_ID: 'weboria',
   S3_SECRET_ACCESS_KEY: 'secret',
-  S3_PUBLIC_URL: 'http://localhost:9000/vitrio-media/',
+  S3_PUBLIC_URL: 'http://localhost:9000/weboria-media/',
 };
 
 describe('configuration du stockage', () => {
   it('donne la configuration complète, URL publique sans barre finale', () => {
     const config = storageConfigFrom(schema.parse(complete));
     expect(config).toMatchObject({
-      bucket: 'vitrio-media',
+      bucket: 'weboria-media',
       forcePathStyle: true,
-      publicUrl: 'http://localhost:9000/vitrio-media',
+      publicUrl: 'http://localhost:9000/weboria-media',
     });
   });
 
@@ -43,14 +43,14 @@ describe('configuration du stockage', () => {
   it('exige https en production et pour un hôte distant', () => {
     expect(schema.safeParse({ ...complete, NODE_ENV: 'production' }).success).toBe(false);
     expect(
-      schema.safeParse({ ...complete, S3_PUBLIC_URL: 'http://s3.example.com/vitrio-media' })
+      schema.safeParse({ ...complete, S3_PUBLIC_URL: 'http://s3.example.com/weboria-media' })
         .success,
     ).toBe(false);
     expect(
       schema.safeParse({
         ...complete,
         NODE_ENV: 'production',
-        S3_PUBLIC_URL: 'https://s3.example.com/vitrio-media',
+        S3_PUBLIC_URL: 'https://s3.example.com/weboria-media',
       }).success,
     ).toBe(true);
   });
@@ -59,7 +59,7 @@ describe('configuration du stockage', () => {
     const production = {
       ...complete,
       NODE_ENV: 'production',
-      S3_PUBLIC_URL: 'https://s3.example.com/vitrio-media',
+      S3_PUBLIC_URL: 'https://s3.example.com/weboria-media',
     };
     expect(
       schema.safeParse({ ...production, S3_SECRET_ACCESS_KEY: DEV_STORAGE_SECRET }).success,

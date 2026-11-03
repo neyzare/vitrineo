@@ -6,12 +6,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { INTERNAL_TOKEN_HEADER } from '@vitrio/shared-types';
+import { INTERNAL_TOKEN_HEADER } from '@weboria/shared-types';
 import type { AppRequest } from '../common/http/request';
 import type { ApiEnv } from '../config/env';
 
 /**
- * Routes internes (`/api/internal/*`), appelées par les autres services Vitrio (SSR des
+ * Routes internes (`/api/internal/*`), appelées par les autres services Weboria (SSR des
  * sites). Elles ne sont pas exposées par le proxy ; le jeton est une seconde barrière.
  * Comparaison à temps constant, sur des empreintes de même longueur.
  */

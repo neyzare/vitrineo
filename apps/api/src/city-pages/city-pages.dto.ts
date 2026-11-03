@@ -6,8 +6,8 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { CITY_PAGES_MAX } from '@vitrio/site-schema';
-import type { CityPagesGenerationRequest } from '@vitrio/shared-types';
+import { CITY_PAGES_MAX } from '@weboria/site-schema';
+import type { CityPagesGenerationRequest } from '@weboria/shared-types';
 
 export class CityPagesGenerationDto implements CityPagesGenerationRequest {
   @IsArray()

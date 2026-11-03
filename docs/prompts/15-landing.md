@@ -1,6 +1,6 @@
 # Étape 15 — Landing page
 
-Landing de Vitrio selon `design/maquettes/Main.html`, rendue en SSR (dans `apps/sites`
+Landing de Weboria selon `design/maquettes/Main.html`, rendue en SSR (dans `apps/sites`
 pour le domaine principal, ou app dédiée : propose le meilleur choix).
 - Toutes les sections de la maquette, liens vers l'inscription et la connexion.
 - Les chiffres marketing « [NOMBRE] » restent des variables de config, pas des valeurs

@@ -1,4 +1,4 @@
-import type { WeekDay } from '@vitrio/site-schema';
+import type { WeekDay } from '@weboria/site-schema';
 
 const DAY_SHORT: Readonly<Record<WeekDay, string>> = {
   MONDAY: 'lun.',

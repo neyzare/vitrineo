@@ -1,6 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import { OAuth2Client } from 'google-auth-library';
 import { GoogleAuthService, type OAuthFlow } from './google-auth.service';
 import type { SessionService } from './session.service';

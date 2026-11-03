@@ -12,7 +12,7 @@
 import 'dotenv/config';
 import { parseArgs } from 'node:util';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { QUEUES, REPORT_JOBS } from '@vitrio/server-queues';
+import { QUEUES, REPORT_JOBS } from '@weboria/server-queues';
 import { Queue } from 'bullmq';
 import { PrismaClient } from '../../libs/server/prisma/src/generated/client';
 import { previousMonth } from '../../apps/worker/src/reports/report-data';

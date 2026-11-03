@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { TRADES } from '@vitrio/site-schema';
-import { IconTile, type IconTileTone, type VitrioIconName } from '@vitrio/ui';
+import { TRADES } from '@weboria/site-schema';
+import { IconTile, type IconTileTone, type WeboriaIconName } from '@weboria/ui';
 import { LandingLinks } from '../core/links';
 import { SectionHeading } from './section-heading';
 
 interface TradeCard {
   key: keyof typeof TRADES;
   hint: string;
-  icon: VitrioIconName;
+  icon: WeboriaIconName;
   tone: IconTileTone;
 }
 

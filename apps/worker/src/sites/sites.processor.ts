@@ -6,7 +6,7 @@ import {
   purgeSiteCacheOptions,
   QUEUES,
   SITE_JOBS,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import type { Job, Queue } from 'bullmq';
 import { SiteCachePurgeService } from './site-cache-purge.service';
 

@@ -1,10 +1,10 @@
 import { DeleteObjectsCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { DeleteSiteJob } from '@vitrio/server-queues';
-import type { Stripe } from '@vitrio/server-stripe';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
+import { PrismaService } from '@weboria/server-prisma';
+import type { DeleteSiteJob } from '@weboria/server-queues';
+import type { Stripe } from '@weboria/server-stripe';
+import { STORAGE_KEYS } from '@weboria/server-storage';
 import { WORKER_STRIPE } from '../billing/stripe-sync.service';
 import { WORKER_DOMAINS, type WorkerDomains } from '../domains/domain-sync.service';
 import type { WorkerEnv } from '../config/env';
@@ -28,7 +28,7 @@ const STRIPE_OPEN = new Set<Stripe.Subscription.Status>([
  * rejouables, dans cet ordre :
  * 1. résiliation immédiate des abonnements Stripe, puis suppression du client Stripe (les
  *    factures restent chez Stripe) ;
- * 2. renouvellement automatique coupé chez le registrar pour les domaines achetés par Vitrio
+ * 2. renouvellement automatique coupé chez le registrar pour les domaines achetés par Weboria
  *    (ils expirent à leur échéance) ;
  * 3. purge du cache (Redis, CDN) tant que les domaines sont encore connus ;
  * 4. effacement des fichiers du site (photos, originaux, exports) ;
@@ -63,7 +63,7 @@ export class SiteDeletionService {
         name: true,
         stripeCustomerId: true,
         members: { select: { userId: true, role: true, user: { select: { email: true } } } },
-        domains: { where: { managedByVitrio: true }, select: { hostname: true } },
+        domains: { where: { managedByWeboria: true }, select: { hostname: true } },
         _count: { select: { media: true, dataExports: true } },
       },
     });

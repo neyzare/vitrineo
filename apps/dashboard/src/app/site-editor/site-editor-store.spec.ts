@@ -1,8 +1,8 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { plumberModernContent, type SiteContent, siteContentSchema } from '@vitrio/site-schema';
-import type { SiteEditorResponse } from '@vitrio/shared-types';
+import { plumberModernContent, type SiteContent, siteContentSchema } from '@weboria/site-schema';
+import type { SiteEditorResponse } from '@weboria/shared-types';
 import { SiteEditorApi } from './site-editor-api';
 import { SiteEditorStore } from './site-editor-store';
 

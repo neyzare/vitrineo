@@ -15,9 +15,9 @@ import {
   appointmentSettingsSchema,
   WEEK_DAYS,
   type WeekDay,
-} from '@vitrio/site-schema';
-import { type AppointmentItem, type AppointmentsResponse, hasFeature } from '@vitrio/shared-types';
-import { Badge, Button, Card, EmptyState, PageHeader, Select, Skeleton, Toggle } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { type AppointmentItem, type AppointmentsResponse, hasFeature } from '@weboria/shared-types';
+import { Badge, Button, Card, EmptyState, PageHeader, Select, Skeleton, Toggle } from '@weboria/ui';
 import { firstValueFrom } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';

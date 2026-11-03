@@ -1,5 +1,5 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import type { WorkerEnv } from '../config/env';
 import { AccessRevokedError, SearchConsoleSyncService } from './search-console-sync.service';
 

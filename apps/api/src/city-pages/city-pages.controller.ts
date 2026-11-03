@@ -8,8 +8,8 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import type { CityPage } from '@vitrio/site-schema';
-import type { CityPagesGenerationResponse } from '@vitrio/shared-types';
+import type { CityPage } from '@weboria/site-schema';
+import type { CityPagesGenerationResponse } from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import { FeatureGuard, RequiresFeature } from '../sites/feature.guard';
 import { CurrentSite, SiteAccessGuard } from '../sites/site-access.guard';

@@ -16,7 +16,7 @@ import { LANDING_CONTENT } from '../../landing.config';
     >
       @if (count) {
         <p class="text-[15px] font-medium text-muted">
-          Déjà {{ count }} indépendants en ligne avec Vitrio
+          Déjà {{ count }} indépendants en ligne avec Weboria
         </p>
       } @else {
         <p class="text-[15px] font-medium text-muted">Pensé pour les métiers de proximité</p>

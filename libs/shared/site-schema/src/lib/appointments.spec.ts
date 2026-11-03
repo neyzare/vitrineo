@@ -1,4 +1,4 @@
-import { parisInstant } from '@vitrio/shared-types';
+import { parisInstant } from '@weboria/shared-types';
 import {
   type AppointmentSettings,
   appointmentSettingsSchema,

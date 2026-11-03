@@ -2,7 +2,7 @@ import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import type { Section, SectionVariant } from '@vitrio/site-schema';
+import type { Section, SectionVariant } from '@weboria/site-schema';
 import { siteFixture } from '../../testing/site-fixture';
 import { SITE_ICONS } from '../core/icons';
 import { FORM_CONFIG, HOSTING, type RenderedSite, SITE } from '../core/site';

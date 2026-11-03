@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { uuidv7 } from '@vitrio/server-crypto';
-import type { QueuedAnalyticsEvent } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { uuidv7 } from '@weboria/server-crypto';
+import type { QueuedAnalyticsEvent } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import { DailyStatsService } from '../src/analytics/daily-stats.service';
 import { EventWriterService } from '../src/analytics/event-writer.service';

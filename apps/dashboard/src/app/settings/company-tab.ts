@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { LEAD_PHONE } from '@vitrio/shared-types';
-import { Button, Card, Field, TextInput } from '@vitrio/ui';
+import { LEAD_PHONE } from '@weboria/shared-types';
+import { Button, Card, Field, TextInput } from '@weboria/ui';
 import { AuthStore } from '../core/auth/auth-store';
 import { apiErrorMessage } from '../core/http-errors';
 import { SettingsApi } from './settings-api';

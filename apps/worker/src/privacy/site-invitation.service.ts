@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { generateOpaqueToken, sha256, type SiteInvitationJob } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { generateOpaqueToken, sha256, type SiteInvitationJob } from '@weboria/server-queues';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';
 import { invitationMail } from './privacy-emails';

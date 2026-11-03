@@ -14,9 +14,9 @@ import {
   tradeDefinition,
   VARIANT_LABELS,
   visiblePages,
-} from '@vitrio/site-schema';
-import { SITE_STYLE_LABELS } from '@vitrio/shared-types';
-import { Badge, Button } from '@vitrio/ui';
+} from '@weboria/site-schema';
+import { SITE_STYLE_LABELS } from '@weboria/shared-types';
+import { Badge, Button } from '@weboria/ui';
 import type { GenerationState } from './onboarding-api';
 
 const CONTACT_LABELS: Readonly<Record<TradeContactMode, string>> = {

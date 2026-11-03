@@ -1,5 +1,5 @@
-import { stylePlan, type SiteStyle } from '@vitrio/shared-types';
-import { findSection, type SiteContent, tradeDefinition, WEEK_DAYS } from '@vitrio/site-schema';
+import { stylePlan, type SiteStyle } from '@weboria/shared-types';
+import { findSection, type SiteContent, tradeDefinition, WEEK_DAYS } from '@weboria/site-schema';
 import { formatRating } from '../core/format';
 
 /**

@@ -4,8 +4,8 @@ import {
   SITE_CONTENT_VERSION,
   type SiteContent,
   siteContentSchema,
-} from '@vitrio/site-schema';
-import type { CityPagesGenerationResponse, SiteEditorResponse } from '@vitrio/shared-types';
+} from '@weboria/site-schema';
+import type { CityPagesGenerationResponse, SiteEditorResponse } from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

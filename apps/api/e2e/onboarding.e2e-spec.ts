@@ -1,4 +1,4 @@
-import type { SiteContent } from '@vitrio/site-schema';
+import type { SiteContent } from '@weboria/site-schema';
 import {
   type AiGenerationResponse,
   DEV_INTERNAL_API_TOKEN,
@@ -6,7 +6,7 @@ import {
   type LaunchChecklistResponse,
   type OnboardingResponse,
   type SiteRenderResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

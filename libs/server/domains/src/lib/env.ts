@@ -35,7 +35,7 @@ export const domainsEnvShape = {
   SITES_INGRESS_IPV4: z.ipv4().default('127.0.0.1'),
   /** Adresse IPv6 publique du proxy des sites (facultative). */
   SITES_INGRESS_IPV6: optional.pipe(z.ipv6().optional()),
-  /** Cible des CNAME (`www`, sous-domaine d'un client) : `sites.vitrio.fr`. */
+  /** Cible des CNAME (`www`, sous-domaine d'un client) : `sites.weboria.fr`. */
   SITES_CNAME_TARGET: z
     .string()
     .trim()

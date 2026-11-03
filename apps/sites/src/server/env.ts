@@ -1,4 +1,4 @@
-import { DEV_INTERNAL_API_TOKEN, normalizeHostname } from '@vitrio/shared-types';
+import { DEV_INTERNAL_API_TOKEN, normalizeHostname } from '@weboria/shared-types';
 
 /** Hébergeur des sites, obligatoire dans les mentions légales (LCEN, art. 6). */
 export interface HostingProvider {

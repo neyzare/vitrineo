@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { LeadStatus } from '@vitrio/shared-types';
+import type { LeadStatus } from '@weboria/shared-types';
 import { Avatar } from '../avatar/avatar';
 import { Badge } from '../badge/badge';
 import { type Tone, TONE_SOLID } from '../core/tone';

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { VitrioIconName } from '../core/icons';
+import type { WeboriaIconName } from '../core/icons';
 import { IconTile } from '../icon-tile/icon-tile';
 
 /** État vide (liste sans prospect, aucun conseil) : icône, titre, texte et action projetée. */
@@ -23,7 +23,7 @@ import { IconTile } from '../icon-tile/icon-tile';
   `,
 })
 export class EmptyState {
-  readonly icon = input<VitrioIconName>('lucideInbox');
+  readonly icon = input<WeboriaIconName>('lucideInbox');
   readonly title = input.required<string>();
   readonly description = input<string>();
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { Badge, IconTile, type IconTileTone, type VitrioIconName } from '@vitrio/ui';
+import { Badge, IconTile, type IconTileTone, type WeboriaIconName } from '@weboria/ui';
 import { SectionHeading } from './section-heading';
 
 const CHART = [56, 77, 49, 84, 98, 63, 42, 91, 105, 81, 112, 126, 87, 119];
@@ -7,7 +7,7 @@ const CHART = [56, 77, 49, 84, 98, 63, 42, 91, 105, 81, 112, 126, 87, 119];
 const FEATURES: readonly {
   title: string;
   text: string;
-  icon: VitrioIconName;
+  icon: WeboriaIconName;
   tone: IconTileTone;
   /** Réservé à la formule Pro et plus (`hasFeature`). */
   pro?: boolean;

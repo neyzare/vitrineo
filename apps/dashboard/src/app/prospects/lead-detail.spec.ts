@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import type { LeadDetail as LeadDetailData } from '@vitrio/shared-types';
+import type { LeadDetail as LeadDetailData } from '@weboria/shared-types';
 import { SiteContext } from '../core/site/site-context';
 import { LeadDetail, pageName } from './lead-detail';
 

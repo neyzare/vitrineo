@@ -1,6 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type Prisma, PrismaService, type SubscriptionStatus } from '@vitrio/server-prisma';
+import { type Prisma, PrismaService, type SubscriptionStatus } from '@weboria/server-prisma';
 import {
   type DnsChecker,
   type DomainRegistrar,
@@ -13,7 +13,7 @@ import {
   type RegistrantContact,
   requestCachePurge,
   restorePrimaryDomain,
-} from '@vitrio/server-domains';
+} from '@weboria/server-domains';
 import {
   DOMAIN_JOBS,
   type DomainJob,
@@ -22,7 +22,7 @@ import {
   QUEUES,
   SITE_CACHE_KEYS,
   SITE_JOBS,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
@@ -48,7 +48,7 @@ const HOUR = 60 * 60_000;
 const DAY = 24 * HOUR;
 /** Domaine relié jamais configuré : abandonné au bout de 7 jours. */
 const PENDING_EXPIRY_MS = 7 * DAY;
-/** Domaine relié actif qui ne pointe plus vers Vitrio depuis 3 jours : désactivé. */
+/** Domaine relié actif qui ne pointe plus vers Weboria depuis 3 jours : désactivé. */
 const FAILING_EXPIRY_MS = 3 * DAY;
 /** Domaine relié en échec depuis 30 jours : supprimé (le nom redevient disponible). */
 const FAILED_RETENTION_MS = 30 * DAY;
@@ -66,7 +66,7 @@ const DOMAIN_SELECT = {
   type: true,
   status: true,
   isPrimary: true,
-  managedByVitrio: true,
+  managedByWeboria: true,
   verificationToken: true,
   failingSince: true,
   registrarCartId: true,
@@ -82,7 +82,7 @@ const DOMAIN_SELECT = {
 /**
  * Tâches de fond des domaines (file `domains`) : commande du domaine inclus, vérification des
  * DNS, activation (le domaine devient l'adresse principale), désactivation d'un domaine qui ne
- * pointe plus vers Vitrio, renouvellement selon l'abonnement. Chaque job relit le domaine avec
+ * pointe plus vers Weboria, renouvellement selon l'abonnement. Chaque job relit le domaine avec
  * son site : un job ne peut agir que sur le domaine du site qu'il désigne.
  */
 @Injectable()
@@ -106,7 +106,7 @@ export class DomainSyncService {
    */
   async register({ siteId, domainId }: DomainJob): Promise<void> {
     const domain = await this.prisma.domain.findFirst({
-      where: { id: domainId, siteId, managedByVitrio: true, status: 'REGISTERING' },
+      where: { id: domainId, siteId, managedByWeboria: true, status: 'REGISTERING' },
       select: DOMAIN_SELECT,
     });
     if (!domain) return;
@@ -188,7 +188,7 @@ export class DomainSyncService {
       return;
     }
     if (state === 'blocked' || state === 'unknown') {
-      // Action humaine nécessaire (paiement du compte Vitrio, documents, commande à retrouver) :
+      // Action humaine nécessaire (paiement du compte Weboria, documents, commande à retrouver) :
       // alerte une fois, affichée à l'artisan ; le balayage continue de suivre la commande.
       const issue =
         state === 'blocked'
@@ -293,7 +293,7 @@ export class DomainSyncService {
    * Vérifie un domaine (relié : preuve TXT et routage ; acheté : routage seul, et seulement
    * une fois réellement enregistré à notre nom). Activé, il devient l'adresse principale du
    * site (sauf si un domaine acheté l'est déjà). Un domaine actif qui ne pointe plus vers
-   * Vitrio depuis 3 jours est désactivé : son nouveau propriétaire peut alors le relier.
+   * Weboria depuis 3 jours est désactivé : son nouveau propriétaire peut alors le relier.
    */
   async check({ siteId, domainId }: DomainJob): Promise<void> {
     const domain = await this.prisma.domain.findFirst({
@@ -303,11 +303,11 @@ export class DomainSyncService {
     if (!domain || !['PENDING_VERIFICATION', 'ACTIVE', 'FAILED'].includes(domain.status)) return;
     // Domaine inclus : sans preuve TXT, il n'est vérifiable que s'il est à nous. Jamais un nom
     // non acheté (commande refusée, prix au-dessus du plafond, jamais payé).
-    if (domain.managedByVitrio && (!domain.registeredAt || domain.status === 'FAILED')) return;
+    if (domain.managedByWeboria && (!domain.registeredAt || domain.status === 'FAILED')) return;
     const result = await this.domains.dns.check({
       hostname: domain.hostname,
       apex: isApexHostname(domain.hostname),
-      token: domain.managedByVitrio ? null : domain.verificationToken,
+      token: domain.managedByWeboria ? null : domain.verificationToken,
     });
     const now = new Date();
 
@@ -329,7 +329,7 @@ export class DomainSyncService {
         await this.deactivate(domain, result.issue);
         return;
       }
-      if (domain.managedByVitrio && !domain.failingSince) {
+      if (domain.managedByWeboria && !domain.failingSince) {
         this.logger.error(`Domaine acheté ${domain.hostname} mal configuré : ${result.issue}`);
       }
       await this.prisma.domain.updateMany({
@@ -340,7 +340,7 @@ export class DomainSyncService {
     }
     const expired =
       domain.status === 'PENDING_VERIFICATION' &&
-      !domain.managedByVitrio &&
+      !domain.managedByWeboria &&
       now.getTime() - domain.createdAt.getTime() > PENDING_EXPIRY_MS;
     await this.prisma.domain.updateMany({
       where: { id: domain.id, siteId },
@@ -364,17 +364,17 @@ export class DomainSyncService {
       await lockSiteDomains(tx, siteId);
       const domain = await tx.domain.findFirst({
         where: { id: domainId, siteId, status: { in: ['PENDING_VERIFICATION', 'FAILED'] } },
-        select: { hostname: true, managedByVitrio: true },
+        select: { hostname: true, managedByWeboria: true },
       });
       if (!domain) return null;
       const primary = await tx.domain.findFirst({
         where: { siteId, isPrimary: true, status: 'ACTIVE' },
-        select: { id: true, type: true, managedByVitrio: true },
+        select: { id: true, type: true, managedByWeboria: true },
       });
       const becomesPrimary =
         !primary ||
         primary.type === 'SUBDOMAIN' ||
-        (domain.managedByVitrio && !primary.managedByVitrio);
+        (domain.managedByWeboria && !primary.managedByWeboria);
       if (becomesPrimary) {
         await tx.domain.updateMany({
           where: { siteId, isPrimary: true },
@@ -402,17 +402,17 @@ export class DomainSyncService {
   }
 
   /**
-   * Domaine qui ne pointe plus vers Vitrio : plus servi, l'adresse principale est recalculée.
+   * Domaine qui ne pointe plus vers Weboria : plus servi, l'adresse principale est recalculée.
    * Un domaine inclus qui n'est plus à nous (transféré par l'artisan) devient un domaine relié
    * échoué : le droit de la formule est libéré, et le nom le sera au bout de 30 jours.
    */
   private async deactivate(
-    domain: { id: string; siteId: string; hostname: string; managedByVitrio: boolean },
+    domain: { id: string; siteId: string; hostname: string; managedByWeboria: boolean },
     issue: string | null,
   ): Promise<void> {
     const { id, siteId, hostname } = domain;
     let transferred = false;
-    if (domain.managedByVitrio) {
+    if (domain.managedByWeboria) {
       transferred = !(await this.domains.registrar.owns(hostname));
       if (!transferred) {
         // Toujours à nous : problème de notre zone DNS, jamais désactivé automatiquement.
@@ -433,8 +433,8 @@ export class DomainSyncService {
           lastCheckedAt: new Date(),
           lastIssue: transferred
             ? 'Domaine transféré chez un autre registrar : reliez-le pour le garder sur votre site.'
-            : `Le domaine ne pointe plus vers Vitrio : ${issue ?? 'configuration DNS modifiée'}`,
-          ...(transferred ? { managedByVitrio: false, autoRenew: false } : {}),
+            : `Le domaine ne pointe plus vers Weboria : ${issue ?? 'configuration DNS modifiée'}`,
+          ...(transferred ? { managedByWeboria: false, autoRenew: false } : {}),
         },
       });
       await restorePrimaryDomain(tx, siteId);
@@ -485,7 +485,7 @@ export class DomainSyncService {
     // Commandes à reprendre, les plus anciennes d'abord (une commande non payée ne coûte
     // que deux lectures).
     const registering = await this.prisma.domain.findMany({
-      where: { status: 'REGISTERING', managedByVitrio: true },
+      where: { status: 'REGISTERING', managedByWeboria: true },
       orderBy: { updatedAt: 'asc' },
       take: 200,
       select: { id: true, siteId: true },
@@ -506,8 +506,8 @@ export class DomainSyncService {
         type: 'CUSTOM',
         updatedAt: { lt: before },
         OR: [
-          { status: 'FAILED', managedByVitrio: false },
-          { status: 'FAILED', managedByVitrio: true, registeredAt: null },
+          { status: 'FAILED', managedByWeboria: false },
+          { status: 'FAILED', managedByWeboria: true, registeredAt: null },
           { status: 'EXPIRED' },
         ],
       },
@@ -534,7 +534,7 @@ export class DomainSyncService {
       : [{ autoRenew: false }];
     const managed = await this.prisma.domain.findMany({
       where: {
-        managedByVitrio: true,
+        managedByWeboria: true,
         status: { in: ['PENDING_VERIFICATION', 'ACTIVE'] },
         registeredAt: { not: null },
         OR: [{ expiresAt: { lt: new Date(now + EXPIRY_REFRESH_MS) } }, ...renewalChanges],
@@ -593,7 +593,7 @@ export class DomainSyncService {
   /** Premier paiement reçu : commandes en attente du site reprises tout de suite. */
   async resumeRegistrations(siteId: string): Promise<void> {
     const domains = await this.prisma.domain.findMany({
-      where: { siteId, status: 'REGISTERING', managedByVitrio: true },
+      where: { siteId, status: 'REGISTERING', managedByWeboria: true },
       select: { id: true },
     });
     for (const domain of domains) {

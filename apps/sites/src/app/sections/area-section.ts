@@ -7,7 +7,7 @@ import {
   effectiveVariant,
   type SectionOf,
   visibleCityPages,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { SITE } from '../core/site';
 
 /** Zone d'intervention : communes desservies. Dispositions : `chips` (pastilles), `split`. */

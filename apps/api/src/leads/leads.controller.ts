@@ -21,7 +21,7 @@ import {
   type LeadListResponse,
   type LeadSummaryResponse,
   parisDay,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';

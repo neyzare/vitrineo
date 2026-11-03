@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { uuidv7 } from '@vitrio/server-crypto';
-import type { QueuedAnalyticsEvent } from '@vitrio/server-queues';
+import { uuidv7 } from '@weboria/server-crypto';
+import type { QueuedAnalyticsEvent } from '@weboria/server-queues';
 import {
   classifyTrafficSource,
   type InternalCollectRequest,
   normalizeHostname,
   statPath,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 import { AnalyticsEventQueue } from './analytics-event-queue';
 import { InternalSitesService } from './internal-sites.service';
@@ -44,7 +44,7 @@ export class SiteAnalyticsService {
     };
   }
 
-  /** Landing (domaine nu) : mesurée dans le site Vitrio désigné, s'il est configuré. */
+  /** Landing (domaine nu) : mesurée dans le site Weboria désigné, s'il est configuré. */
   private readonly landing: { host: string; siteId: string | undefined };
 
   private async siteIdFor(host: string): Promise<string | null> {

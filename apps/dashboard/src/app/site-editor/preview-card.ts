@@ -14,9 +14,9 @@ import {
 } from '@angular/core';
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
-import { hasFeature, PREVIEW_PATH_PREFIX } from '@vitrio/shared-types';
-import { sectionRoute } from '@vitrio/site-schema';
-import { SegmentedControl, Skeleton } from '@vitrio/ui';
+import { hasFeature, PREVIEW_PATH_PREFIX } from '@weboria/shared-types';
+import { sectionRoute } from '@weboria/site-schema';
+import { SegmentedControl, Skeleton } from '@weboria/ui';
 import { SiteContext } from '../core/site/site-context';
 import { SiteEditorApi } from './site-editor-api';
 import { SiteEditorStore } from './site-editor-store';

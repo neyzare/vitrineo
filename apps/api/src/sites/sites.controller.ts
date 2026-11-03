@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import type { SiteSummary } from '@vitrio/shared-types';
+import type { SiteSummary } from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import { CurrentSite, SiteAccessGuard } from './site-access.guard';
 import { SitesService } from './sites.service';

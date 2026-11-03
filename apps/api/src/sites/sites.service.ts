@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { SiteMemberRole, SiteSummary } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import type { SiteMemberRole, SiteSummary } from '@weboria/shared-types';
 
 @Injectable()
 export class SitesService {

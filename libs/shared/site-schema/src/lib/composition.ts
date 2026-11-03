@@ -1,4 +1,4 @@
-import { PAGE_SLUG_PATTERN, SITE_STYLES, type SiteStyle } from '@vitrio/shared-types';
+import { PAGE_SLUG_PATTERN, SITE_STYLES, type SiteStyle } from '@weboria/shared-types';
 import { z } from 'zod';
 import {
   RESERVED_PAGE_SLUGS,

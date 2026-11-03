@@ -1,4 +1,4 @@
-import { parseAdviceAction } from '@vitrio/shared-types';
+import { parseAdviceAction } from '@weboria/shared-types';
 import { adviceLink } from './advice-actions';
 import { reportMonthLabel } from './advice-page';
 import { reportTiles } from './report-page';

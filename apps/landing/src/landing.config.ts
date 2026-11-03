@@ -1,10 +1,10 @@
 /**
- * Contenus marketing de la landing qui dépendent de l'activité réelle de Vitrio. Une valeur
+ * Contenus marketing de la landing qui dépendent de l'activité réelle de Weboria. Une valeur
  * `null` masque l'élément : la page n'affiche jamais de chiffre ni de témoignage inventé.
  * Les adresses (landing, tableau de bord) viennent de l'environnement : `core/landing-env.ts`.
  */
 export interface LandingContent {
-  /** « Déjà [NOMBRE] indépendants en ligne avec Vitrio » : nombre réel de sites en ligne. */
+  /** « Déjà [NOMBRE] indépendants en ligne avec Weboria » : nombre réel de sites en ligne. */
   customersCount: number | null;
   /** Durée de l'essai gratuit, s'il existe (« 14 jours pour l'essayer gratuitement »). */
   trialDays: number | null;

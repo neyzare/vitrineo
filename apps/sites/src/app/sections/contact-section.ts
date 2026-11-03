@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { LEAD_FORM_LIMITS, LEAD_PHONE_HTML_PATTERN } from '@vitrio/shared-types';
-import { effectiveVariant, findSection, type SectionOf } from '@vitrio/site-schema';
+import { LEAD_FORM_LIMITS, LEAD_PHONE_HTML_PATTERN } from '@weboria/shared-types';
+import { effectiveVariant, findSection, type SectionOf } from '@weboria/site-schema';
 import { formatDays, formatTime, telHref } from '../core/format';
 import { FORM_CONFIG, SITE } from '../core/site';
 import { addTurnstileScript } from '../core/turnstile';

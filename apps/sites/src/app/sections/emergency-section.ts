@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { SectionOf } from '@vitrio/site-schema';
+import type { SectionOf } from '@weboria/site-schema';
 import { telHref } from '../core/format';
 import { SITE } from '../core/site';
 

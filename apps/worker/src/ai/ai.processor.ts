@@ -5,7 +5,7 @@ import {
   type GenerateCityPagesJob,
   type GenerateCopyJob,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import type { Job } from 'bullmq';
 import { AiCopyService } from './ai-copy.service';
 import { CityPagesService } from './city-pages.service';

@@ -4,7 +4,7 @@ import {
   composableSections,
   type TradeId,
   tradeDefinition,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 
 /**
  * Catalogue de composition présenté au modèle (maquettes SiteStyles et SiteDispositions). La

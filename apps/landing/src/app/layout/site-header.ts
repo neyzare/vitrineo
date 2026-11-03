@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { LandingLinks } from '../core/links';
 import { Logo } from './logo';
 import { NAV_LINKS } from './nav-links';

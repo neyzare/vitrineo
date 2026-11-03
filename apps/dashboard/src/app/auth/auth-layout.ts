@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Avatar, Badge } from '@vitrio/ui';
+import { Avatar, Badge } from '@weboria/ui';
 
 /**
  * Gabarit des pages d'authentification (maquette Connexion) : formulaire à gauche, panneau
@@ -16,7 +16,7 @@ import { Avatar, Badge } from '@vitrio/ui';
       <a
         routerLink="/connexion"
         class="flex w-fit items-center gap-2.5"
-        aria-label="Vitrio, accueil"
+        aria-label="Weboria, accueil"
       >
         <span
           class="flex size-8 items-center justify-center rounded-nav bg-primary font-display text-lg font-extrabold tracking-[-0.02em] text-surface"
@@ -24,7 +24,7 @@ import { Avatar, Badge } from '@vitrio/ui';
           >V</span
         >
         <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink" aria-hidden="true"
-          >Vitrio</span
+          >Weboria</span
         >
       </a>
       <main class="flex w-full max-w-[420px] flex-1 flex-col justify-center gap-[22px] py-10">

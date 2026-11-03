@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
-import type { SiteLayoutResponse } from '@vitrio/shared-types';
+import type { SiteLayoutResponse } from '@weboria/shared-types';
 import { AuthStore } from '../auth/auth-store';
 
 /**

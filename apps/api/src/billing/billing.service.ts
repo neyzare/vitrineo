@@ -6,9 +6,9 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { STRIPE_METADATA, type Stripe } from '@vitrio/server-stripe';
-import { legalAnswersSchema, parseSiteContent } from '@vitrio/site-schema';
+import { PrismaService } from '@weboria/server-prisma';
+import { STRIPE_METADATA, type Stripe } from '@weboria/server-stripe';
+import { legalAnswersSchema, parseSiteContent } from '@weboria/site-schema';
 import {
   BILLING_ERRORS,
   type BillingAlert,
@@ -18,7 +18,7 @@ import {
   type PortalRequest,
   type PortalResponse,
   type SubscriptionStatus,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { ApiEnv } from '../config/env';
 import { canonicalHostname, SITE_DOMAIN_SELECT } from '../sites/site-hosts';
 import { sitePlan, SITE_PLAN_SELECT } from './site-plan';
@@ -58,7 +58,7 @@ export type CheckoutPurpose = 'onboarding' | 'subscribe';
  * `siteId` vient toujours du SiteAccessGuard.
  */
 /** Métadonnée de la session de paiement : demande (raison, formule, périodicité). */
-const CHECKOUT_OFFER_KEY = 'vitrio_offer';
+const CHECKOUT_OFFER_KEY = 'weboria_offer';
 
 @Injectable()
 export class BillingService {
@@ -130,7 +130,7 @@ export class BillingService {
         locale: 'fr',
         line_items: [{ price, quantity: 1 }],
         subscription_data: { metadata, default_tax_rates: [taxRate] },
-        // Vitrio facture lui-même (TVA française par taux explicite) : pas de « Managed
+        // Weboria facture lui-même (TVA française par taux explicite) : pas de « Managed
         // Payments », que Stripe active par défaut sur les nouveaux comptes et qui refuse les
         // taux de TVA fournis.
         managed_payments: { enabled: false },
@@ -237,7 +237,7 @@ export class BillingService {
           ...SITE_PLAN_SELECT,
           name: true,
           publishedContent: { select: { data: true, schemaVersion: true } },
-          domains: { select: { ...SITE_DOMAIN_SELECT, expiresAt: true, managedByVitrio: true } },
+          domains: { select: { ...SITE_DOMAIN_SELECT, expiresAt: true, managedByWeboria: true } },
           subscription: {
             select: {
               plan: true,
@@ -307,7 +307,7 @@ export class BillingService {
             status: domain.status,
             renewsOn: domain.expiresAt?.toISOString().slice(0, 10) ?? null,
             type: domain.type,
-            managedByVitrio: domain.managedByVitrio,
+            managedByWeboria: domain.managedByWeboria,
           }
         : null,
     };

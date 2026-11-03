@@ -7,7 +7,7 @@ import {
   PORTAL_FLOWS,
   type PortalFlow,
   type PortalRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsIn, IsOptional } from 'class-validator';
 
 export class CheckoutDto implements CheckoutRequest {

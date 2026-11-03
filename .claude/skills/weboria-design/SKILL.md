@@ -1,9 +1,9 @@
 ---
-name: vitrio-design
-description: Design system et maquettes de Vitrio. À utiliser dès qu'on crée ou modifie un écran, un composant visuel, un e-mail ou un template de site client.
+name: weboria-design
+description: Design system et maquettes de Weboria. À utiliser dès qu'on crée ou modifie un écran, un composant visuel, un e-mail ou un template de site client.
 ---
 
-# Design system Vitrio
+# Design system Weboria
 
 ## Source de vérité
 - Maquettes : `design/maquettes/<Écran>.html`. Les lire (HTML) avant de coder l'écran :

@@ -3,7 +3,7 @@ import { STRIPE, type StripeContext } from '../billing/stripe.module';
 import { billingAlert } from '../billing/billing.service';
 import { sitePlan } from '../billing/site-plan';
 import { Injectable } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   addDays,
   type DailyPoint,
@@ -20,7 +20,7 @@ import {
   type TopSearch,
   TRAFFIC_SOURCES,
   type TrafficSource,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { percentShares } from '../common/stats/shares';
 
 /** Nombre maximal de mini-barres par chiffre clé. */

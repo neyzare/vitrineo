@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  Vitrio — configuration Claude Code + prompts de construction du SaaS
+#  Weboria — configuration Claude Code + prompts de construction du SaaS
 #  Usage : placer ce script à la racine du futur projet (dossier vide ou repo
-#          fraîchement créé), avec vitrio-maquettes.zip à côté si possible, puis :
-#            chmod +x setup-claude-vitrio.sh && ./setup-claude-vitrio.sh
+#          fraîchement créé), avec weboria-maquettes.zip à côté si possible, puis :
+#            chmod +x setup-claude-weboria.sh && ./setup-claude-weboria.sh
 # =============================================================================
 set -euo pipefail
 
@@ -13,21 +13,21 @@ echo "→ Configuration de Claude Code dans : $ROOT"
 backup() { [ -e "$1" ] && cp -r "$1" "$1.bak.$(date +%s)" && echo "  (sauvegarde de $1)"; return 0; }
 
 mkdir -p .claude/agents .claude/commands .claude/hooks \
-         .claude/skills/vitrio-design .claude/skills/angular-conventions \
+         .claude/skills/weboria-design .claude/skills/angular-conventions \
          .claude/skills/nestjs-conventions .claude/skills/multi-tenant-securite \
          docs/prompts design/maquettes
 
 # -----------------------------------------------------------------------------
 # Maquettes
 # -----------------------------------------------------------------------------
-if [ -f vitrio-maquettes.zip ]; then
+if [ -f weboria-maquettes.zip ]; then
   command -v unzip >/dev/null || { echo "unzip manquant : installe-le puis relance."; exit 1; }
-  unzip -oq vitrio-maquettes.zip -d /tmp/vitrio-unzip
-  cp -r /tmp/vitrio-unzip/vitrio/maquettes/. design/maquettes/
-  rm -rf /tmp/vitrio-unzip
+  unzip -oq weboria-maquettes.zip -d /tmp/weboria-unzip
+  cp -r /tmp/weboria-unzip/weboria/maquettes/. design/maquettes/
+  rm -rf /tmp/weboria-unzip
   echo "  Maquettes copiées dans design/maquettes/"
 else
-  echo "  ⚠ vitrio-maquettes.zip introuvable : copie les fichiers HTML dans design/maquettes/ à la main."
+  echo "  ⚠ weboria-maquettes.zip introuvable : copie les fichiers HTML dans design/maquettes/ à la main."
 fi
 
 # -----------------------------------------------------------------------------
@@ -35,11 +35,11 @@ fi
 # -----------------------------------------------------------------------------
 backup CLAUDE.md
 cat > CLAUDE.md <<'EOF'
-# Vitrio — SaaS de sites vitrines pour indépendants
+# Weboria — SaaS de sites vitrines pour indépendants
 
 ## Le produit
 Un indépendant (plombier, coiffeuse, kiné…) choisit son métier, l'IA rédige son site,
-il choisit son nom de domaine, et Vitrio héberge, maintient et suit ses prospects.
+il choisit son nom de domaine, et Weboria héberge, maintient et suit ses prospects.
 Formules : Essentiel 29 €, Pro 59 €, Premium 99 € HT/mois.
 Les maquettes de référence sont dans `design/maquettes/*.html` (22 écrans).
 Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/etape NN`).
@@ -75,7 +75,7 @@ Plan de construction : `docs/prompts/` (une étape par fichier, lancée avec `/e
 ## Règles de travail
 - Avant de coder une étape : lire le prompt de l'étape, proposer un plan court, puis coder.
 - Toujours réutiliser `libs/ui` et `libs/shared` avant de créer quelque chose de nouveau.
-- Pour un écran : suivre la maquette HTML correspondante (skill `vitrio-design`).
+- Pour un écran : suivre la maquette HTML correspondante (skill `weboria-design`).
 - Terminer chaque étape par : lint + typecheck + tests des projets touchés, puis un résumé
   de ce qui a été fait et de ce qui reste.
 - Textes de l'interface en français, code et noms de variables en anglais.
@@ -188,13 +188,13 @@ EOF
 # -----------------------------------------------------------------------------
 # Skills (chargées automatiquement quand elles sont pertinentes)
 # -----------------------------------------------------------------------------
-cat > .claude/skills/vitrio-design/SKILL.md <<'EOF'
+cat > .claude/skills/weboria-design/SKILL.md <<'EOF'
 ---
-name: vitrio-design
-description: Design system et maquettes de Vitrio. À utiliser dès qu'on crée ou modifie un écran, un composant visuel, un e-mail ou un template de site client.
+name: weboria-design
+description: Design system et maquettes de Weboria. À utiliser dès qu'on crée ou modifie un écran, un composant visuel, un e-mail ou un template de site client.
 ---
 
-# Design system Vitrio
+# Design system Weboria
 
 ## Source de vérité
 - Maquettes : `design/maquettes/<Écran>.html`. Les lire (HTML) avant de coder l'écran :
@@ -324,7 +324,7 @@ description: Relit un plan ou une architecture avant de coder (découpage Nx, mo
 tools: Read, Grep, Glob
 model: inherit
 ---
-Tu es un architecte logiciel exigeant qui relit les plans de Vitrio (Angular + NestJS +
+Tu es un architecte logiciel exigeant qui relit les plans de Weboria (Angular + NestJS +
 Prisma/PostgreSQL + BullMQ, monorepo Nx, multi-tenant).
 Vérifie : respect des principes de CLAUDE.md, isolation par siteId, frontières entre
 apps et libs, ce qui doit être asynchrone, impacts sur le cache des sites clients,
@@ -375,7 +375,7 @@ name: test-writer
 description: Écrit les tests manquants (unitaires et e2e) pour le code d'une étape, en priorité l'isolation multi-tenant et la logique métier. À utiliser après l'implémentation d'une fonctionnalité.
 model: inherit
 ---
-Tu écris des tests pour le code récemment modifié de Vitrio.
+Tu écris des tests pour le code récemment modifié de Weboria.
 Priorités : isolation entre sites (e2e), logique des services Nest, jobs BullMQ
 (idempotence), validation Zod du contenu, composants Angular critiques.
 Utilise les outils déjà présents dans le repo (Jest/Vitest, supertest, Testing Library).
@@ -440,7 +440,7 @@ EOF
 cat > docs/prompts/00-initialisation.md <<'EOF'
 # Étape 00 — Initialisation du monorepo (structurante)
 
-Crée le monorepo Nx avec pnpm pour Vitrio, conformément à CLAUDE.md :
+Crée le monorepo Nx avec pnpm pour Weboria, conformément à CLAUDE.md :
 - `apps/dashboard` (Angular, standalone, routing, Tailwind), `apps/sites` (Angular avec SSR),
   `apps/api` (NestJS), `apps/worker` (NestJS, sans serveur HTTP public).
 - libs : `shared/types`, `shared/site-schema`, `ui` (Angular, avec spartan/ui + Tailwind).
@@ -487,7 +487,7 @@ EOF
 cat > docs/prompts/02-design-system.md <<'EOF'
 # Étape 02 — Design system Angular
 
-À partir de `design/maquettes/DesignSystem.html` et de la skill `vitrio-design` :
+À partir de `design/maquettes/DesignSystem.html` et de la skill `weboria-design` :
 - Configure les tokens Tailwind et les polices (Bricolage Grotesque, Figtree).
 - Installe et thème spartan/ui avec ces tokens.
 - Crée dans `libs/ui` tous les composants listés dans la skill, standalone, OnPush,
@@ -717,7 +717,7 @@ cat > docs/prompts/14-parametres-rgpd.md <<'EOF'
 - Suppression de compte : confirmation forte, résiliation Stripe, suppression des données
   et des fichiers S3, mise hors ligne du site.
 - Accès : inviter un collaborateur sur un site (rôle).
-- Registre des traitements et page de confidentialité de Vitrio (modèles à relire par
+- Registre des traitements et page de confidentialité de Weboria (modèles à relire par
   un juriste, signalés comme tels).
 
 Terminé quand : purge, export et suppression sont testés de bout en bout.
@@ -726,7 +726,7 @@ EOF
 cat > docs/prompts/15-landing.md <<'EOF'
 # Étape 15 — Landing page
 
-Landing de Vitrio selon `design/maquettes/Main.html`, rendue en SSR (dans `apps/sites`
+Landing de Weboria selon `design/maquettes/Main.html`, rendue en SSR (dans `apps/sites`
 pour le domaine principal, ou app dédiée : propose le meilleur choix).
 - Toutes les sections de la maquette, liens vers l'inscription et la connexion.
 - Les chiffres marketing « [NOMBRE] » restent des variables de config, pas des valeurs

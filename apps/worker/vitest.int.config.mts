@@ -5,7 +5,7 @@ import { INT_ENV } from './int/int-env';
 
 /**
  * Tests d'intégration du worker : le SQL brut (écriture des statistiques, agrégation
- * quotidienne) sur une vraie base PostgreSQL (`vitrio_worker_test`, recréée à chaque
+ * quotidienne) sur une vraie base PostgreSQL (`weboria_worker_test`, recréée à chaque
  * lancement). Services requis : `docker compose up -d`.
  */
 export default defineConfig({

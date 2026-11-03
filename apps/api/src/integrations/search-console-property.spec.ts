@@ -23,7 +23,7 @@ describe('pickSearchConsoleProperty', () => {
 
   it('ne prend jamais un domaine parent (sous-domaines de la plateforme)', () => {
     expect(
-      pickSearchConsoleProperty([owner('sc-domain:vitrio.fr')], ['plomberie-martin.vitrio.fr']),
+      pickSearchConsoleProperty([owner('sc-domain:weboria.fr')], ['plomberie-martin.weboria.fr']),
     ).toBeNull();
   });
 

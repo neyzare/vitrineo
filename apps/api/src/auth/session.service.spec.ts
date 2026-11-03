@@ -1,5 +1,5 @@
-import type { PrismaService } from '@vitrio/server-prisma';
-import { sha256 } from '@vitrio/server-queues';
+import type { PrismaService } from '@weboria/server-prisma';
+import { sha256 } from '@weboria/server-queues';
 import { SessionService } from './session.service';
 
 const DAY = 24 * 60 * 60 * 1000;

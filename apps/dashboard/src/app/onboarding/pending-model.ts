@@ -1,4 +1,4 @@
-import { SITE_MODEL_IDS, type SiteModelId } from '@vitrio/site-schema';
+import { SITE_MODEL_IDS, type SiteModelId } from '@weboria/site-schema';
 
 /**
  * Modèle choisi sur la landing (`/creer-mon-site?modele=<id>`), gardé dans le navigateur le
@@ -7,7 +7,7 @@ import { SITE_MODEL_IDS, type SiteModelId } from '@vitrio/site-schema';
  * au bout de 7 jours et est effacé à la déconnexion : il ne doit pas resurgir des mois plus
  * tard, ni passer à un autre compte du même navigateur.
  */
-const KEY = 'vitrio:modele';
+const KEY = 'weboria:modele';
 const MAX_AGE_MS = 7 * 24 * 3_600_000;
 
 function isModelId(id: unknown): id is SiteModelId {

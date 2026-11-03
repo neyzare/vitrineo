@@ -8,9 +8,9 @@ import {
   normalizeHostname,
   PREVIEW_PATH_PREFIX,
   PREVIEW_TOKEN_PATTERN,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import * as Sentry from '@sentry/node';
-import { loggerOptions, sentryOptions } from '@vitrio/server-observability';
+import { loggerOptions, sentryOptions } from '@weboria/server-observability';
 import express, { type ErrorRequestHandler } from 'express';
 import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';

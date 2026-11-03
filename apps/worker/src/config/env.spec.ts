@@ -6,7 +6,7 @@ const validEnv = {
   APP_URL: 'http://localhost:4200',
   SMTP_HOST: 'localhost',
   SMTP_PORT: '1025',
-  MAIL_FROM: 'Vitrio <bonjour@vitrio.local>',
+  MAIL_FROM: 'Weboria <bonjour@weboria.local>',
 };
 
 describe('validateWorkerEnv', () => {
@@ -49,7 +49,7 @@ describe('validateWorkerEnv', () => {
       OVH_APP_SECRET: 'as',
       OVH_CONSUMER_KEY: 'ck',
       SITES_INGRESS_IPV4: '203.0.113.10',
-      SITES_CNAME_TARGET: 'sites.vitrio.fr',
+      SITES_CNAME_TARGET: 'sites.weboria.fr',
     };
     expect(() => validateWorkerEnv(production)).toThrow(/STRIPE_SECRET_KEY est obligatoire/);
     const complete = validateWorkerEnv({

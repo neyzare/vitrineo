@@ -1,5 +1,5 @@
-import type { LeadEventView, LeadListItem, LeadStatus } from '@vitrio/shared-types';
-import type { Tone } from '@vitrio/ui';
+import type { LeadEventView, LeadListItem, LeadStatus } from '@weboria/shared-types';
+import type { Tone } from '@weboria/ui';
 import { formatInteger } from '../core/format';
 
 const TIME_ZONE = 'Europe/Paris';

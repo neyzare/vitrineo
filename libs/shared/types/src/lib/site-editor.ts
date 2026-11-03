@@ -1,7 +1,7 @@
 /**
  * Contrats de l'éditeur « Mon site » (`/sites/:siteId/content/*`) et de l'envoi de photos
  * (`/sites/:siteId/media/*`). Le contenu est typé par `TContent` (`SiteContent` de
- * `@vitrio/site-schema` côté dashboard), validé par `siteContentSchema` côté API.
+ * `@weboria/site-schema` côté dashboard), validé par `siteContentSchema` côté API.
  */
 import {
   type AiGenerationStatus,
@@ -320,7 +320,7 @@ export interface CityPagesGenerationRequest {
 
 /**
  * État d'une rédaction de pages par ville (suivie par polling). `pages` : rédigées, à verser
- * dans le brouillon par l'éditeur (`TPage` : `CityPage` de `@vitrio/site-schema`).
+ * dans le brouillon par l'éditeur (`TPage` : `CityPage` de `@weboria/site-schema`).
  */
 export interface CityPagesGenerationResponse<TPage = unknown> {
   id: string;

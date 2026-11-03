@@ -1,8 +1,8 @@
 import { DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
-import { DATA_EXPORT_STALE_MS } from '@vitrio/server-queues';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
+import { PrismaService } from '@weboria/server-prisma';
+import { DATA_EXPORT_STALE_MS } from '@weboria/server-queues';
+import { STORAGE_KEYS } from '@weboria/server-storage';
 import { WORKER_STORAGE, type WorkerStorage } from '../media/media-processing.service';
 
 /** Sites traités par lot pour la purge des prospects. */

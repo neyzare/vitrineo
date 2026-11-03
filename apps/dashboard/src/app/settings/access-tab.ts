@@ -7,8 +7,8 @@ import {
   type SiteInvitationItem,
   type SiteMemberItem,
   type SiteMembersResponse,
-} from '@vitrio/shared-types';
-import { Avatar, Badge, Button, Card, Field, TextInput } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Avatar, Badge, Button, Card, Field, TextInput } from '@weboria/ui';
 import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';

@@ -5,7 +5,7 @@ import {
   SITE_CONTENT_VERSION,
   type SiteContent,
   siteContentSchema,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   DEV_INTERNAL_API_TOKEN,
   INTERNAL_TOKEN_HEADER,
@@ -15,7 +15,7 @@ import {
   type SiteRenderResponse,
   SITE_VERSIONS_KEPT,
   type SiteVersionsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

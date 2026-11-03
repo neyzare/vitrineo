@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { SiteSummary } from '@vitrio/shared-types';
+import type { SiteSummary } from '@weboria/shared-types';
 import { AuthStore } from '../core/auth/auth-store';
 import { type GenerationState, OnboardingApi, type OnboardingState } from './onboarding-api';
 import { OnboardingStore, stepPath } from './onboarding-store';

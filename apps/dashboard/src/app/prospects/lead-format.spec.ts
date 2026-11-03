@@ -1,4 +1,4 @@
-import type { LeadListItem } from '@vitrio/shared-types';
+import type { LeadListItem } from '@weboria/shared-types';
 import {
   cardFooter,
   formatAmount,

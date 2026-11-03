@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { MeResponse } from '@vitrio/shared-types';
+import type { MeResponse } from '@weboria/shared-types';
 import { of, throwError } from 'rxjs';
 import { AuthApi } from './auth-api';
 import { AuthStore } from './auth-store';

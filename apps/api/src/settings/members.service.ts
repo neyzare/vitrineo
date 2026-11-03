@@ -6,14 +6,14 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   generateOpaqueToken,
   NOTIFICATION_JOBS,
   QUEUES,
   sha256,
   type SiteInvitationJob,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import {
   type AcceptInvitationResponse,
   INVITATION_TTL_DAYS,
@@ -22,7 +22,7 @@ import {
   SETTINGS_ERRORS,
   type SiteInvitationItem,
   type SiteMembersResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type { RequestUser } from '../common/http/request';
 import type { InviteMemberDto } from './settings.dto';

@@ -29,7 +29,7 @@ import {
   type LeadStatus,
   TRAFFIC_SOURCE_LABELS,
   type UpdateLeadRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   Avatar,
   Badge,
@@ -41,7 +41,7 @@ import {
   Textarea,
   Timeline,
   type TimelineItem,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { debounceTime, firstValueFrom, Subject } from 'rxjs';
 import { SiteContext } from '../core/site/site-context';
 import {

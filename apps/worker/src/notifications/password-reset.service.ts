@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import { generateOpaqueToken, normalizeEmail, sha256 } from '@vitrio/server-queues';
+import { PrismaService } from '@weboria/server-prisma';
+import { generateOpaqueToken, normalizeEmail, sha256 } from '@weboria/server-queues';
 import type { WorkerEnv } from '../config/env';
 import { MailerService, type OutgoingMail } from './mailer.service';
 
@@ -61,13 +61,13 @@ export function passwordResetMail(to: string, firstName: string, link: string): 
   const text = [
     greeting,
     '',
-    'Vous avez demandé à réinitialiser le mot de passe de votre espace Vitrio.',
+    'Vous avez demandé à réinitialiser le mot de passe de votre espace Weboria.',
     'Choisissez un nouveau mot de passe en ouvrant ce lien (valable 1 heure) :',
     link,
     '',
     "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
     '',
-    "L'équipe Vitrio",
+    "L'équipe Weboria",
   ].join('\n');
 
   const html = `<!doctype html>
@@ -76,7 +76,7 @@ export function passwordResetMail(to: string, firstName: string, link: string): 
     <table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e4e6e1;border-radius:14px">
       <tr><td style="padding:28px">
         <p style="margin:0 0 16px;font-size:15px">${escapeHtml(greeting)}</p>
-        <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Vous avez demandé à réinitialiser le mot de passe de votre espace Vitrio. Ce lien est valable 1&nbsp;heure.</p>
+        <p style="margin:0 0 20px;font-size:15px;line-height:1.5">Vous avez demandé à réinitialiser le mot de passe de votre espace Weboria. Ce lien est valable 1&nbsp;heure.</p>
         <p style="margin:0 0 24px"><a href="${escapeHtml(link)}" style="display:inline-block;background:#0e7c66;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:10px">Choisir un nouveau mot de passe</a></p>
         <p style="margin:0;font-size:13px;line-height:1.5;color:#66707c">Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.</p>
       </td></tr>
@@ -84,7 +84,7 @@ export function passwordResetMail(to: string, firstName: string, link: string): 
   </body>
 </html>`;
 
-  return { to, subject: 'Réinitialisez votre mot de passe Vitrio', text, html };
+  return { to, subject: 'Réinitialisez votre mot de passe Weboria', text, html };
 }
 
 function escapeHtml(value: string): string {

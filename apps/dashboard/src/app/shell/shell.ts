@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { hasFeature, PLAN_LABELS } from '@vitrio/shared-types';
+import { hasFeature, PLAN_LABELS } from '@weboria/shared-types';
 import {
   Badge,
   BottomNav,
@@ -17,7 +17,7 @@ import {
   type SiteOption,
   SiteSwitcher,
   TopBar,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { filter } from 'rxjs';
 import { AuthStore } from '../core/auth/auth-store';
 import { formatMonth } from '../core/format';

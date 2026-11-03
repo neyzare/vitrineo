@@ -1,4 +1,4 @@
-export { canonicalHostname, type SiteDomainRow } from '@vitrio/shared-types';
+export { canonicalHostname, type SiteDomainRow } from '@weboria/shared-types';
 
 /** Sélection Prisma des domaines nécessaire à `canonicalHostname`. */
 export const SITE_DOMAIN_SELECT = {

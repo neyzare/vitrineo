@@ -26,8 +26,8 @@ import {
   planFor,
   type PortalRequest,
   type SubscriptionStatus,
-} from '@vitrio/shared-types';
-import { Badge, Button, Card, cn, PageHeader, SegmentedControl, type Tone } from '@vitrio/ui';
+} from '@weboria/shared-types';
+import { Badge, Button, Card, cn, PageHeader, SegmentedControl, type Tone } from '@weboria/ui';
 import { map } from 'rxjs';
 import { SiteContext } from '../core/site/site-context';
 import { formatEuros } from '../core/format';
@@ -213,7 +213,7 @@ export function frenchDate(
                 {{
                   domain.renewsOn
                     ? 'Renouvelé automatiquement le ' + formatDate(domain.renewsOn)
-                    : domain.managedByVitrio
+                    : domain.managedByWeboria
                       ? 'Inclus dans votre formule'
                       : domain.type === 'SUBDOMAIN'
                         ? 'Adresse gratuite incluse dans votre formule'
@@ -227,7 +227,7 @@ export function frenchDate(
                   ><ng-icon name="lucideCheck" size="11"
                 /></span>
                 {{
-                  domain.type === 'CUSTOM' && !domain.managedByVitrio
+                  domain.type === 'CUSTOM' && !domain.managedByWeboria
                     ? 'Certificat SSL géré pour vous'
                     : 'DNS et certificat SSL gérés pour vous'
                 }}
@@ -245,7 +245,7 @@ export function frenchDate(
               variant="ghost"
               size="sm"
               routerLink="/abonnement/domaines"
-              [fragment]="data.domain?.managedByVitrio ? 'transfert' : 'relier'"
+              [fragment]="data.domain?.managedByWeboria ? 'transfert' : 'relier'"
             >
               Transférer
             </a>

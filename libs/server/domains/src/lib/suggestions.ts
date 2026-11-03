@@ -1,4 +1,4 @@
-import { slugify } from '@vitrio/site-schema';
+import { slugify } from '@weboria/site-schema';
 
 /** Noms proposés au plus par recherche (chaque nom interroge le registrar). */
 export const MAX_SUGGESTIONS = 8;

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
 import {
   addDays,
   ANALYTICS_LIMITS,
@@ -7,7 +7,7 @@ import {
   SITE_PAGE_LABELS,
   parisDay,
   startOfParisDay,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 
 /**
  * Agrégats quotidiens (DailyStat), recalculés entièrement pour un jour de Paris à partir des

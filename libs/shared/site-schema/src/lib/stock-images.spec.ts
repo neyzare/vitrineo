@@ -12,7 +12,7 @@ import {
 import { STOCK_IMAGES } from './stock-images';
 import { TRADE_IDS } from './trades';
 
-const S3 = 'https://media.vitrio.fr';
+const S3 = 'https://media.weboria.fr';
 const stock = stockMediaMatcher(S3);
 const activity: ActivityStep = activityStepSchema.parse({
   businessName: 'Plomberie Test',
@@ -98,7 +98,7 @@ describe('banque de photos d’ambiance', () => {
       `${S3}/stock//plombier/01.webp`,
       `${S3}/stock/%2e%2e/plombier/01.webp`,
       `${S3}/stock/Plombier/01.webp`,
-      'https://MEDIA.vitrio.fr/stock/plombier/01.webp',
+      'https://MEDIA.weboria.fr/stock/plombier/01.webp',
       `${S3}/stock/plombier/01.webp/../../sites/autre/x.webp`,
     ])
       expect(stock(variant)).toBe(false);

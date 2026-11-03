@@ -1,5 +1,5 @@
-import { SandboxRegistrar } from '@vitrio/server-domains';
-import type { PrismaService } from '@vitrio/server-prisma';
+import { SandboxRegistrar } from '@weboria/server-domains';
+import type { PrismaService } from '@weboria/server-prisma';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { StripeContext } from '../billing/stripe.module';
@@ -29,7 +29,7 @@ function setup(
     type: 'CUSTOM',
     status: 'REGISTERING',
     isPrimary: false,
-    managedByVitrio: true,
+    managedByWeboria: true,
     verificationToken: null,
     expiresAt: null,
     lastCheckedAt: null,
@@ -72,8 +72,8 @@ function setup(
   const queue = { add: vi.fn().mockResolvedValue({}) };
   const ctx: DomainsContext = {
     registrar: new SandboxRegistrar(),
-    ingress: { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.vitrio.fr' },
-    baseDomain: 'vitrio.fr',
+    ingress: { ipv4: '203.0.113.10', ipv6: null, cnameTarget: 'sites.weboria.fr' },
+    baseDomain: 'weboria.fr',
     priceCapCents: 1000,
     tlds: ['fr', 'com'],
   };
@@ -129,7 +129,7 @@ describe('DomainsService', () => {
     const { service, queue } = setup();
     await expect(service.purchase(SITE_ID, 'plomberie-martin.fr')).resolves.toMatchObject({
       status: 'REGISTERING',
-      managedByVitrio: true,
+      managedByWeboria: true,
     });
     expect(queue.add).toHaveBeenCalledWith(
       'register-domain',
@@ -156,7 +156,7 @@ describe('DomainsService', () => {
       type: 'CUSTOM',
       status: 'ACTIVE',
       isPrimary: true,
-      managedByVitrio: true,
+      managedByWeboria: true,
       registeredAt: new Date(Date.now() - days * 86_400_000),
     });
     const { service: recent } = setup({ domain: bought(10) });
@@ -206,7 +206,7 @@ describe('DomainsService', () => {
     const stale = {
       siteId: 'autre-site',
       type: 'CUSTOM',
-      managedByVitrio: false,
+      managedByWeboria: false,
       status: 'PENDING_VERIFICATION',
       createdAt: new Date(Date.now() - 2 * 24 * 60 * 60_000),
     };
@@ -222,12 +222,12 @@ describe('DomainsService', () => {
     await expect(fresh.connect(SITE_ID, 'martin.fr')).rejects.toThrow(/réessayez dans 24 h/);
   });
 
-  it('refuse de relier un domaine déjà utilisé ou une adresse Vitrio', async () => {
+  it('refuse de relier un domaine déjà utilisé ou une adresse Weboria', async () => {
     const { service } = setup({
       existing: {
         siteId: 'autre-site',
         type: 'CUSTOM',
-        managedByVitrio: false,
+        managedByWeboria: false,
         status: 'ACTIVE',
         createdAt: new Date(),
       },
@@ -236,7 +236,7 @@ describe('DomainsService', () => {
       response: { code: 'DOMAIN_TAKEN' },
     });
     const { service: fresh } = setup();
-    await expect(fresh.connect(SITE_ID, 'martin.vitrio.fr')).rejects.toMatchObject({
+    await expect(fresh.connect(SITE_ID, 'martin.weboria.fr')).rejects.toMatchObject({
       response: { code: 'INVALID_DOMAIN' },
     });
   });
@@ -245,8 +245,8 @@ describe('DomainsService', () => {
     const { service, sites } = setup();
     await expect(service.allowsCertificate('www.plomberie-martin.fr')).resolves.toBe(true);
     expect(sites.isServedHost).toHaveBeenCalledWith('plomberie-martin.fr');
-    // Sous-domaines Vitrio : certificat générique, jamais à la demande.
-    await expect(service.allowsCertificate('martin.vitrio.fr')).resolves.toBe(false);
+    // Sous-domaines Weboria : certificat générique, jamais à la demande.
+    await expect(service.allowsCertificate('martin.weboria.fr')).resolves.toBe(false);
     await expect(service.allowsCertificate('pas un domaine')).resolves.toBe(false);
     const { service: unknown } = setup({ served: false });
     await expect(unknown.allowsCertificate('inconnu.fr')).resolves.toBe(false);

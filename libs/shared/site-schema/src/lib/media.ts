@@ -2,7 +2,7 @@ import { isMediaUrl, type Media, type SiteContent } from './site-content.schema'
 import { STOCK_IMAGES, type StockImage } from './stock-images';
 
 /**
- * Retire du contenu les images qui ne viennent pas du stockage de médias Vitrio : une image
+ * Retire du contenu les images qui ne viennent pas du stockage de médias Weboria : une image
  * chez un tiers transmettrait l'adresse IP de chaque visiteur (suivi), contraire à la politique
  * de confidentialité des sites. `isAllowed` reçoit l'URL de chaque image.
  */

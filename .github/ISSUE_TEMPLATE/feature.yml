@@ -6,7 +6,7 @@ body:
     id: goal
     attributes:
       label: Objectif
-      description: Quel besoin de l'indépendant ou de Vitrio cette fonctionnalité couvre-t-elle ?
+      description: Quel besoin de l'indépendant ou de Weboria cette fonctionnalité couvre-t-elle ?
     validations:
       required: true
   - type: dropdown

@@ -1,9 +1,9 @@
-import { sitePlan } from '@vitrio/site-schema';
-import { hasFeature } from '@vitrio/shared-types';
+import { sitePlan } from '@weboria/site-schema';
+import { hasFeature } from '@weboria/shared-types';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   DEFAULT_JOB_OPTIONS,
   type LeadFollowUpJob,
@@ -12,7 +12,7 @@ import {
   NOTIFICATION_JOBS,
   NOTIFICATION_SENT_KEYS,
   QUEUES,
-} from '@vitrio/server-queues';
+} from '@weboria/server-queues';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';

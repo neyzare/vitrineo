@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@vitrio/server-queues';
+import { ANALYTICS_KEYS, type QueuedAnalyticsEvent } from '@weboria/server-queues';
 import type Redis from 'ioredis';
 import { REDIS } from '../common/redis.module';
 

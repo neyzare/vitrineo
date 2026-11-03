@@ -24,7 +24,7 @@ const dateFormat = new Intl.DateTimeFormat('fr-FR', {
 export function paymentFailedMail(context: BillingMailContext, graceUntil: Date): OutgoingMail {
   const until = dateFormat.format(graceUntil);
   const link = `${context.appUrl}/abonnement`;
-  const text = `Le prélèvement de votre abonnement Vitrio pour ${context.siteName} n’a pas pu être effectué. Mettez à jour votre moyen de paiement avant le ${until} pour que votre site reste en ligne.`;
+  const text = `Le prélèvement de votre abonnement Weboria pour ${context.siteName} n’a pas pu être effectué. Mettez à jour votre moyen de paiement avant le ${until} pour que votre site reste en ligne.`;
   return {
     to: context.to,
     subject: 'Paiement refusé : mettez à jour votre carte',

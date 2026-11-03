@@ -1,6 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { QUEUES } from '@vitrio/server-queues';
+import { QUEUES } from '@weboria/server-queues';
 import { SiteCacheModule } from '../site-cache/site-cache.module';
 import { SitesModule } from '../sites/sites.module';
 import { StorageModule } from '../storage/storage.module';

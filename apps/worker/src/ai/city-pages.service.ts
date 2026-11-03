@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Prisma, PrismaService } from '@vitrio/server-prisma';
-import type { GenerateCityPagesJob } from '@vitrio/server-queues';
+import { Prisma, PrismaService } from '@weboria/server-prisma';
+import type { GenerateCityPagesJob } from '@weboria/server-queues';
 import {
   type CityPagesInput,
   cityPagesInputSchema,
   type CityPagesOutput,
   cityPagesOutputSchema,
   citySlug,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import { z } from 'zod';
 import type { WorkerEnv } from '../config/env';
 import { CONTACT_PATTERN, MAX_CALLS } from './ai-copy.service';

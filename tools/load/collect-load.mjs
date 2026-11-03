@@ -12,7 +12,7 @@ const CONNECTIONS = Number(process.argv[3] ?? 50);
 const SITES_URL = process.env.SITES_URL ?? 'http://localhost:4400';
 const API_URL = process.env.API_URL ?? 'http://localhost:3000/api';
 const HOST = process.env.LOAD_HOST ?? 'plomberie-martin.localhost';
-const TOKEN = process.env.INTERNAL_API_TOKEN || 'dev-internal-token-vitrio-not-for-production';
+const TOKEN = process.env.INTERNAL_API_TOKEN || 'dev-internal-token-weboria-not-for-production';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148';
 
 let visitor = 0;

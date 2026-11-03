@@ -10,14 +10,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PREVIEW_PATH_PREFIX } from '@vitrio/shared-types';
+import { PREVIEW_PATH_PREFIX } from '@weboria/shared-types';
 import type {
   PreviewLinkResponse,
   PublishResponse,
   SaveDraftResponse,
   SiteEditorResponse,
   SiteVersionsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { RequestSite } from '../common/http/request';
 import type { ApiEnv } from '../config/env';
 import { MediaService } from '../media/media.service';

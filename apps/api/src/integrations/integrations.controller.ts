@@ -17,7 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { SearchConsoleConnectResponse } from '@vitrio/shared-types';
+import type { SearchConsoleConnectResponse } from '@weboria/shared-types';
 import type { Response } from 'express';
 import { CurrentUser } from '../auth/decorators';
 import type { RequestSite, RequestUser } from '../common/http/request';

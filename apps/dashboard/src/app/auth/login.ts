@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Button, Field, TextInput } from '@vitrio/ui';
+import { Button, Field, TextInput } from '@weboria/ui';
 import { catchError, map, of } from 'rxjs';
 import { AuthApi } from '../core/auth/auth-api';
 import { AuthStore } from '../core/auth/auth-store';

@@ -1,10 +1,10 @@
-import { createStripeClient } from '@vitrio/server-stripe';
+import { createStripeClient } from '@weboria/server-stripe';
 import {
   type BillingResponse,
   DEV_INTERNAL_API_TOKEN,
   INTERNAL_TOKEN_HEADER,
   type SiteLayoutResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import {
   createE2eApp,
   createSite,

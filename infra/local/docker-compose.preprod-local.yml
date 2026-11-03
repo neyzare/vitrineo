@@ -1,5 +1,5 @@
 # Répétition locale de la préproduction (docs/exploitation.md, « Tester la stack en local ») :
-#   docker compose -p vitrio-preprod -f docker-compose.prod.yml \
+#   docker compose -p weboria-preprod -f docker-compose.prod.yml \
 #     -f infra/local/docker-compose.preprod-local.yml --env-file infra/local/preprod-local.env up -d
 # Ajoute ce que Coolify fournit en production (PostgreSQL, Redis, réseau `coolify`), un stockage
 # S3 et un serveur SMTP locaux, et un Caddy avec autorité de certification interne.
@@ -66,7 +66,7 @@ services:
 networks:
   coolify:
     external: false
-    name: vitrio-preprod-coolify
+    name: weboria-preprod-coolify
 
 volumes:
   preprod-postgres:

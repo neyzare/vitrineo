@@ -9,8 +9,8 @@ import {
   type NotificationPreferences,
   type UpdateProfileRequest,
   type UpdateSiteSettingsRequest,
-} from '@vitrio/shared-types';
-import { normalizeEmail } from '@vitrio/server-queues';
+} from '@weboria/shared-types';
+import { normalizeEmail } from '@weboria/server-queues';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,

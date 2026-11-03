@@ -1,7 +1,7 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { ONBOARDING_STEP_LABELS } from './onboarding-store';
 
 /** Pied de page d'une étape : Retour, « Étape n sur 5 », Continuer (maquettes Onb1 à Onb5). */

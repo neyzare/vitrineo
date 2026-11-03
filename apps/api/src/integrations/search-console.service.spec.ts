@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
-import type { PrismaService } from '@vitrio/server-prisma';
-import { DEV_TOKEN_ENCRYPTION_KEY, tokenCipherFromEnv } from '@vitrio/server-crypto';
+import type { PrismaService } from '@weboria/server-prisma';
+import { DEV_TOKEN_ENCRYPTION_KEY, tokenCipherFromEnv } from '@weboria/server-crypto';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import type { ApiEnv } from '../config/env';

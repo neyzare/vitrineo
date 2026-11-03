@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
-import { DOMAIN_JOBS, type DomainJob, QUEUES } from '@vitrio/server-queues';
+import { DOMAIN_JOBS, type DomainJob, QUEUES } from '@weboria/server-queues';
 import type { Job, Queue } from 'bullmq';
 import { DomainSyncService } from './domain-sync.service';
 

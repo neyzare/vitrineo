@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import type { OnboardingAnswerKey, OnboardingAnswers, SiteContent } from '@vitrio/site-schema';
+import type { OnboardingAnswerKey, OnboardingAnswers, SiteContent } from '@weboria/site-schema';
 import type {
   AiGenerationResponse,
   CheckoutResponse,
@@ -9,7 +9,7 @@ import type {
   SiretLookupResponse,
   SlugAvailabilityResponse,
   StartOnboardingRequest,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
 
 export type OnboardingState = OnboardingResponse<OnboardingAnswers>;

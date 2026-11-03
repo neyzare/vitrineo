@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** Logo Vitrio : pastille « V » et nom (maquette Main). */
+/** Logo Weboria : pastille « V » et nom (maquette Main). */
 @Component({
   selector: 'vl-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       class="font-display text-[21px] font-bold tracking-[-0.02em]"
       [class.text-ink]="!dark()"
       [class.text-surface]="dark()"
-      >Vitrio</span
+      >Weboria</span
     >
   `,
 })

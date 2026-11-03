@@ -1,5 +1,5 @@
-// Design system Vitrio : composants standalone, OnPush, inputs signal.
-// Styles : importer libs/ui/src/styles/vitrio.css (dashboard) ou theme.css (sites).
+// Design system Weboria : composants standalone, OnPush, inputs signal.
+// Styles : importer libs/ui/src/styles/weboria.css (dashboard) ou theme.css (sites).
 export * from './lib/core/cn';
 export * from './lib/core/icons';
 export * from './lib/core/tone';

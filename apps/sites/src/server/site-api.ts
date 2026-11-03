@@ -3,7 +3,7 @@ import {
   normalizeHostname,
   PREVIEW_TOKEN_PATTERN,
   type SuspendedSiteResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { RenderedSite } from '../app/core/site';
 import type { InternalApiEnv } from './env';
 

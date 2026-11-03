@@ -1,13 +1,13 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@vitrio/server-prisma';
+import { PrismaService } from '@weboria/server-prisma';
 import {
   BILLING_JOBS,
   type ProcessStripeEventJob,
   QUEUES,
   stripeEventJobId,
-} from '@vitrio/server-queues';
-import type { Stripe } from '@vitrio/server-stripe';
+} from '@weboria/server-queues';
+import type { Stripe } from '@weboria/server-stripe';
 import type { Queue } from 'bullmq';
 import { STRIPE, type StripeContext } from './stripe.module';
 

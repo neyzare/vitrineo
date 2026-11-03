@@ -10,9 +10,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import type { Media } from '@vitrio/site-schema';
-import { MEDIA_UPLOAD_TYPES } from '@vitrio/shared-types';
-import { Button, Field, TextInput } from '@vitrio/ui';
+import type { Media } from '@weboria/site-schema';
+import { MEDIA_UPLOAD_TYPES } from '@weboria/shared-types';
+import { Button, Field, TextInput } from '@weboria/ui';
 import { PhotoUploadError, SiteEditorApi } from './site-editor-api';
 import { SiteEditorStore } from './site-editor-store';
 

@@ -3,7 +3,7 @@ import {
   INTERNAL_TOKEN_HEADER,
   LEAD_FORM_LIMITS,
   SITE_PATH,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { FormSubmission } from '../app/core/site';
 import type { InternalApiEnv } from './env';
 

@@ -30,7 +30,7 @@ import {
 const DEMO_SLUG = 'plomberie-martin';
 const DEMO_EMAIL = 'julien@plomberie-martin.fr';
 /** Mot de passe du compte de démo (développement uniquement ; le seed est refusé en production). */
-const DEMO_PASSWORD = 'vitrio-demo-2026';
+const DEMO_PASSWORD = 'weboria-demo-2026';
 /** Sous-domaines gratuits : `<slug>.<SITES_BASE_DOMAIN>` ; `localhost` en local (plomberie-martin.localhost:4300). */
 const SUBDOMAIN_BASE = process.env['SITES_BASE_DOMAIN'] || 'localhost';
 
@@ -959,7 +959,7 @@ async function main(): Promise<void> {
               type: 'CUSTOM',
               status: 'ACTIVE',
               isPrimary: true,
-              managedByVitrio: true,
+              managedByWeboria: true,
               // Domaine de démo : ne jamais déclencher de renouvellement réel.
               autoRenew: false,
               verifiedAt: monthStart(2026, 3, 12),

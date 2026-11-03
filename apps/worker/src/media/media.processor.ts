@@ -1,6 +1,6 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { MEDIA_JOBS, type ProcessMediaJob, QUEUES } from '@vitrio/server-queues';
+import { MEDIA_JOBS, type ProcessMediaJob, QUEUES } from '@weboria/server-queues';
 import type { Job } from 'bullmq';
 import { MediaProcessingService } from './media-processing.service';
 

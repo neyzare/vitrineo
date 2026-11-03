@@ -6,14 +6,14 @@ import {
   privacyJobId,
   QUEUES,
   sha256,
-} from '@vitrio/server-queues';
-import { STORAGE_KEYS } from '@vitrio/server-storage';
+} from '@weboria/server-queues';
+import { STORAGE_KEYS } from '@weboria/server-storage';
 import type {
   DataExportItem,
   MeResponse,
   SiteMembersResponse,
   SiteSettingsResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import {
   createE2eApp,
@@ -468,7 +468,7 @@ describe('Export des données, avec stockage S3 (e2e)', () => {
       .expect(200);
     expect(download.headers['content-type']).toBe('application/zip');
     expect(download.headers['content-disposition']).toMatch(
-      /^attachment; filename="vitrio-donnees-/,
+      /^attachment; filename="weboria-donnees-/,
     );
     expect(download.headers['cache-control']).toBe('private, no-store');
     expect(Buffer.compare(download.body as Buffer, archive)).toBe(0);

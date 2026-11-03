@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
-import type { AuthConfigResponse, MeResponse } from '@vitrio/shared-types';
+import type { AuthConfigResponse, MeResponse } from '@weboria/shared-types';
 import type { Response } from 'express';
 import type { AppRequest, RequestUser } from '../common/http/request';
 import type { ApiEnv } from '../config/env';

@@ -9,7 +9,7 @@ import {
   type TradeId,
   type TradeTint,
   TRADES,
-} from '@vitrio/site-schema';
+} from '@weboria/site-schema';
 import {
   Badge,
   Chip,
@@ -18,8 +18,8 @@ import {
   IconTile,
   type IconTileTone,
   TextInput,
-  type VitrioIconName,
-} from '@vitrio/ui';
+  type WeboriaIconName,
+} from '@weboria/ui';
 import { AuthStore } from '../core/auth/auth-store';
 import { apiErrorMessage } from '../core/http-errors';
 import { OnboardingFooter, OnboardingHeading } from './onboarding-footer';
@@ -191,8 +191,8 @@ export class TradeStep {
     });
   });
 
-  protected icon(id: TradeId): VitrioIconName {
-    return TRADES[id].icon as VitrioIconName;
+  protected icon(id: TradeId): WeboriaIconName {
+    return TRADES[id].icon as WeboriaIconName;
   }
 
   protected tone(id: TradeId): IconTileTone {

@@ -1,4 +1,4 @@
-import { PAGE_SLUG_PATTERN } from '@vitrio/shared-types';
+import { PAGE_SLUG_PATTERN } from '@weboria/shared-types';
 import { z } from 'zod';
 
 /**
@@ -37,9 +37,9 @@ export function isMediaUrl(value: string): boolean {
   return url.protocol === 'http:' && isLocalHostname(url.hostname);
 }
 
-/** Image hébergée (stockage de médias Vitrio) ; dimensions pour réserver la place. */
+/** Image hébergée (stockage de médias Weboria) ; dimensions pour réserver la place. */
 export const mediaSchema = z.object({
-  // Le préfixe autorisé (stockage des médias Vitrio, dossier du site) est vérifié par l'API à
+  // Le préfixe autorisé (stockage des médias Weboria, dossier du site) est vérifié par l'API à
   // l'enregistrement et au rendu.
   url: z.string().max(500).refine(isMediaUrl, 'URL d’image en https, sans paramètre ni fragment.'),
   /** Texte alternatif ; vide pour une image décorative. */

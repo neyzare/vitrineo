@@ -1,4 +1,4 @@
-import { type PlanId, type SiteColor, type SiteFont, stylePlan } from '@vitrio/shared-types';
+import { type PlanId, type SiteColor, type SiteFont, stylePlan } from '@weboria/shared-types';
 import { type Composition, composableSections } from './composition';
 import type { TradeId } from './trades';
 

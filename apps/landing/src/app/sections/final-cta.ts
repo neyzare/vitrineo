@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Button } from '@vitrio/ui';
+import { Button } from '@weboria/ui';
 import { LandingLinks } from '../core/links';
 
 /** Dernier appel à l'action (maquette Main) ; l'essai gratuit n'est annoncé que s'il existe. */

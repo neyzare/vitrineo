@@ -1,5 +1,5 @@
 /*
- * Script des sites Vitrio et de la landing (moins de 3 ko minifié), sans cookie.
+ * Script des sites Weboria et de la landing (moins de 3 ko minifié), sans cookie.
  *
  * Toujours (mesure d'audience exemptée de consentement, recommandation CNIL) : statistiques
  * anonymes, réservées au site, jamais croisées avec une autre donnée.
@@ -12,7 +12,7 @@
  *
  * Avec le consentement du visiteur (bandeau `[data-consent]`, choix gardé 6 mois, modifiable
  * par `[data-consent-open]`) : mesure avancée.
- * - Identifiant aléatoire propre au site (`vitrio-id`, 13 mois au plus, jamais prolongé),
+ * - Identifiant aléatoire propre au site (`weboria-id`, 13 mois au plus, jamais prolongé),
  *   nombre de visites et date de la première ; identifiant de la visite et pages vues dans
  *   l'onglet. Envoyés avec chaque statistique (u, k, n : première visite).
  * - Formulaire de demande : parcours, campagne, nombre de visites et date de la première.
@@ -56,14 +56,14 @@
       .map((byte) => (byte % 36).toString(36))
       .join('');
 
-  let consent = read(localStorage, 'vitrio-consent');
+  let consent = read(localStorage, 'weboria-consent');
   if (!consent || now - consent.t > 6 * month) consent = null;
   const accepted = () => consent?.a === 1;
 
   // Visite de l'onglet : provenance et campagne (exemptées) ; avec accord, identifiant et pages.
   let stored = null;
   try {
-    stored = sessionStorage.getItem('vitrio-visite') ?? '';
+    stored = sessionStorage.getItem('weboria-visite') ?? '';
   } catch {
     // Stockage de l'onglet indisponible : la visite commence si l'on vient d'ailleurs.
   }
@@ -81,7 +81,7 @@
   let visitor = null;
   let newVisitor = 0;
   const track = () => {
-    visitor = read(localStorage, 'vitrio-id');
+    visitor = read(localStorage, 'weboria-id');
     if (!visitor || now - visitor.t > 13 * month) {
       visitor = { i: randomId(), t: now, v: 0 };
       newVisitor = 1;
@@ -90,12 +90,12 @@
       visit.k = randomId();
       visit.p = [];
       visitor.v += 1;
-      write(localStorage, 'vitrio-id', visitor);
+      write(localStorage, 'weboria-id', visitor);
     }
     if (visit.p.at(-1) !== path) visit.p = [...visit.p, path].slice(-10);
   };
   if (accepted()) track();
-  write(sessionStorage, 'vitrio-visite', visit);
+  write(sessionStorage, 'weboria-visite', visit);
 
   // Envoi sans réponse attendue : une statistique perdue est sans conséquence.
   const send = (t, extra) =>
@@ -134,17 +134,17 @@
   const banner = d.querySelector('[data-consent]');
   const choose = (yes) => {
     consent = { a: +yes, t: Date.now() };
-    write(localStorage, 'vitrio-consent', consent);
+    write(localStorage, 'weboria-consent', consent);
     send(yes ? 'A' : 'R');
     if (yes) {
       track();
     } else {
-      remove('vitrio-id');
+      remove('weboria-id');
       visitor = null;
       delete visit.k;
       delete visit.p;
     }
-    write(sessionStorage, 'vitrio-visite', visit);
+    write(sessionStorage, 'weboria-visite', visit);
     fillForm();
     banner.hidden = true;
   };

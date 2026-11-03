@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@vitrio/server-prisma';
-import type { AppointmentJob } from '@vitrio/server-queues';
-import { parseSiteContent, tradeDefinition } from '@vitrio/site-schema';
-import { canonicalHostname, siteColor } from '@vitrio/shared-types';
+import { PrismaService } from '@weboria/server-prisma';
+import type { AppointmentJob } from '@weboria/server-queues';
+import { parseSiteContent, tradeDefinition } from '@weboria/site-schema';
+import { canonicalHostname, siteColor } from '@weboria/shared-types';
 import type Redis from 'ioredis';
 import { createHash, randomBytes } from 'node:crypto';
 import type { WorkerEnv } from '../config/env';

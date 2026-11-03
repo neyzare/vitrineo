@@ -1,4 +1,4 @@
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import type { Queue } from 'bullmq';
 import { AiUnavailableError, type CopyReply, CopyWriter } from '../ai/copy-writer';
 import { AdviceDetectionService } from './advice-detection.service';

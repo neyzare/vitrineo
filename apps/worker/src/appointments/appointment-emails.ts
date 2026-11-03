@@ -39,7 +39,7 @@ export function whenLabels(instant: Date): { day: string; time: string } {
 }
 
 /**
- * Mise en page des e-mails au client : au nom de l'entreprise (son nom, sa couleur), Vitrio
+ * Mise en page des e-mails au client : au nom de l'entreprise (son nom, sa couleur), Weboria
  * n'apparaît qu'en mention discrète.
  */
 function customerLayout(context: AppointmentMailContext, title: string, body: string): string {
@@ -55,7 +55,7 @@ function customerLayout(context: AppointmentMailContext, title: string, body: st
         ${body}
       </td></tr>
       <tr><td style="padding:16px 32px 24px;border-top:1px solid #eef0ec;font-size:12px;line-height:1.5;color:#66707c">
-        ${escapeHtml(context.business.name)}, ${escapeHtml(context.business.phone)}. Réservation en ligne propulsée par Vitrio.
+        ${escapeHtml(context.business.name)}, ${escapeHtml(context.business.phone)}. Réservation en ligne propulsée par Weboria.
       </td></tr>
     </table>
   </body>

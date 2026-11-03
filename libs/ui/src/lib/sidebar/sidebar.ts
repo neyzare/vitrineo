@@ -3,12 +3,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { Avatar } from '../avatar/avatar';
 import { Badge } from '../badge/badge';
-import type { VitrioIconName } from '../core/icons';
+import type { WeboriaIconName } from '../core/icons';
 
 export interface SidebarNavItem {
   label: string;
-  /** Nom d'une icône de VITRIO_ICONS. */
-  icon: VitrioIconName;
+  /** Nom d'une icône de WEBORIA_ICONS. */
+  icon: WeboriaIconName;
   link: string;
   /** Compteur affiché en rouge (demandes en attente, conseils…). */
   badge?: number;
@@ -82,7 +82,7 @@ export class NavList {
           aria-hidden="true"
           >V</span
         >
-        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Vitrio</span>
+        <span class="font-display text-xl font-bold tracking-[-0.02em] text-ink">Weboria</span>
       </span>
 
       <ng-content select="[sidebarSite]" />

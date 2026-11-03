@@ -1,4 +1,4 @@
-import type { AdviceAction } from '@vitrio/shared-types';
+import type { AdviceAction } from '@weboria/shared-types';
 import type { ReportData } from './report-data';
 import { monthRange, previousMonth } from './report-data';
 import { monthlyReportMail } from './report-emails';

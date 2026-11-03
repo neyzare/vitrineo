@@ -11,7 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ONBOARDING_STEP_SCHEMAS, type OnboardingAnswerKey } from '@vitrio/site-schema';
+import { ONBOARDING_STEP_SCHEMAS, type OnboardingAnswerKey } from '@weboria/site-schema';
 import type {
   AiGenerationResponse,
   CheckoutResponse,
@@ -19,7 +19,7 @@ import type {
   OnboardingResponse,
   SiretLookupResponse,
   SlugAvailabilityResponse,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { CurrentUser, Public } from '../auth/decorators';
 import { InternalTokenGuard } from '../internal-sites/internal-token.guard';
 import type { RequestSite, RequestUser } from '../common/http/request';

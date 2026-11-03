@@ -4,7 +4,7 @@ import {
   type SaveDraftRequest,
   SITE_STYLES,
   type SiteStyle,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 import { IsIn, IsInt, IsObject, Matches, Max, Min } from 'class-validator';
 
 /**

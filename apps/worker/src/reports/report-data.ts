@@ -1,7 +1,7 @@
-import type { PrismaService } from '@vitrio/server-prisma';
+import type { PrismaService } from '@weboria/server-prisma';
 import { average } from './report-format';
 import { safeQuery } from './report-privacy';
-import { parseSiteContent, tradeDefinition } from '@vitrio/site-schema';
+import { parseSiteContent, tradeDefinition } from '@weboria/site-schema';
 import {
   addDays,
   dateColumn,
@@ -10,7 +10,7 @@ import {
   startOfParisDay,
   TRAFFIC_SOURCE_LABELS,
   type TrafficSource,
-} from '@vitrio/shared-types';
+} from '@weboria/shared-types';
 
 /** Jours de la semaine, lundi d'abord. */
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];

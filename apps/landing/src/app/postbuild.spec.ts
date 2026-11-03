@@ -35,20 +35,20 @@ describe('post-traitement du build', () => {
   });
 
   it('écrit le sitemap et n’autorise l’indexation qu’en production', () => {
-    expect(sitemapXml('https://vitrio.fr', ['/', '/cgv/'])).toContain(
-      '<url><loc>https://vitrio.fr/cgv/</loc></url>',
+    expect(sitemapXml('https://weboria.fr', ['/', '/cgv/'])).toContain(
+      '<url><loc>https://weboria.fr/cgv/</loc></url>',
     );
-    expect(robotsTxt('https://vitrio.fr', true)).toContain(
-      'Sitemap: https://vitrio.fr/sitemap.xml',
+    expect(robotsTxt('https://weboria.fr', true)).toContain(
+      'Sitemap: https://weboria.fr/sitemap.xml',
     );
-    expect(robotsTxt('https://vitrio.fr', false)).toBe('User-agent: *\nDisallow: /\n');
+    expect(robotsTxt('https://weboria.fr', false)).toBe('User-agent: *\nDisallow: /\n');
   });
 
   it('normalise l’adresse publique et repère les adresses locales', () => {
-    expect(siteUrlFrom({ LANDING_SITE_URL: 'https://vitrio.fr/' })).toBe('https://vitrio.fr');
+    expect(siteUrlFrom({ LANDING_SITE_URL: 'https://weboria.fr/' })).toBe('https://weboria.fr');
     expect(siteUrlFrom({})).toBe('http://localhost:4400');
     const files = [
-      { file: 'index.html', content: '<link rel="canonical" href="https://vitrio.fr/">' },
+      { file: 'index.html', content: '<link rel="canonical" href="https://weboria.fr/">' },
       { file: 'cgv/index.html', content: '<a href="http://localhost:4200/connexion">' },
     ];
     expect(filesWithLocalhost(files).map(({ file }) => file)).toEqual(['cgv/index.html']);

@@ -1,6 +1,6 @@
 import { getQueueToken } from '@nestjs/bullmq';
-import { NOTIFICATION_JOBS, QUEUES, generateOpaqueToken, sha256 } from '@vitrio/server-queues';
-import type { MeResponse } from '@vitrio/shared-types';
+import { NOTIFICATION_JOBS, QUEUES, generateOpaqueToken, sha256 } from '@weboria/server-queues';
+import type { MeResponse } from '@weboria/shared-types';
 import { type Queue, Worker } from 'bullmq';
 import {
   createE2eApp,

@@ -1,6 +1,6 @@
 # Étape 00 — Initialisation du monorepo (structurante)
 
-Crée le monorepo Nx avec pnpm pour Vitrio, conformément à CLAUDE.md :
+Crée le monorepo Nx avec pnpm pour Weboria, conformément à CLAUDE.md :
 - `apps/dashboard` (Angular, standalone, routing, Tailwind), `apps/sites` (Angular avec SSR),
   `apps/api` (NestJS), `apps/worker` (NestJS, sans serveur HTTP public).
 - libs : `shared/types`, `shared/site-schema`, `ui` (Angular, avec spartan/ui + Tailwind).

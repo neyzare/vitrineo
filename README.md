@@ -1,6 +1,6 @@
-# Vitrio
+# Weboria
 
-SaaS de sites vitrines pour indépendants : l'IA rédige le site, Vitrio l'héberge, le maintient
+SaaS de sites vitrines pour indépendants : l'IA rédige le site, Weboria l'héberge, le maintient
 et suit les prospects. Monorepo Nx (pnpm) : Angular, NestJS, Prisma, PostgreSQL, Redis.
 
 ## Prérequis
@@ -37,9 +37,9 @@ Ou bien, chaque app dans son terminal :
 | `pnpm nx serve worker`    | Tâches de fond BullMQ (NestJS, sans HTTP)    | journaux dans le terminal              |
 | `pnpm nx serve dashboard` | Espace de l'indépendant (Angular)            | http://localhost:4200                  |
 | `pnpm nx serve sites`     | Rendu SSR des sites clients selon le domaine | http://plomberie-martin.localhost:4300 |
-| `pnpm nx serve landing`   | Landing de Vitrio (pré-rendue)               | http://localhost:4400                  |
+| `pnpm nx serve landing`   | Landing de Weboria (pré-rendue)              | http://localhost:4400                  |
 
-Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `vitrio-demo-2026`.
+Compte de démonstration (créé par le seed) : `julien@plomberie-martin.fr` / `weboria-demo-2026`.
 
 Sites clients : chaque site répond sur son domaine. En local, le sous-domaine est
 `<slug>.localhost` (`SITES_BASE_DOMAIN=localhost`) : le site de démo est sur
@@ -72,11 +72,11 @@ apps/
   api/                NestJS : API REST, auth, webhooks Stripe, ingestion analytics
   worker/             NestJS : files BullMQ (e-mails, SMS, IA, agrégats, rapports)
 libs/
-  shared/types/       @vitrio/shared-types : DTO et types partagés front/back
-  shared/site-schema/ @vitrio/site-schema : schéma zod du contenu d'un site
-  server/prisma/      @vitrio/server-prisma : PrismaService et client généré (api, worker)
-  server/queues/      @vitrio/server-queues : contrats des files BullMQ, jetons (api, worker)
-  ui/                 @vitrio/ui : design system Angular (spartan/ui + Tailwind, tokens)
+  shared/types/       @weboria/shared-types : DTO et types partagés front/back
+  shared/site-schema/ @weboria/site-schema : schéma zod du contenu d'un site
+  server/prisma/      @weboria/server-prisma : PrismaService et client généré (api, worker)
+  server/queues/      @weboria/server-queues : contrats des files BullMQ, jetons (api, worker)
+  ui/                 @weboria/ui : design system Angular (spartan/ui + Tailwind, tokens)
 prisma/               schéma et migrations
 tools/nx/             plugin Nx local (cible typecheck)
 ```

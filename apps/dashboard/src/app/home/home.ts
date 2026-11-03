@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import type { DashboardPeriod, DashboardResponse, KpiValue } from '@vitrio/shared-types';
+import type { DashboardPeriod, DashboardResponse, KpiValue } from '@weboria/shared-types';
 import {
   Avatar,
   Button,
@@ -21,7 +21,7 @@ import {
   PageHeader,
   SegmentedControl,
   Skeleton,
-} from '@vitrio/ui';
+} from '@weboria/ui';
 import { AuthStore } from '../core/auth/auth-store';
 import { formatInteger, formatPercent, formatSince, variation } from '../core/format';
 import { SiteContext } from '../core/site/site-context';

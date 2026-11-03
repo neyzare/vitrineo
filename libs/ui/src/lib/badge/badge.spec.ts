@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { LEAD_STATUSES, type LeadStatus } from '@vitrio/shared-types';
+import { LEAD_STATUSES, type LeadStatus } from '@weboria/shared-types';
 import { Badge, LEAD_STATUS_BADGES, StatusBadge } from './badge';
 
 describe('StatusBadge', () => {
