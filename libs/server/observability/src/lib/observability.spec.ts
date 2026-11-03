@@ -86,4 +86,19 @@ describe('Sentry', () => {
       headers: { 'user-agent': 'ua' },
     });
   });
+
+  it('masque les adresses e-mail des messages, exceptions et fils d’Ariane', () => {
+    const event = scrubEvent({
+      type: undefined,
+      message: 'Envoi à jean.dupont+devis@exemple.fr refusé',
+      exception: { values: [{ type: 'Error', value: '550 <marie@plomberie.com>: mailbox full' }] },
+      breadcrumbs: [{ message: 'SMTP RCPT TO:a.b@c.co' }, { message: 'GET /api/health' }],
+    } as ErrorEvent);
+    expect(event.message).toBe('Envoi à [e-mail] refusé');
+    expect(event.exception?.values?.[0].value).toBe('550 <[e-mail]>: mailbox full');
+    expect(event.breadcrumbs?.map((b) => b.message)).toEqual([
+      'SMTP RCPT TO:[e-mail]',
+      'GET /api/health',
+    ]);
+  });
 });

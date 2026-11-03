@@ -9,14 +9,27 @@ export interface SentryEnv {
   NODE_ENV?: string;
 }
 
+const EMAIL = /[^\s<>"'@:;,()]+@[^\s<>"'@:;,()]+\.[a-z]{2,}/gi;
+
+/** Adresses e-mail remplacées, par exemple dans une erreur SMTP qui cite le destinataire. */
+const maskEmails = (text: string) => text.replace(EMAIL, '[e-mail]');
+
 /**
  * Événement Sentry sans donnée personnelle : ni IP, ni cookies, ni en-têtes d'authentification,
- * ni secret dans l'URL. Appliqué à tout événement avant l'envoi.
+ * ni secret dans l'URL, ni adresse e-mail dans les messages. Appliqué à tout événement avant
+ * l'envoi.
  */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
   if (event.user) {
     delete event.user.ip_address;
     delete event.user.email;
+  }
+  if (event.message) event.message = maskEmails(event.message);
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.value) exception.value = maskEmails(exception.value);
+  }
+  for (const breadcrumb of event.breadcrumbs ?? []) {
+    if (breadcrumb.message) breadcrumb.message = maskEmails(breadcrumb.message);
   }
   const request = event.request;
   if (request) {
