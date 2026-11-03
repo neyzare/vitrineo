@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { DEMO_SITES_PORT } from '../../playwright.demo.config';
-import { nav, PASSWORD } from '../support';
+import { MAILPIT_API, nav, PASSWORD, waitForMail } from '../support';
 
 // Vidéo de démonstration de la landing : le parcours de l'e2e, au rythme d'une personne, avec un
 // pointeur visible (absent des vidéos Playwright) et une légende par étape.
@@ -76,7 +76,14 @@ const pause = (page: Page, ms = 1200) => page.waitForTimeout(ms);
 
 test('vidéo de démonstration : de l’inscription au premier prospect', async ({ page }) => {
   const id = Date.now().toString(36);
+  const email = `julien.durand.${id}@example.com`;
   const company = 'Plomberie Durand';
+  // Le visiteur du site a déjà répondu au bandeau de consentement : il ne masque pas le formulaire.
+  await page.addInitScript(() => {
+    if (location.port !== '4200') {
+      localStorage.setItem('weboria-consent', JSON.stringify({ a: 0, t: Date.now() }));
+    }
+  });
   const next = () => click(page, page.getByRole('button', { name: 'Continuer' }));
   const field = (label: string) => page.getByLabel(label, { exact: true });
 
@@ -85,7 +92,7 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await caption(page, 'Créez votre compte en 30 secondes');
   await type(page, page.getByLabel('Prénom'), 'Julien');
   await type(page, page.getByLabel('Nom', { exact: true }), 'Durand');
-  await type(page, page.getByLabel('Adresse e-mail'), `julien.durand.${id}@example.com`);
+  await type(page, page.getByLabel('Adresse e-mail'), email);
   await type(page, page.getByLabel('Mot de passe'), PASSWORD, true);
   await click(page, page.getByRole('button', { name: 'Créer mon compte' }));
 
@@ -182,6 +189,17 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await click(page, form.getByRole('button', { name: 'Envoyer ma demande' }));
   await expect(page).toHaveURL(/\/merci$/);
   await pause(page, 1200);
+
+  // Adresse confirmée hors champ (lien reçu dans Mailpit) : pas de bandeau dans le tableau de bord.
+  const mail = await waitForMail(page.request, email, /^Confirmez votre adresse/);
+  const body = await page.request.get(`${MAILPIT_API}/message/${mail.ID}`);
+  const { Text } = (await body.json()) as { Text: string };
+  const token = decodeURIComponent(/jeton=([^\s&"<]+)/.exec(Text)?.[1] ?? '');
+  const verified = await page.request.post('http://localhost:3000/api/auth/email/verify', {
+    headers: { Origin: 'http://localhost:4200' },
+    data: { token },
+  });
+  expect(verified.ok()).toBe(true);
 
   // Le prospect dans le tableau de bord
   await page.goto('/');
