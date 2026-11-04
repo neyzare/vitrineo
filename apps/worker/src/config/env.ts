@@ -58,8 +58,6 @@ export const workerEnvSchema = z
     INTERNAL_API_TOKEN: optionalString.pipe(z.string().min(32).optional()),
     /** Noms de domaine : registrar, plafond du domaine inclus, proxy des sites. */
     ...domainsEnvShape,
-    /** Relances de Stripe après un paiement refusé (réglage du compte), en jours. */
-    BILLING_GRACE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     /** Rédaction des textes à l'onboarding (API Claude). Vide : textes par défaut, sans IA. */
     ANTHROPIC_API_KEY: optionalString,
     ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5'),

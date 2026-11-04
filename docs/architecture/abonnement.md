@@ -107,7 +107,7 @@ l'inscription (écrite par l'utilisateur) ne compte qu'en développement sans pa
 
 Pause et réactivation passent par l'outbox de purge (`cachePurgePendingSince`) : clés Redis
 du site et de ses hôtes supprimées tout de suite, CDN purgé par le job. Filet de sécurité :
-un abonnement impayé depuis plus de `BILLING_GRACE_DAYS` + 2 jours est relu chez Stripe, puis
+un abonnement impayé depuis plus de `BILLING_GRACE_DAYS` (7) + 2 jours est relu chez Stripe, puis
 le site est mis en pause s'il l'est toujours (relances mal réglées), avec une alerte.
 
 Un site en pause répond par une page propre à son nom (503, `Retry-After`, `noindex`, cache

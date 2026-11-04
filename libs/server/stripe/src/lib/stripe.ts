@@ -32,6 +32,9 @@ export const STRIPE_METADATA = {
   purpose: 'weboria_purpose',
 } as const;
 
+/** Durée des relances de Stripe après un paiement refusé (réglage du compte Stripe), en jours. */
+export const BILLING_GRACE_DAYS = 7;
+
 export const FR_VAT_20 = 'fr_vat_20';
 
 export function createStripeClient(secretKey: string): Stripe {

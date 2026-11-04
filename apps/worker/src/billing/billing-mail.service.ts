@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@weboria/server-prisma';
 import type { BillingNotificationJob } from '@weboria/server-queues';
+import { BILLING_GRACE_DAYS } from '@weboria/server-stripe';
 import type Redis from 'ioredis';
 import type { WorkerEnv } from '../config/env';
 import { MailerService } from '../notifications/mailer.service';
@@ -15,7 +16,6 @@ const SENT_TTL_SECONDS = 30 * 24 * 60 * 60;
 @Injectable()
 export class BillingMailService {
   private readonly appUrl: string;
-  private readonly graceDays: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -24,13 +24,12 @@ export class BillingMailService {
     config: ConfigService<WorkerEnv, true>,
   ) {
     this.appUrl = config.get('APP_URL', { infer: true });
-    this.graceDays = config.get('BILLING_GRACE_DAYS', { infer: true });
   }
 
   async paymentFailed({ siteId, reference }: BillingNotificationJob): Promise<void> {
     await this.sendOnce(`notif:payment-failed:${reference}`, siteId, async (site, to) => {
       const since = site.subscription?.pastDueSince ?? new Date();
-      const until = new Date(since.getTime() + this.graceDays * 86_400_000);
+      const until = new Date(since.getTime() + BILLING_GRACE_DAYS * 86_400_000);
       return paymentFailedMail({ to, appUrl: this.appUrl, siteName: site.name }, until);
     });
   }

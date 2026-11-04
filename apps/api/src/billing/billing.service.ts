@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@weboria/server-prisma';
-import { STRIPE_METADATA, type Stripe } from '@weboria/server-stripe';
+import { BILLING_GRACE_DAYS, STRIPE_METADATA, type Stripe } from '@weboria/server-stripe';
 import { legalAnswersSchema, parseSiteContent } from '@weboria/site-schema';
 import {
   BILLING_ERRORS,
@@ -45,9 +45,6 @@ const STRIPE_OPEN: ReadonlySet<string> = new Set([
 ]);
 /** Abonnements terminés : plus rien à gérer dans le portail. */
 const ENDED_STATUSES: readonly SubscriptionStatus[] = ['CANCELED', 'INCOMPLETE_EXPIRED'];
-
-/** Durée des relances de Stripe après un paiement refusé (réglage du compte Stripe). */
-export const BILLING_GRACE_DAYS = 7;
 
 export type CheckoutPurpose = 'onboarding' | 'subscribe';
 
