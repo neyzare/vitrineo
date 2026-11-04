@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { LoginRequest, MeResponse, SignupRequest, SiteSummary } from '@weboria/shared-types';
 import { firstValueFrom } from 'rxjs';
@@ -82,7 +83,12 @@ export class AuthStore {
       this.me.set(await firstValueFrom(this.api.me()));
       this.known = 'authenticated';
       return true;
-    } catch {
+    } catch (error) {
+      // Erreur temporaire (réseau, API redémarrée) : la session connue est gardée et sera
+      // redemandée. Seul un 401 déconnecte.
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
+        return this.me() !== null;
+      }
       this.me.set(null);
       this.known = 'anonymous';
       return false;

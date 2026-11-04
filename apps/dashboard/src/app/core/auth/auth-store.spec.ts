@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import type { MeResponse } from '@weboria/shared-types';
 import { of, throwError } from 'rxjs';
@@ -43,11 +44,34 @@ function setup(me: () => ReturnType<AuthApi['me']>) {
 
 describe('AuthStore', () => {
   it('ne redemande pas la session une fois la réponse connue, même anonyme', async () => {
-    const { store, api } = setup(() => throwError(() => new Error('401')));
+    const { store, api } = setup(() => throwError(() => new HttpErrorResponse({ status: 401 })));
 
     await expect(store.ensureLoaded()).resolves.toBe(false);
     await expect(store.ensureLoaded()).resolves.toBe(false);
     expect(api.me).toHaveBeenCalledOnce();
+  });
+
+  it('garde la session sur une erreur temporaire et la redemande ensuite', async () => {
+    let fail = false;
+    const { store, api } = setup(() =>
+      fail ? throwError(() => new HttpErrorResponse({ status: 503 })) : of(ME),
+    );
+    await store.ensureLoaded();
+    fail = true;
+    await store.refresh();
+    expect(store.isAuthenticated()).toBe(true);
+    expect(api.me).toHaveBeenCalledTimes(2);
+  });
+
+  it('redemande la session après une erreur temporaire au premier chargement', async () => {
+    let fail = true;
+    const { store, api } = setup(() =>
+      fail ? throwError(() => new HttpErrorResponse({ status: 0 })) : of(ME),
+    );
+    await expect(store.ensureLoaded()).resolves.toBe(false);
+    fail = false;
+    await expect(store.ensureLoaded()).resolves.toBe(true);
+    expect(api.me).toHaveBeenCalledTimes(2);
   });
 
   it('prend le premier site par défaut et n’accepte qu’un site de la liste', async () => {
