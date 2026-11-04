@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, Directive, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  Directive,
+  effect,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
 import { cn } from '../core/cn';
 
 const FIELD =
@@ -7,6 +16,26 @@ const FIELD =
   'placeholder:text-faint focus:outline-2 focus:outline-offset-1 focus:outline-primary ' +
   'disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-error';
 
+/**
+ * Champ placé dans un `vt-field` : relié à son aide ou à son erreur (`aria-describedby`) et
+ * marqué invalide (`aria-invalid`) quand une erreur s'affiche, sans rien écrire dans l'écran.
+ */
+function linkToField(): void {
+  const field = inject(Field, { optional: true });
+  if (!field) return;
+  const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  effect(() => {
+    const describedBy = field.describedBy();
+    if (describedBy) element.setAttribute('aria-describedby', describedBy);
+    else if (element.getAttribute('aria-describedby')?.startsWith(FIELD_ID_PREFIX)) {
+      element.removeAttribute('aria-describedby');
+    }
+    if (field.error()) element.setAttribute('aria-invalid', 'true');
+    else if (element.getAttribute('aria-invalid') === 'true')
+      element.removeAttribute('aria-invalid');
+  });
+}
+
 /** Champ texte : `<input vtInput />`. */
 @Directive({
   selector: 'input[vtInput]',
@@ -14,6 +43,9 @@ const FIELD =
 })
 export class TextInput {
   readonly userClass = input<string>('', { alias: 'class' });
+  constructor() {
+    linkToField();
+  }
   protected readonly classes = computed(() => cn(FIELD, 'h-11', this.userClass()));
 }
 
@@ -24,6 +56,9 @@ export class TextInput {
 })
 export class Textarea {
   readonly userClass = input<string>('', { alias: 'class' });
+  constructor() {
+    linkToField();
+  }
   protected readonly classes = computed(() =>
     cn(FIELD, 'min-h-24 resize-y py-2.5 leading-normal', this.userClass()),
   );
@@ -39,19 +74,24 @@ export class Textarea {
 })
 export class Select {
   readonly userClass = input<string>('', { alias: 'class' });
+  constructor() {
+    linkToField();
+  }
   protected readonly classes = computed(() => cn(FIELD, 'h-11 cursor-pointer', this.userClass()));
 }
 
+const FIELD_ID_PREFIX = 'vt-field-';
 let nextFieldId = 0;
 
 /**
- * Libellé, aide et erreur autour d'un champ. Le champ porte lui-même `aria-invalid`
- * quand `error` est renseigné. Donner au champ l'id `controlId` et
- * `aria-describedby` = `describedBy` :
+ * Libellé, aide et erreur autour d'un champ. Donner au champ l'id `controlId` ; un champ
+ * `vtInput`, `vtTextarea` ou `vtSelect` est relié tout seul à l'aide et à l'erreur :
  *
- *   <vt-field label="Nom" controlId="name" #f>
- *     <input vtInput id="name" [attr.aria-describedby]="f.describedBy()" />
+ *   <vt-field label="Nom" controlId="name">
+ *     <input vtInput id="name" />
  *   </vt-field>
+ *
+ * Autre champ : `aria-describedby` = `describedBy` (`#f="vtField"`).
  */
 @Component({
   selector: 'vt-field',
@@ -80,7 +120,7 @@ export class Field {
   readonly hint = input<string>();
   readonly error = input<string>();
 
-  private readonly uid = `vt-field-${nextFieldId++}`;
+  private readonly uid = `${FIELD_ID_PREFIX}${nextFieldId++}`;
   protected readonly hintId = `${this.uid}-hint`;
   protected readonly errorId = `${this.uid}-error`;
 
