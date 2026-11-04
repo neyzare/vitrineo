@@ -17,6 +17,7 @@ import {
   VARIANT_LABELS,
 } from '@weboria/site-schema';
 import { Button, Field, Select, Textarea, TextInput } from '@weboria/ui';
+import { injectFocusLater } from '../core/focus';
 import { formatDecimal, formatShortDay } from '../core/format';
 import { PhotoField } from './photo-field';
 import { SiteEditorStore } from './site-editor-store';
@@ -43,6 +44,7 @@ export class SectionForm {
   readonly multiPage = input(false, { transform: booleanAttribute });
 
   private readonly store = inject(SiteEditorStore);
+  private readonly focusLater = injectFocusLater();
   protected readonly uploadsEnabled = computed(() => this.store.server()?.uploadsEnabled ?? false);
   protected readonly stockPhotos = computed(() => this.store.server()?.stockPhotos ?? []);
   protected readonly max = MAX;
@@ -117,6 +119,7 @@ export class SectionForm {
   }
   protected removeHighlight(index: number): void {
     this.patch({ highlights: removeAt(this.hero().highlights, index) });
+    this.focusAdd('highlights');
   }
 
   protected setService(
@@ -132,12 +135,14 @@ export class SectionForm {
   }
   protected removeService(index: number): void {
     this.patch({ items: removeAt(this.services().items, index) });
+    this.focusAdd('items');
   }
 
   protected setGalleryItem(index: number, image: Media | undefined, caption?: string): void {
     const items = this.gallery().items;
     if (!image) {
       this.patch({ items: removeAt(items, index) });
+      this.focusAdd('gallery');
       return;
     }
     const item = items[index];
@@ -159,6 +164,12 @@ export class SectionForm {
   }
   protected removeReview(index: number): void {
     this.patch({ items: removeAt(this.reviews().items, index) });
+    this.focusAdd('items');
+  }
+
+  /** Le bouton « Retirer » disparaît avec sa ligne : le focus va sur l'ajout de la liste. */
+  private focusAdd(list: string): void {
+    this.focusLater(`button[data-add="${list}"], [data-add="${list}"] button`);
   }
 
   protected citiesText(): string {

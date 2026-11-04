@@ -26,6 +26,7 @@ import {
   PageHeader,
   Skeleton,
 } from '@weboria/ui';
+import { injectFocusLater } from '../core/focus';
 import { formatAgo } from '../core/format';
 import { injectIsDesktop } from '../core/layout/viewport';
 import { SiteContext } from '../core/site/site-context';
@@ -72,6 +73,7 @@ export class SiteEditor {
   protected readonly store = inject(SiteEditorStore);
   protected readonly site = inject(SiteContext);
   private readonly api = inject(SiteEditorApi);
+  private readonly focus = injectFocusLater();
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly historyOpen = signal(false);
@@ -139,8 +141,18 @@ export class SiteEditor {
     });
   }
 
+  /** Section ouverte : le focus va sur son formulaire, affiché sous la liste. */
   protected select(id: string): void {
-    this.selectedId.set(this.selectedId() === id ? null : id);
+    const open = this.selectedId() !== id;
+    this.selectedId.set(open ? id : null);
+    if (open) this.focus('#section-form-title');
+  }
+
+  /** Formulaire refermé : le focus revient sur la section dans la liste. */
+  protected close(): void {
+    const id = this.selectedId();
+    this.selectedId.set(null);
+    if (id) this.focus(`[data-section-button="${id}"]`);
   }
 
   protected toggle({ id, enabled }: { id: string; enabled: boolean }): void {
@@ -158,6 +170,7 @@ export class SiteEditor {
   protected add(type: ComposableSection): void {
     this.store.updateContent((content) => addSection(content, type));
     this.selectedId.set(this.sections().find((section) => section.type === type)?.id ?? null);
+    this.focus('#section-form-title');
   }
 
   protected async publish(): Promise<void> {

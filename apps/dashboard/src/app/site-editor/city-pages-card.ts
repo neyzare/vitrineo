@@ -17,6 +17,7 @@ import {
 } from '@weboria/site-schema';
 import { hasFeature, PLAN_DETAILS, planFor } from '@weboria/shared-types';
 import { Button, Card, Chip, Field, Textarea, TextInput } from '@weboria/ui';
+import { injectFocusLater } from '../core/focus';
 import { SiteContext } from '../core/site/site-context';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteEditorApi } from './site-editor-api';
@@ -123,13 +124,17 @@ const POLL_TIMEOUT_MS = 180_000;
                 (click)="remove(i)"
               >
                 <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Supprimer la page
+                {{ page.city }}
               </button>
             </div>
           </details>
         }
 
         @if (pages().length < max) {
-          <fieldset class="flex flex-col gap-2.5 rounded-control border border-line-soft p-3">
+          <fieldset
+            class="flex flex-col gap-2.5 rounded-control border border-line-soft p-3"
+            data-add-cities
+          >
             <legend class="px-1 text-[13px] font-semibold">Ajouter des villes</legend>
             @if (suggestions().length) {
               <div class="flex flex-wrap gap-2" role="group" aria-label="Villes de votre zone">
@@ -210,6 +215,7 @@ const POLL_TIMEOUT_MS = 180_000;
 export class CityPagesCard {
   private readonly store = inject(SiteEditorStore);
   private readonly api = inject(SiteEditorApi);
+  private readonly focusLater = injectFocusLater();
   private readonly siteContext = inject(SiteContext);
   private readonly destroyed = signal(false);
 
@@ -292,6 +298,8 @@ export class CityPagesCard {
 
   protected remove(index: number): void {
     this.update((pages) => pages.filter((_page, i) => i !== index));
+    // Le bouton disparaît avec la page : le focus va sur l'ajout de villes.
+    this.focusLater('[data-add-cities] button, [data-add-cities] input');
   }
 
   /** Rédaction par l'IA, suivie jusqu'au résultat ; les pages rejoignent le brouillon. */

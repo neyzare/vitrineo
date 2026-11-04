@@ -104,6 +104,7 @@ function plural(count: number, word: string): string {
               type="button"
               class="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-0.5 rounded-control text-left focus-visible:outline-2 focus-visible:outline-primary"
               [attr.aria-pressed]="section.id === selectedId()"
+              [attr.data-section-button]="section.id"
               [disabled]="section.type === 'legal'"
               (click)="selected.emit(section.id)"
             >
@@ -130,6 +131,7 @@ function plural(count: number, word: string): string {
                   size="icon-sm"
                   class="size-11 lg:size-8"
                   [attr.aria-label]="'Monter ' + label(section)"
+                  [attr.data-move]="'up-' + section.id"
                   [disabled]="i <= 1"
                   (click)="move(section, i, i - 1)"
                 >
@@ -141,6 +143,7 @@ function plural(count: number, word: string): string {
                   size="icon-sm"
                   class="size-11 lg:size-8"
                   [attr.aria-label]="'Descendre ' + label(section)"
+                  [attr.data-move]="'down-' + section.id"
                   [disabled]="i >= count - 2"
                   (click)="move(section, i, i + 1)"
                 >
@@ -187,6 +190,7 @@ function plural(count: number, word: string): string {
               variant="secondary"
               size="sm"
               class="h-11 lg:h-[34px]"
+              aria-label="Ajouter la section"
               (click)="added.emit($any(addSelect.value))"
             >
               <ng-icon name="lucidePlus" size="14" aria-hidden="true" />
@@ -258,10 +262,25 @@ export class SectionsCard {
     );
   }
 
-  protected move(section: Section, from: number, to: number): void {
+  protected move(section: Section, from: number, to: number, keepFocus = true): void {
     this.moved.emit({ from, to });
     this.announcement.set(
       `${this.label(section)} déplacée en position ${to + 1} sur ${this.sections().length}.`,
+    );
+    // La ligne change de place dans la page : le focus reste sur la flèche utilisée, ou sur
+    // l'autre si la section est arrivée en bout de liste.
+    if (!keepFocus) return;
+    const [used, other] = to < from ? ['up', 'down'] : ['down', 'up'];
+    afterNextRender(
+      () => {
+        const button = (direction: string) =>
+          this.host.nativeElement.querySelector<HTMLButtonElement>(
+            `[data-move="${direction}-${section.id}"]`,
+          );
+        const target = button(used);
+        (target && !target.disabled ? target : button(other))?.focus();
+      },
+      { injector: this.injector },
     );
   }
 
@@ -276,7 +295,7 @@ export class SectionsCard {
   protected drop(event: CdkDragDrop<unknown>): void {
     const section = this.sections()[event.previousIndex];
     if (section && event.previousIndex !== event.currentIndex) {
-      this.move(section, event.previousIndex, event.currentIndex);
+      this.move(section, event.previousIndex, event.currentIndex, false);
     }
   }
 }

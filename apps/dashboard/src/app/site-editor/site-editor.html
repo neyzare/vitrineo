@@ -119,8 +119,20 @@
       @if (selected(); as current) {
         <vt-card class="border-selection-ring">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-semibold">{{ current.label }}</h2>
-            <button vtButton variant="ghost" size="sm" (click)="selectedId.set(null)">
+            <h2
+              id="section-form-title"
+              tabindex="-1"
+              class="text-base font-semibold focus:outline-none"
+            >
+              {{ current.label }}
+            </h2>
+            <button
+              vtButton
+              variant="ghost"
+              size="sm"
+              [attr.aria-label]="'Fermer ' + current.label"
+              (click)="close()"
+            >
               Fermer
             </button>
           </div>

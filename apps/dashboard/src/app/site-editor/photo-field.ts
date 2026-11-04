@@ -1,9 +1,12 @@
+import { DOCUMENT } from '@angular/common';
 import {
+  afterNextRender,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -57,6 +60,7 @@ let nextPhotoId = 0;
           (change)="upload(file)"
         />
         <button
+          #uploadButton
           vtButton
           variant="secondary"
           size="sm"
@@ -86,9 +90,7 @@ let nextPhotoId = 0;
           </button>
         }
         @if (media() && removable()) {
-          <button vtButton variant="ghost" size="sm" (click)="mediaChange.emit(undefined)">
-            Retirer
-          </button>
+          <button vtButton variant="ghost" size="sm" (click)="remove()">Retirer la photo</button>
         }
       </div>
     </div>
@@ -160,6 +162,7 @@ export class PhotoField {
 
   private readonly api = inject(SiteEditorApi);
   private readonly store = inject(SiteEditorStore);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly uploading = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -169,6 +172,19 @@ export class PhotoField {
   protected readonly bankId = `photo-${this.uid}-bank`;
   protected readonly browsing = signal(false);
   private readonly bankToggle = viewChild<ElementRef<HTMLButtonElement>>('bankToggle');
+  private readonly uploadButton = viewChild<ElementRef<HTMLButtonElement>>('uploadButton');
+  private readonly injector = inject(Injector);
+
+  /** Le bouton « Retirer » disparaît avec la photo : le focus va sur l'ajout. */
+  protected remove(): void {
+    this.mediaChange.emit(undefined);
+    this.refocusUpload();
+  }
+
+  /** Focus rendu au bouton d'envoi (désactivé pendant l'envoi, il perd le focus). */
+  private refocusUpload(): void {
+    afterNextRender(() => this.uploadButton()?.nativeElement.focus(), { injector: this.injector });
+  }
 
   /** Photo de la banque : son texte alternatif est déjà rédigé, modifiable ensuite. */
   protected choose(photo: Media): void {
@@ -197,6 +213,9 @@ export class PhotoField {
       );
     } finally {
       this.uploading.set(false);
+      if (!this.document.activeElement || this.document.activeElement === this.document.body) {
+        this.refocusUpload();
+      }
     }
   }
 }

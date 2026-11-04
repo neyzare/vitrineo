@@ -10,6 +10,7 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import type { SiteVersionSummary } from '@weboria/shared-types';
 import { Badge, Button, EmptyState, Skeleton } from '@weboria/ui';
+import { injectFocusLater } from '../core/focus';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteEditorApi } from './site-editor-api';
 
@@ -60,7 +61,8 @@ const DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
                     variant="secondary"
                     size="sm"
                     [disabled]="busy()"
-                    (click)="confirming.set(item.version)"
+                    [attr.data-restore]="item.version"
+                    (click)="confirm(item.version)"
                   >
                     <ng-icon name="lucideRotateCcw" size="14" aria-hidden="true" />Restaurer
                   </button>
@@ -79,7 +81,8 @@ const DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
                     variant="ghost"
                     size="sm"
                     [disabled]="busy()"
-                    (click)="confirming.set(null)"
+                    data-cancel-restore
+                    (click)="cancel(item.version)"
                   >
                     Annuler
                   </button>
@@ -116,6 +119,18 @@ export class VersionHistory implements OnInit {
   readonly restored = output<number>();
 
   private readonly api = inject(SiteEditorApi);
+  private readonly focusLater = injectFocusLater();
+
+  /** La confirmation remplace le bouton : le focus va sur « Annuler », puis y revient. */
+  protected confirm(version: number): void {
+    this.confirming.set(version);
+    this.focusLater('[data-cancel-restore]');
+  }
+
+  protected cancel(version: number): void {
+    this.confirming.set(null);
+    this.focusLater(`[data-restore="${version}"]`);
+  }
   protected readonly versions = signal<SiteVersionSummary[] | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly confirming = signal<number | null>(null);

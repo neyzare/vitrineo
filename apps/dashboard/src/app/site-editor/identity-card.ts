@@ -4,7 +4,9 @@ import { type Business, WEEK_DAYS, type WeekDay } from '@weboria/site-schema';
 import {
   OFFERED_SITE_STYLES,
   PLAN_DETAILS,
+  SITE_COLOR_NAMES,
   SITE_COLOR_PALETTE,
+  type SiteColor,
   SITE_STYLE_LABELS,
   SITE_STYLES,
   type SiteStyle,
@@ -12,6 +14,7 @@ import {
   stylePlan,
 } from '@weboria/shared-types';
 import { Button, Card, Field, Select, TextInput } from '@weboria/ui';
+import { injectFocusLater } from '../core/focus';
 import { SiteContext } from '../core/site/site-context';
 import { SiteEditorStore } from './site-editor-store';
 
@@ -121,7 +124,14 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
             </div>
           }
           @if (draft.content.business.hours.length < 7) {
-            <button vtButton variant="ghost" size="sm" class="self-start" (click)="addSlot()">
+            <button
+              vtButton
+              variant="ghost"
+              size="sm"
+              class="self-start"
+              data-add-slot
+              (click)="addSlot()"
+            >
               <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter un créneau
             </button>
           }
@@ -156,7 +166,7 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
                 [class.ring-ink]="isColor(color)"
                 [style.background-color]="color"
                 [attr.aria-pressed]="isColor(color)"
-                [attr.aria-label]="'Couleur ' + color"
+                [attr.aria-label]="colorName(color)"
                 (click)="setColor(color)"
               ></button>
             }
@@ -182,6 +192,7 @@ const DAY_LABELS: Readonly<Record<WeekDay, { short: string; long: string }>> = {
 })
 export class IdentityCard {
   protected readonly store = inject(SiteEditorStore);
+  private readonly focusLater = injectFocusLater();
   private readonly siteContext = inject(SiteContext);
   protected readonly days = WEEK_DAYS;
   protected readonly palette = SITE_COLOR_PALETTE;
@@ -273,6 +284,11 @@ export class IdentityCard {
 
   protected removeSlot(index: number): void {
     this.setHours((hours) => hours.filter((_slot, position) => position !== index));
+    this.focusLater('[data-add-slot]');
+  }
+
+  protected colorName(color: string): string {
+    return SITE_COLOR_NAMES[color as SiteColor] ?? color;
   }
 
   protected setColor(color: string): void {
