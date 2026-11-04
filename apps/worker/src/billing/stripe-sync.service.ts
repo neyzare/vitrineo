@@ -1,6 +1,5 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@weboria/server-prisma';
 import {
   BILLING_JOBS,
@@ -15,6 +14,7 @@ import {
   stripeEventJobId,
 } from '@weboria/server-queues';
 import {
+  BILLING_GRACE_DAYS,
   invoiceData,
   canceledForNonPayment,
   invoiceSubscriptionId,
@@ -31,7 +31,6 @@ import {
 } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import type { WorkerEnv } from '../config/env';
 import { WORKER_REDIS } from '../sites/site-cache-purge.service';
 import { DomainSyncService } from '../domains/domain-sync.service';
 import { InternalApiClient } from './internal-api.client';
@@ -57,6 +56,13 @@ const ENDED: readonly SubscriptionStatus[] = ['CANCELED', 'UNPAID', 'INCOMPLETE_
 const SWEEP_GRACE_MS = 2 * 60_000;
 /** Au-delà, l'événement reste en erreur pour une reprise manuelle (journal). */
 const MAX_ATTEMPTS = 10;
+const PENDING_JOB_STATES: readonly string[] = [
+  'active',
+  'delayed',
+  'prioritized',
+  'waiting',
+  'waiting-children',
+];
 /** Événements traités gardés 90 jours (diagnostic), puis supprimés. */
 const EVENT_RETENTION_DAYS = 90;
 
@@ -78,7 +84,6 @@ interface SiteRef {
 @Injectable()
 export class StripeSyncService {
   private readonly logger = new Logger(StripeSyncService.name);
-  private readonly graceDays: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -90,10 +95,7 @@ export class StripeSyncService {
     private readonly notifications: Queue<BillingNotificationJob>,
     @InjectQueue(QUEUES.billing) private readonly billing: Queue<ProcessStripeEventJob>,
     private readonly domains: DomainSyncService,
-    config: ConfigService<WorkerEnv, true>,
-  ) {
-    this.graceDays = config.get('BILLING_GRACE_DAYS', { infer: true });
-  }
+  ) {}
 
   async processEvent({ eventId }: ProcessStripeEventJob): Promise<void> {
     const event = await this.prisma.stripeEvent.findUnique({ where: { id: eventId } });
@@ -135,15 +137,22 @@ export class StripeSyncService {
       select: { id: true, attempts: true },
       take: 100,
     });
+    let resumed = 0;
     for (const event of pending) {
+      // Job de la réception encore en attente d'une nouvelle tentative : pas de second
+      // traitement en parallèle.
+      const state = await this.billing.getJobState(stripeEventJobId(event.id));
+      if (PENDING_JOB_STATES.includes(state)) continue;
       await this.billing.add(
         BILLING_JOBS.processEvent,
         { eventId: event.id },
-        // Nouvel identifiant par reprise : un job en échec garde le sien 24 h.
-        { jobId: `${stripeEventJobId(event.id)}-retry-${event.attempts}` },
+        // Nouvel identifiant par reprise : un job en échec garde le sien 24 h. Une seule
+        // tentative : le balayage suivant fait office de nouvelle tentative.
+        { jobId: `${stripeEventJobId(event.id)}-retry-${event.attempts}`, attempts: 1 },
       );
+      resumed++;
     }
-    if (pending.length) this.logger.warn(`Événements Stripe repris : ${pending.length}.`);
+    if (resumed) this.logger.warn(`Événements Stripe repris : ${resumed}.`);
 
     // Filet de sécurité : impayé bien au-delà des relances de Stripe (relances mal réglées),
     // site toujours en ligne. Relu chez Stripe, puis mis en pause s'il est encore impayé.
@@ -151,7 +160,7 @@ export class StripeSyncService {
       const overdue = await this.prisma.subscription.findMany({
         where: {
           status: 'PAST_DUE',
-          pastDueSince: { lt: new Date(now.getTime() - (this.graceDays + 2) * 86_400_000) },
+          pastDueSince: { lt: new Date(now.getTime() - (BILLING_GRACE_DAYS + 2) * 86_400_000) },
           stripeSubscriptionId: { not: null },
           site: { status: 'ACTIVE' },
         },
@@ -166,7 +175,7 @@ export class StripeSyncService {
         });
         if (current?.status === 'PAST_DUE') {
           this.logger.error(
-            `Site ${subscription.siteId} impayé depuis plus de ${this.graceDays + 2} jours : mis en pause (vérifier les relances Stripe).`,
+            `Site ${subscription.siteId} impayé depuis plus de ${BILLING_GRACE_DAYS + 2} jours : mis en pause (vérifier les relances Stripe).`,
           );
           await this.pause(
             subscription.siteId,
@@ -324,12 +333,24 @@ export class StripeSyncService {
     const site = await this.siteOf(invoice.customer, null);
     if (!site) return;
     const subscriptionId = invoiceSubscriptionId(invoice);
-    const subscription = subscriptionId
-      ? await this.prisma.subscription.findFirst({
-          where: { siteId: site.id, stripeSubscriptionId: subscriptionId },
-          select: { id: true, pastDueSince: true },
+    const current = subscriptionId
+      ? await this.prisma.subscription.findUnique({
+          where: { siteId: site.id },
+          select: { id: true, pastDueSince: true, stripeSubscriptionId: true, status: true },
         })
       : null;
+    if (
+      subscriptionId &&
+      current?.stripeSubscriptionId &&
+      current.stripeSubscriptionId !== subscriptionId &&
+      !REPLACEABLE.includes(current.status)
+    ) {
+      // Facture d'un abonnement en double : ni affichée ni comptée (domaine inclus). La relecture
+      // de l'abonnement le résilie et le rembourse.
+      await this.syncSubscription(stripe, subscriptionId);
+      return;
+    }
+    const subscription = current?.stripeSubscriptionId === subscriptionId ? current : null;
     const data = invoiceData(invoice);
     // Abonnement rattaché dès qu'il est connu (facture traitée avant son abonnement).
     const link = subscription ? { subscriptionId: subscription.id } : {};

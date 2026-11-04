@@ -1,9 +1,7 @@
 import type { DomainSyncService } from '../domains/domain-sync.service';
-import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '@weboria/server-prisma';
 import { NOTIFICATION_JOBS, SITE_JOBS } from '@weboria/server-queues';
 import type { Stripe } from '@weboria/server-stripe';
-import type { WorkerEnv } from '../config/env';
 import type { InternalApiClient } from './internal-api.client';
 import { StripeSyncService } from './stripe-sync.service';
 
@@ -64,7 +62,6 @@ function setup(options: {
     },
     subscription: {
       findUnique: vi.fn().mockResolvedValue(options.existing ?? null),
-      findFirst: vi.fn().mockResolvedValue({ id: 'db_sub', pastDueSince: null }),
       upsert: vi.fn().mockResolvedValue({}),
       update: vi.fn().mockResolvedValue({}),
     },
@@ -104,9 +101,11 @@ function setup(options: {
   const internalApi = { launchOnboarding: vi.fn().mockResolvedValue(undefined) };
   const sites = { add: vi.fn().mockResolvedValue({}) };
   const notifications = { add: vi.fn().mockResolvedValue({}) };
-  const billing = { add: vi.fn().mockResolvedValue({}) };
+  const billing = {
+    add: vi.fn().mockResolvedValue({}),
+    getJobState: vi.fn().mockResolvedValue('unknown'),
+  };
   const domains = { resumeRegistrations: vi.fn().mockResolvedValue(undefined) };
-  const config = { get: () => 7 } as unknown as ConfigService<WorkerEnv, true>;
   const service = new StripeSyncService(
     prisma as unknown as PrismaService,
     stripe as unknown as Stripe,
@@ -116,12 +115,35 @@ function setup(options: {
     notifications as never,
     billing as never,
     domains as unknown as DomainSyncService,
-    config,
   );
-  return { service, prisma, stripe, redis, internalApi, sites, notifications, domains };
+  return { service, prisma, stripe, redis, internalApi, sites, notifications, domains, billing };
 }
 
 describe('StripeSyncService', () => {
+  it('ne reprend pas un événement dont le job attend encore une nouvelle tentative', async () => {
+    const { service, prisma, billing } = setup({});
+    Object.assign(prisma.stripeEvent, {
+      findMany: vi.fn().mockResolvedValue([
+        { id: 'evt_attente', attempts: 1 },
+        { id: 'evt_perdu', attempts: 2 },
+      ]),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+    });
+    Object.assign(prisma.subscription, { findMany: vi.fn().mockResolvedValue([]) });
+    billing.getJobState.mockImplementation(async (id: string) =>
+      id.includes('evt_attente') ? 'delayed' : 'failed',
+    );
+
+    await service.sweep();
+
+    expect(billing.add).toHaveBeenCalledOnce();
+    expect(billing.add).toHaveBeenCalledWith(
+      expect.anything(),
+      { eventId: 'evt_perdu' },
+      expect.objectContaining({ jobId: expect.stringMatching(/-retry-2$/), attempts: 1 }),
+    );
+  });
+
   it('écrit l’abonnement relu chez Stripe et marque l’événement traité', async () => {
     const { service, prisma } = setup({});
     await service.processEvent({ eventId: 'evt_1' });
@@ -327,6 +349,12 @@ describe('StripeSyncService', () => {
     const { service, prisma, notifications } = setup({
       event: { id: 'evt_2', type: 'invoice.payment_failed', objectId: 'in_1', processedAt: null },
       subscription: stripeSubscription('past_due'),
+      existing: {
+        id: 'db_sub',
+        stripeSubscriptionId: 'sub_1',
+        status: 'ACTIVE',
+        pastDueSince: null,
+      },
     });
     await service.processEvent({ eventId: 'evt_2' });
     expect(prisma.invoice.upsert).toHaveBeenCalledWith(
@@ -348,5 +376,21 @@ describe('StripeSyncService', () => {
       { siteId: SITE_ID, reference: 'in_1' },
       { jobId: 'payment-failed-in_1' },
     );
+  });
+
+  it('n’enregistre pas la facture d’un abonnement en double', async () => {
+    const { service, prisma, stripe, domains } = setup({
+      event: { id: 'evt_3', type: 'invoice.paid', objectId: 'in_1', processedAt: null },
+      existing: {
+        id: 'db_sub',
+        stripeSubscriptionId: 'sub_0',
+        status: 'ACTIVE',
+        pastDueSince: null,
+      },
+    });
+    await service.processEvent({ eventId: 'evt_3' });
+    expect(prisma.invoice.upsert).not.toHaveBeenCalled();
+    expect(domains.resumeRegistrations).not.toHaveBeenCalled();
+    expect(stripe.subscriptions.retrieve).toHaveBeenCalledWith('sub_1', expect.anything());
   });
 });
