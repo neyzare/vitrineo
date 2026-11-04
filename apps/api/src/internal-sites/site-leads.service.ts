@@ -17,8 +17,10 @@ import { TurnstileService } from './turnstile.service';
 
 /** Fenêtre de la limite par IP du formulaire. */
 const FORM_WINDOW_SECONDS = 10 * 60;
-/** Demandes acceptées par site et par heure (protège la boîte de l'artisan d'un envoi massif). */
-const FORM_LIMIT_PER_SITE = 60;
+/** Demandes notifiées par site et par heure (protège la boîte de l'artisan d'un envoi massif). */
+const NOTIFY_LIMIT_PER_SITE = 60;
+/** Plafond dur par site et par heure : au-delà, refus (protège la base). */
+const FORM_LIMIT_PER_SITE = 500;
 
 /**
  * Demandes venant du formulaire des sites clients. Le site est résolu depuis le Host (site publié
@@ -52,8 +54,19 @@ export class SiteLeadsService {
       FORM_WINDOW_SECONDS,
     );
     await this.turnstile.verify(request.turnstileToken, request.clientIp, request.host);
-    // Quota du site compté seulement après Turnstile : des envois refusés ne le consomment pas
-    // (sinon n'importe qui pourrait couper le formulaire d'un artisan).
+    // Quotas du site comptés seulement après Turnstile : des envois refusés ne les consomment
+    // pas. Au-delà du quota de notifications, les demandes sont encore enregistrées (visibles
+    // dans le dashboard) sans e-mail : un envoi massif ne coupe pas le formulaire.
+    const notify = await this.limiter.allow(
+      'lead-notify',
+      site.siteId,
+      NOTIFY_LIMIT_PER_SITE,
+      60 * 60,
+    );
+    if (!notify)
+      this.logger.warn(
+        `Site ${site.siteId} : demande enregistrée sans notification (quota horaire).`,
+      );
     await this.limiter.hit(
       'lead-site',
       site.siteId,
@@ -83,6 +96,8 @@ export class SiteLeadsService {
           receivedAt: now,
           statusChangedAt: now,
           lastActivityAt: now,
+          // Hors quota : marquée comme traitée, le rattrapage ne l'enverra pas.
+          notifiedAt: notify ? null : now,
         },
         select: { id: true },
       });
@@ -95,6 +110,7 @@ export class SiteLeadsService {
     // Statistique « formulaire envoyé » (jamais bloquante).
     await this.analytics.formSubmitted(site.siteId, request, now);
 
+    if (!notify) return;
     // Le prospect est enregistré : un échec de mise en file ne doit pas faire échouer la
     // demande du visiteur (la demande reste visible dans le dashboard).
     try {
