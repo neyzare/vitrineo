@@ -209,6 +209,8 @@ describe('DomainsService', () => {
       managedByWeboria: false,
       status: 'PENDING_VERIFICATION',
       createdAt: new Date(Date.now() - 2 * 24 * 60 * 60_000),
+      verifiedAt: null,
+      updatedAt: new Date(),
     };
     const { service, prisma } = setup({ existing: stale });
     await expect(service.connect(SITE_ID, 'martin.fr')).resolves.toMatchObject({
@@ -220,6 +222,24 @@ describe('DomainsService', () => {
     // Demande récente : l'autre compte a 24 h pour prouver la propriété.
     const { service: fresh } = setup({ existing: { ...stale, createdAt: new Date() } });
     await expect(fresh.connect(SITE_ID, 'martin.fr')).rejects.toThrow(/réessayez dans 24 h/);
+  });
+
+  it('ne libère pas un domaine vérifié puis en panne depuis quelques jours', async () => {
+    const failed = {
+      siteId: 'autre-site',
+      type: 'CUSTOM',
+      managedByWeboria: false,
+      status: 'FAILED',
+      createdAt: new Date(Date.now() - 90 * 24 * 60 * 60_000),
+      verifiedAt: new Date(Date.now() - 60 * 24 * 60 * 60_000),
+      updatedAt: new Date(Date.now() - 4 * 24 * 60 * 60_000),
+    };
+    const { service } = setup({ existing: failed });
+    await expect(service.connect(SITE_ID, 'martin.fr')).rejects.toThrow(/déjà utilisé/);
+    const { service: never } = setup({ existing: { ...failed, verifiedAt: null } });
+    await expect(never.connect(SITE_ID, 'martin.fr')).resolves.toMatchObject({
+      status: 'PENDING_VERIFICATION',
+    });
   });
 
   it('refuse de relier un domaine déjà utilisé ou une adresse Weboria', async () => {

@@ -56,6 +56,7 @@ const SEARCH_TIMEOUT_MS = 3000;
 const MAX_CONNECTED_DOMAINS = 5;
 /** Demande d'un autre site non vérifiée au-delà : remplaçable (la preuve TXT départage). */
 const STALE_CLAIM_MS = 24 * 60 * 60_000;
+const FAILED_RELEASE_MS = 30 * STALE_CLAIM_MS;
 
 type DomainRow = {
   id: string;
@@ -405,6 +406,8 @@ export class DomainsService {
         status: true,
         managedByWeboria: true,
         createdAt: true,
+        verifiedAt: true,
+        updatedAt: true,
       },
     });
     if (!existing) return;
@@ -617,13 +620,18 @@ export class DomainsService {
   }
 }
 
-/** Demande d'un domaine relié jamais vérifiée : en échec, ou en attente depuis plus de 24 h. */
+/**
+ * Domaine relié repris par un autre site : demande jamais vérifiée (en échec, ou en attente
+ * depuis plus de 24 h), ou domaine vérifié puis en échec depuis 30 jours (une panne DNS de
+ * quelques jours ne le libère pas).
+ */
 function staleClaimWhere(): Prisma.DomainWhereInput {
   return {
     type: 'CUSTOM',
     managedByWeboria: false,
     OR: [
-      { status: 'FAILED' },
+      { status: 'FAILED', verifiedAt: null },
+      { status: 'FAILED', updatedAt: { lt: new Date(Date.now() - FAILED_RELEASE_MS) } },
       { status: 'PENDING_VERIFICATION', createdAt: { lt: new Date(Date.now() - STALE_CLAIM_MS) } },
     ],
   };
@@ -634,11 +642,14 @@ function isStaleClaim(domain: {
   status: string;
   managedByWeboria: boolean;
   createdAt: Date;
+  verifiedAt: Date | null;
+  updatedAt: Date;
 }): boolean {
   return (
     domain.type === 'CUSTOM' &&
     !domain.managedByWeboria &&
-    (domain.status === 'FAILED' ||
+    ((domain.status === 'FAILED' &&
+      (!domain.verifiedAt || Date.now() - domain.updatedAt.getTime() > FAILED_RELEASE_MS)) ||
       (domain.status === 'PENDING_VERIFICATION' &&
         Date.now() - domain.createdAt.getTime() > STALE_CLAIM_MS))
   );
