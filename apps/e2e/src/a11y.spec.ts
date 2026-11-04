@@ -129,3 +129,40 @@ test('écrans principaux sans violation axe serious/critical', async ({ page }) 
     writeFileSync(join(dir, 'axe.json'), `${JSON.stringify(reports, null, 2)}\n`);
   }
 });
+
+// Passage au clavier : chaque action se fait à la touche Entrée, et le focus suit le contenu
+// (titre de l'étape suivante, premier champ à corriger, formulaire de section ouvert).
+test('assistant et éditeur utilisables au clavier, le focus suit le contenu', async ({ page }) => {
+  const account = newAccount();
+  const press = async (name: string | RegExp) => {
+    await page.getByRole('button', { name }).first().focus();
+    await page.keyboard.press('Enter');
+  };
+  const focused = () => page.locator(':focus');
+
+  await signUp(page, account);
+  await press(/^Plombier/);
+  await press('Continuer');
+  await expect(page).toHaveURL(/\/inscription\/activite$/);
+  await expect(focused()).toHaveText('Parlez-nous de votre activité');
+
+  // Réponses manquantes : focus sur le premier champ, relié à son message d'erreur.
+  await press('Continuer');
+  const name = page.getByLabel('Nom de votre entreprise', { exact: true });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAccessibleDescription(/.+/);
+
+  // Retour arrière : focus sur le titre de l'étape Métier.
+  await page.getByRole('link', { name: 'Retour' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(focused()).toHaveText('Quel est votre métier ?');
+
+  await onboard(page, account);
+  await page.getByRole('link', { name: 'Aller à mon tableau de bord' }).click();
+  await nav(page, 'Mon site', '/mon-site');
+  await press(/^Nos services/);
+  await expect(focused()).toHaveText('Nos services');
+  await press('Fermer Nos services');
+  await expect(page.getByRole('button', { name: /^Nos services/ })).toBeFocused();
+});
