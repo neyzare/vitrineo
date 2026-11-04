@@ -144,6 +144,13 @@ Cloudflare si le volume dépasse quelques milliers de requêtes par seconde.
 
 ## 7. Liste priorisée avant la mise en production
 
+### Suivi au 4 novembre 2026
+
+Corrigés : 1 à 6 et 8 à 13 (`fix/audit-production`, `fix/legal-pre-launch`), puis 12 et
+15 à 21 (`fix/audit-p2-p3`), plus 23 (dossiers en double déplacés hors du dépôt). Restent :
+6 (relecture juridique), 7 et 14 (demandent la préproduction), 22 (passage au clavier et au
+lecteur d'écran sur l'assistant et l'éditeur).
+
 ### P1 : avant les premiers clients
 
 1. **Remboursement d'un abonnement en double jamais retenté.**
