@@ -19,6 +19,7 @@ import {
 } from '@weboria/shared-types';
 import { Badge, Button, Field, IconTile, TextInput } from '@weboria/ui';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
+import { injectFocusLater } from '../core/focus';
 import { apiErrorMessage } from '../core/http-errors';
 import { DomainSuggestions } from '../domains/domain-suggestions';
 import { DomainsApi } from '../domains/domains-api';
@@ -207,7 +208,7 @@ type Selection =
           class="flex flex-col gap-2 rounded-card border bg-surface p-5 text-left transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           [class]="selection().kind === 'connect' ? 'border-primary' : 'border-line'"
           [attr.aria-pressed]="selection().kind === 'connect'"
-          (click)="selection.set({ kind: 'connect' })"
+          (click)="selectConnect()"
         >
           <vt-icon-tile icon="lucideExternalLink" />
           <span class="text-sm font-semibold">Déjà un domaine ?</span>
@@ -242,6 +243,7 @@ export class DomainStep {
   private readonly domains = inject(DomainsApi);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
+  private readonly focusLater = injectFocusLater();
 
   private readonly saved = this.store.answers().domain;
 
@@ -352,6 +354,12 @@ export class DomainStep {
     } finally {
       this.searching.set(false);
     }
+  }
+
+  /** Le champ du domaine s'affiche plus haut : le focus y va (clavier, lecteur d'écran). */
+  protected selectConnect(): void {
+    this.selection.set({ kind: 'connect' });
+    this.focusLater('#own-domain');
   }
 
   protected selectPurchase(hostname: string | null): void {

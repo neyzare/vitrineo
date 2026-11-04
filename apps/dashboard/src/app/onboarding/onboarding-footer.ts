@@ -60,7 +60,10 @@ export class OnboardingFooter {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex max-w-[720px] flex-col items-center gap-2 text-center' },
   template: `
-    <h1 class="font-display text-[28px] leading-tight font-bold tracking-tight lg:text-[38px]">
+    <h1
+      tabindex="-1"
+      class="font-display text-[28px] leading-tight font-bold tracking-tight focus:outline-none lg:text-[38px]"
+    >
       {{ title() }}
     </h1>
     <p class="text-base leading-normal text-muted lg:text-[17px]">{{ subtitle() }}</p>

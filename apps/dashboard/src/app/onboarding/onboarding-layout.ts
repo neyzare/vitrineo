@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NgIcon } from '@ng-icons/core';
-import { filter, map } from 'rxjs';
+import { filter, map, skip } from 'rxjs';
 import { cn } from '@weboria/ui';
 import { ONBOARDING_PATHS, ONBOARDING_STEP_LABELS, OnboardingStore } from './onboarding-store';
 
@@ -76,7 +84,9 @@ import { ONBOARDING_PATHS, ONBOARDING_STEP_LABELS, OnboardingStore } from './onb
         }
       </span>
     </header>
-    <router-outlet />
+    <main class="flex flex-1 flex-col">
+      <router-outlet />
+    </main>
   `,
 })
 export class OnboardingLayout {
@@ -91,6 +101,22 @@ export class OnboardingLayout {
     ),
     { initialValue: this.router.url },
   );
+
+  constructor() {
+    // Étape suivante ou précédente : le focus va sur son titre (sinon il reste sur un bouton
+    // disparu et le lecteur d'écran n'annonce rien). Pas à l'arrivée sur la page.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const injector = inject(Injector);
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() =>
+        afterNextRender(() => host.querySelector<HTMLElement>('main h1')?.focus(), { injector }),
+      );
+  }
 
   /** Étape affichée (1 à 5), d'après l'adresse. */
   protected readonly current = computed(() => {
@@ -113,7 +139,8 @@ export class OnboardingLayout {
     const current = this.current();
     return cn(
       'text-[13px]',
-      step === current ? 'font-semibold text-ink' : 'hidden font-medium md:inline',
+      // Masqué à l'écran sur mobile, jamais pour le lecteur d'écran.
+      step === current ? 'font-semibold text-ink' : 'sr-only font-medium md:not-sr-only',
       step < current ? 'text-ink' : step > current ? 'text-faint' : '',
     );
   }

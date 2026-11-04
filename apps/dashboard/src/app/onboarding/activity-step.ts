@@ -153,6 +153,7 @@ let nextId = 0;
                         vtButton
                         size="sm"
                         type="button"
+                        aria-label="Ajouter ce service"
                         (click)="addService(newService.value)"
                       >
                         Ajouter
@@ -162,6 +163,7 @@ let nextId = 0;
                     <button
                       #addButton
                       type="button"
+                      aria-label="Ajouter un service"
                       class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-dashed border-field-border bg-surface px-3.5 text-[13px] font-semibold text-ink-2 hover:bg-surface-hover"
                       (click)="adding.set(true)"
                     >
@@ -244,6 +246,7 @@ let nextId = 0;
                 variant="dark"
                 type="button"
                 class="mt-[25px]"
+                aria-label="Rechercher l’entreprise par son SIRET"
                 [attr.aria-disabled]="lookingUp() || null"
                 (click)="lookupSiret()"
               >
@@ -258,6 +261,8 @@ let nextId = 0;
                 Rechercher
               </button>
             </div>
+            <!-- Résultat de la recherche (affiché sous le SIRET), annoncé au lecteur d'écran. -->
+            <p class="sr-only" aria-live="polite">{{ siretHint() }}</p>
             <div class="grid gap-4 sm:grid-cols-2">
               <vt-field
                 label="Raison sociale"
@@ -382,6 +387,7 @@ export class ActivityStep {
   protected readonly servicesNote = signal<string | null>(null);
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     businessName: [this.saved.activity?.businessName ?? ''],
@@ -467,6 +473,17 @@ export class ActivityStep {
     this.focusAddButton();
   }
 
+  /** Focus sur le premier champ à corriger (la liste des services, faute de champ). */
+  private focusFirstIssue(): void {
+    afterNextRender(
+      () => {
+        const field = this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]');
+        (field ?? this.addButton()?.nativeElement)?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   private focusAddButton(): void {
     afterNextRender(() => this.addButton()?.nativeElement.focus(), { injector: this.injector });
   }
@@ -522,6 +539,7 @@ export class ActivityStep {
     this.legalIssues.set(schemaIssues(legalAnswersSchema, legal));
     if (Object.keys(this.activityIssues()).length || Object.keys(this.legalIssues()).length) {
       this.error.set('Certaines réponses sont à compléter.');
+      this.focusFirstIssue();
       return;
     }
     this.pending.set(true);

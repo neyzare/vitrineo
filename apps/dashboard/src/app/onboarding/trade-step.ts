@@ -80,6 +80,8 @@ function normalize(value: string): string {
 
       <div
         class="flex max-w-full gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-wrap lg:justify-center"
+        role="group"
+        aria-label="Catégories de métiers"
       >
         <button vtChip [selected]="category() === null" (click)="category.set(null)">Tous</button>
         @for (item of categories; track item.id) {
@@ -89,7 +91,13 @@ function normalize(value: string): string {
         }
       </div>
 
-      <div class="grid w-full max-w-[1040px] grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- Nombre de métiers affichés, annoncé quand la recherche ou la catégorie change. -->
+      <p class="sr-only" aria-live="polite">{{ resultLabel() }}</p>
+      <div
+        class="grid w-full max-w-[1040px] grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+        role="group"
+        aria-label="Métiers"
+      >
         @for (id of visible(); track id) {
           <button
             type="button"
@@ -189,6 +197,12 @@ export class TradeStep {
       if (category && trade.category !== category) return false;
       return !query || normalize(`${trade.label} ${trade.tagline}`).includes(query);
     });
+  });
+
+  protected readonly resultLabel = computed(() => {
+    const count = this.visible().length;
+    if (!this.query().trim() && !this.category()) return '';
+    return count > 1 ? `${count} métiers` : count ? '1 métier' : 'Aucun métier';
   });
 
   protected icon(id: TradeId): WeboriaIconName {
