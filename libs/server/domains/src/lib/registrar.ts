@@ -39,8 +39,11 @@ export interface DomainRegistrar {
     hostname: string,
     owner: RegistrantContact,
   ): Promise<{ cartId: string; priceCents: number }>;
-  /** Prix HT du panier, relu juste avant de payer (domaines premium, hausse de prix). */
-  cartPrice(cartId: string): Promise<number>;
+  /**
+   * Prix HT du panier, relu juste avant de payer (domaines premium, hausse de prix). `null` :
+   * panier expiré chez le registrar, à recréer.
+   */
+  cartPrice(cartId: string): Promise<number | null>;
   /** Le domaine est déjà sur notre compte (commande déjà passée, relance). */
   owns(hostname: string): Promise<boolean>;
   checkout(cartId: string): Promise<{ orderId: string }>;

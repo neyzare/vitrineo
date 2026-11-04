@@ -86,14 +86,22 @@ export class OvhRegistrar implements DomainRegistrar {
       label: 'OWNER_CONTACT',
       value: `/me/contact/${contact.id}`,
     });
-    return { cartId, priceCents: await this.cartPrice(cartId) };
+    const priceCents = await this.cartPrice(cartId);
+    if (priceCents === null)
+      throw new Error(`Panier OVH ${cartId} introuvable juste après sa création.`);
+    return { cartId, priceCents };
   }
 
-  async cartPrice(cartId: string): Promise<number> {
-    const summary = await this.client.get<{ prices: { withoutTax: { value: number } } }>(
-      `/order/cart/${cartId}/checkout`,
-    );
-    return centsOf(summary.prices.withoutTax.value);
+  async cartPrice(cartId: string): Promise<number | null> {
+    try {
+      const summary = await this.client.get<{ prices: { withoutTax: { value: number } } }>(
+        `/order/cart/${cartId}/checkout`,
+      );
+      return centsOf(summary.prices.withoutTax.value);
+    } catch (error) {
+      if (error instanceof OvhError && error.status === 404) return null;
+      throw error;
+    }
   }
 
   async owns(hostname: string): Promise<boolean> {

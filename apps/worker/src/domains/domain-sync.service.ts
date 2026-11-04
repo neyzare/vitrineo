@@ -135,28 +135,19 @@ export class DomainSyncService {
 
     let orderId = domain.registrarOrderId;
     if (!orderId) {
-      let cartId = domain.registrarCartId;
-      if (!cartId) {
-        // Nom pris entre le choix et le paiement : le droit de la formule est libéré.
-        const offer = await registrar.check(domain.hostname);
-        if (!offer.available) {
-          await this.fail(domain, 'Ce nom a été pris entre-temps : choisissez-en un autre.');
-          return;
-        }
-        const owner = await this.registrant(siteId);
-        if (!owner) {
-          await this.issue(domain, 'Mentions légales incomplètes : titulaire du domaine inconnu.');
-          return;
-        }
-        const cart = await registrar.createCart(domain.hostname, owner);
-        cartId = cart.cartId;
-        await this.prisma.domain.updateMany({
-          where: { id: domain.id, siteId },
-          data: { registrarCartId: cartId, lastIssue: null },
-        });
-      }
+      let cartId = domain.registrarCartId ?? (await this.createCart(domain));
+      if (!cartId) return;
       // Prix relu juste avant de payer : un domaine premium ou une hausse ne passe jamais.
-      const price = await registrar.cartPrice(cartId);
+      let price = await registrar.cartPrice(cartId);
+      if (price === null) {
+        // Panier expiré chez le registrar (commande restée en attente) : un nouveau panier.
+        this.logger.warn(`Panier ${cartId} du domaine ${domain.hostname} expiré : recréé.`);
+        cartId = await this.createCart(domain);
+        if (!cartId) return;
+        price = await registrar.cartPrice(cartId);
+        if (price === null)
+          throw new Error(`Panier ${cartId} introuvable juste après sa création.`);
+      }
       if (price > this.domains.priceCapCents) {
         await this.fail(domain, 'Prix du domaine au-dessus de ce que la formule inclut.');
         this.logger.warn(`Domaine ${domain.hostname} non commandé : ${price} centimes HT.`);
@@ -228,6 +219,31 @@ export class DomainSyncService {
       });
     });
     await this.enqueueCheck(siteId, domain.id);
+  }
+
+  /** Nouveau panier enregistré sur le domaine. `null` : commande abandonnée ou bloquée (motif posé). */
+  private async createCart(domain: {
+    id: string;
+    siteId: string;
+    hostname: string;
+  }): Promise<string | null> {
+    // Nom pris entre le choix et le paiement : le droit de la formule est libéré.
+    const offer = await this.domains.registrar.check(domain.hostname);
+    if (!offer.available) {
+      await this.fail(domain, 'Ce nom a été pris entre-temps : choisissez-en un autre.');
+      return null;
+    }
+    const owner = await this.registrant(domain.siteId);
+    if (!owner) {
+      await this.issue(domain, 'Mentions légales incomplètes : titulaire du domaine inconnu.');
+      return null;
+    }
+    const { cartId } = await this.domains.registrar.createCart(domain.hostname, owner);
+    await this.prisma.domain.updateMany({
+      where: { id: domain.id, siteId: domain.siteId },
+      data: { registrarCartId: cartId, lastIssue: null },
+    });
+    return cartId;
   }
 
   /**

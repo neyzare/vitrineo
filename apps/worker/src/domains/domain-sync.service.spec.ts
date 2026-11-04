@@ -199,6 +199,19 @@ describe('DomainSyncService.register', () => {
     );
   });
 
+  it('recrée un panier expiré chez le registrar, puis commande', async () => {
+    const { service, registrar, prisma } = setup({
+      domain: domainRow({ registrarCartId: 'cart-expire' }),
+    });
+    registrar.cartPrice.mockResolvedValueOnce(null);
+    await service.register(job);
+    expect(registrar.createCart).toHaveBeenCalledOnce();
+    expect(prisma.domain.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ registrarCartId: 'cart-1' }) }),
+    );
+    expect(registrar.checkout).toHaveBeenCalledWith('cart-1');
+  });
+
   it('ne rachète pas un domaine déjà à nous (commande perdue lors d’une tentative)', async () => {
     const { service, registrar } = setup({
       domain: domainRow({ registrarCartId: 'cart-1' }),
