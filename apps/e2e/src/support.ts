@@ -112,6 +112,22 @@ export async function waitForMail(
 }
 
 /**
+ * Confirme l'adresse du compte par le lien reçu dans Mailpit (sans le lien, aucune donnée de
+ * prospect n'est envoyée à cette adresse).
+ */
+export async function verifyEmail(request: APIRequestContext, email: string): Promise<void> {
+  const mail = await waitForMail(request, email, /^Confirmez votre adresse/);
+  const body = await request.get(`${MAILPIT_API}/message/${mail.ID}`);
+  const { Text } = (await body.json()) as { Text: string };
+  const token = decodeURIComponent(/jeton=([^\s&"<]+)/.exec(Text)?.[1] ?? '');
+  const verified = await request.post('http://localhost:3000/api/auth/email/verify', {
+    headers: { Origin: 'http://localhost:4200' },
+    data: { token },
+  });
+  expect(verified.ok()).toBe(true);
+}
+
+/**
  * Lien de la navigation principale du tableau de bord, sans recharger la page.
 
  */

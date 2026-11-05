@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { DEMO_SITES_PORT } from '../../playwright.demo.config';
-import { MAILPIT_API, nav, PASSWORD, waitForMail } from '../support';
+import { nav, PASSWORD, verifyEmail } from '../support';
 
 // Vidéo de démonstration de la landing : le parcours de l'e2e, au rythme d'une personne, avec un
 // pointeur visible (absent des vidéos Playwright) et une légende par étape.
@@ -191,15 +191,7 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await pause(page, 1200);
 
   // Adresse confirmée hors champ (lien reçu dans Mailpit) : pas de bandeau dans le tableau de bord.
-  const mail = await waitForMail(page.request, email, /^Confirmez votre adresse/);
-  const body = await page.request.get(`${MAILPIT_API}/message/${mail.ID}`);
-  const { Text } = (await body.json()) as { Text: string };
-  const token = decodeURIComponent(/jeton=([^\s&"<]+)/.exec(Text)?.[1] ?? '');
-  const verified = await page.request.post('http://localhost:3000/api/auth/email/verify', {
-    headers: { Origin: 'http://localhost:4200' },
-    data: { token },
-  });
-  expect(verified.ok()).toBe(true);
+  await verifyEmail(page.request, email);
 
   // Le prospect dans le tableau de bord
   await page.goto('/');

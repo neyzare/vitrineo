@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { MAILPIT_API, nav, newAccount, onboard, signUp, waitForMail } from './support';
+import { MAILPIT_API, nav, newAccount, onboard, signUp, verifyEmail, waitForMail } from './support';
 
 test('inscription, mise en ligne, demande de devis, prospect et e-mail', async ({
   page,
@@ -10,6 +10,7 @@ test('inscription, mise en ligne, demande de devis, prospect et e-mail', async (
 
   await test.step('inscription et assistant en 6 étapes', async () => {
     await signUp(page, account);
+    await verifyEmail(request, account.email);
     const siteUrl = await onboard(page, account);
     test.info().annotations.push({ type: 'site', description: siteUrl });
 
