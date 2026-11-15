@@ -17,6 +17,12 @@ import { NgIcon } from '@ng-icons/core';
 import {
   type ActivityStep as ActivityAnswers,
   activityStepSchema,
+  AUDIENCE_LABELS,
+  AUDIENCES,
+  type Audience,
+  TONE_LABELS,
+  TONES,
+  type Tone,
   deepEqual,
   isValidSiret,
   type LegalAnswers,
@@ -25,7 +31,7 @@ import {
   tradeDefinition,
 } from '@vitrio/site-schema';
 import { ONBOARDING_ERRORS } from '@vitrio/shared-types';
-import { Button, Field, Textarea, TextInput, Toggle } from '@vitrio/ui';
+import { Button, Field, Select, Textarea, TextInput, Toggle } from '@vitrio/ui';
 import { HttpErrorResponse } from '@angular/common/http';
 import { debounceTime } from 'rxjs';
 import { apiErrorMessage } from '../core/http-errors';
@@ -51,6 +57,7 @@ let nextId = 0;
     NgIcon,
     Button,
     Field,
+    Select,
     Textarea,
     TextInput,
     Toggle,
@@ -194,6 +201,73 @@ let nextId = 0;
               formControlName="highlight"
             ></textarea>
           </vt-field>
+
+          <details class="group rounded-field border border-line-soft">
+            <summary
+              class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 text-sm font-semibold [&::-webkit-details-marker]:hidden"
+            >
+              <span class="flex flex-col gap-0.5">
+                Pour un site plus personnel (facultatif)
+                <span class="text-[13px] font-normal text-muted"
+                  >Année de création, labels, clientèle, ton des textes</span
+                >
+              </span>
+              <ng-icon
+                name="lucideChevronDown"
+                size="16"
+                class="shrink-0 text-muted group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div class="flex flex-col gap-4 px-3.5 pb-4">
+              <vt-field
+                label="Année de création"
+                controlId="act-founded"
+                [error]="issue('foundedYear')"
+              >
+                <input
+                  vtInput
+                  id="act-founded"
+                  inputmode="numeric"
+                  maxlength="4"
+                  placeholder="2012"
+                  formControlName="foundedYear"
+                />
+              </vt-field>
+              <vt-field
+                label="Labels, certifications, diplômes"
+                hint="Un par ligne, 5 au plus. Ils sont cités tels quels : n’indiquez que ceux que vous détenez."
+                controlId="act-credentials"
+                [error]="credentialsIssue()"
+              >
+                <textarea
+                  vtTextarea
+                  id="act-credentials"
+                  rows="3"
+                  class="resize-none"
+                  formControlName="credentials"
+                ></textarea>
+              </vt-field>
+              <div class="grid gap-4 sm:grid-cols-2">
+                <vt-field label="Vos clients sont" controlId="act-audience">
+                  <select vtSelect id="act-audience" formControlName="audience">
+                    <option value="">Non précisé</option>
+                    @for (option of audiences; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </vt-field>
+                <vt-field label="Ton des textes" controlId="act-tone">
+                  <select vtSelect id="act-tone" formControlName="tone">
+                    <option value="">Au choix de l’IA</option>
+                    @for (option of tones; track option.value) {
+                      <option [value]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                </vt-field>
+              </div>
+            </div>
+          </details>
 
           @if (offersEmergency()) {
             <div class="flex items-center gap-2.5">
@@ -369,6 +443,11 @@ export class ActivityStep {
   private readonly router = inject(Router);
 
   protected readonly emergencyId = `act-emergency-${nextId++}`;
+  protected readonly audiences = AUDIENCES.map((value) => ({
+    value,
+    label: AUDIENCE_LABELS[value],
+  }));
+  protected readonly tones = TONES.map((value) => ({ value, label: TONE_LABELS[value] }));
   protected readonly trade = computed(() => this.store.answers().trade?.trade ?? null);
   protected readonly offersEmergency = computed(
     () => tradeDefinition(this.trade() ?? 'autre').emergency,
@@ -389,6 +468,10 @@ export class ActivityStep {
     zone: [this.saved.activity?.zone ?? ''],
     highlight: [this.saved.activity?.highlight ?? ''],
     emergency: [this.saved.activity?.emergency ?? false],
+    foundedYear: [this.saved.activity?.foundedYear?.toString() ?? ''],
+    credentials: [this.saved.activity?.credentials?.join('\n') ?? ''],
+    audience: [(this.saved.activity?.audience ?? '') as Audience | ''],
+    tone: [(this.saved.activity?.tone ?? '') as Tone | ''],
     legal: inject(NonNullableFormBuilder).group({
       siret: [this.saved.legal?.siret ?? ''],
       legalName: [this.saved.legal?.legalName ?? ''],
@@ -436,6 +519,14 @@ export class ActivityStep {
     const key = Object.keys(issues).find(
       (path) => path === 'services' || path.startsWith('services.'),
     );
+    return key ? issues[key] : undefined;
+  });
+
+  /** Première erreur sur un label (la liste est saisie dans un seul champ). */
+  protected readonly credentialsIssue = computed(() => {
+    if (!this.submitted()) return undefined;
+    const issues = this.activityIssues();
+    const key = Object.keys(issues).find((path) => path.startsWith('credentials'));
     return key ? issues[key] : undefined;
   });
 
@@ -571,6 +662,11 @@ export class ActivityStep {
 
   private activityValue(): ActivityAnswers {
     const value = this.form.getRawValue();
+    // Un label par ligne ; les lignes vides sont ignorées.
+    const credentials = value.credentials
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
     return {
       businessName: value.businessName,
       phone: value.phone,
@@ -578,6 +674,11 @@ export class ActivityStep {
       services: this.services(),
       highlight: value.highlight.trim() || undefined,
       emergency: this.offersEmergency() && value.emergency,
+      // Saisie non numérique : NaN, refusé par le schéma (« Année invalide »).
+      foundedYear: value.foundedYear.trim() ? Number(value.foundedYear) : undefined,
+      credentials: credentials.length ? credentials : undefined,
+      audience: value.audience || undefined,
+      tone: value.tone || undefined,
     };
   }
 
