@@ -45,12 +45,23 @@ photos d'ambiance (manifeste et `STOCK_IMAGES`, voir plus bas). Professions rég
 
 1. L'API crée l'`AiGeneration` (entrée : métier et activité, **jamais** SIRET, dirigeant,
    adresse ni téléphone) et enfile `generate-copy` (`jobId` = génération, 2 tentatives BullMQ).
-2. Le worker appelle Claude (SDK officiel, `ANTHROPIC_MODEL`) avec une sortie structurée dérivée
-   de `aiCopySchema`. La réponse est validée strictement : schéma Zod (longueurs), services
-   identiques à ceux saisis, aucune coordonnée (URL, e-mail, téléphone). Sinon, le modèle est
-   relancé avec les erreurs, **2 fois au plus** (`MAX_CALLS` = 3 appels).
-3. Tokens et coût (tarif `AI_PRICE_*_USD_PER_MTOK`) sont cumulés dans l'`AiGeneration` à chaque
-   appel et journalisés. Le worker n'écrit rien d'autre.
+2. Le worker appelle Claude (SDK officiel) avec une sortie structurée dérivée de
+   `aiCopyOutputSchema` : textes de base, À propos, atouts, déroulé (selon le métier), FAQ,
+   points forts, titres de section et composition. Le prompt système a deux parties
+   (`apps/worker/src/ai/prompts.ts`) : `stablePrompt` (règles, guide des sections, exemples),
+   identique pour tous les sites et **mise en cache** par l'API, puis `tradePrompt` (fiche du
+   métier, ton, blocs attendus). La réponse est validée par `checkCopy` :
+   - **bloquant** : schéma Zod (longueurs), services identiques à ceux saisis, blocs du métier
+     présents, aucune coordonnée, aucun label, chiffre ni ancienneté absent de la saisie
+     (`copy-quality.ts`) ;
+   - **qualité** : composition incohérente, formules creuses, superlatifs, répétitions, SEO.
+   Dans les deux cas le modèle est relancé avec les erreurs, **2 fois au plus** (`MAX_CALLS` =
+   3 appels). Au dernier appel, une copie sans erreur bloquante est gardée (sans composition si
+   c'est elle qui est incohérente).
+3. Tokens (cache compris), coût et modèle qui a répondu sont cumulés dans l'`AiGeneration` à
+   chaque appel et journalisés. Le coût suit la grille par modèle de `pricing.ts` (lecture et
+   écriture de cache comprises) ; `AI_PRICE_*_USD_PER_MTOK` n'est que le repli d'un modèle
+   absent de la grille. Le worker n'écrit rien d'autre.
 4. L'API construit le contenu du site de façon déterministe (`buildOnboardingContent`) : la
    copie IA ne fournit que des textes ; coordonnées et mentions légales viennent de la saisie.
    Échec, clé absente ou copie périmée (réponses modifiées depuis) : textes par défaut du métier.
@@ -58,6 +69,12 @@ photos d'ambiance (manifeste et `STOCK_IMAGES`, voir plus bas). Professions rég
 Saisies libres (« ce qui vous distingue », métier « autre ») : transmises dans un bloc
 `<donnees>` délimité, le prompt système précise qu'il s'agit de données, jamais d'instructions,
 et interdit d'inventer labels, prix, années d'expérience ou avis (publicité trompeuse).
+
+**Modèles** : `ANTHROPIC_MODEL` par défaut, ou un modèle par tâche (`AI_MODEL_SITE`,
+`AI_MODEL_CITY_PAGES`, `AI_MODEL_REPORT`, `AI_MODEL_REVIEW_REPLY`). `AI_FALLBACK_MODEL` est
+essayé une fois quand le modèle de la tâche est en panne (surcharge 529, erreur 5xx, délai
+dépassé, réseau), avant de rendre la main aux tentatives BullMQ. `AI_EFFORT` règle la
+profondeur de réflexion ; elle compte dans la limite de tokens de chaque appel (120 s au plus).
 
 **Coûts bornés** : `AI_GENERATIONS_PER_SITE` rédactions par site (5), coupe-circuit
 `AI_DAILY_GENERATION_LIMIT` par jour (500), un seul site en création par utilisateur, une
