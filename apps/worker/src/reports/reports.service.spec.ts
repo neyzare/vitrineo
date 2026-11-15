@@ -55,7 +55,9 @@ const VALID = {
 };
 
 class FakeWriter extends CopyWriter {
-  readonly model: string | null = 'claude-test';
+  modelFor(): string {
+    return 'claude-test';
+  }
   readonly calls: unknown[] = [];
   constructor(private readonly replies: (string | Error)[]) {
     super();
@@ -64,7 +66,13 @@ class FakeWriter extends CopyWriter {
     this.calls.push(request);
     const next = this.replies.shift() ?? new AiUnavailableError('fin');
     if (next instanceof Error) throw next;
-    return { text: next, inputTokens: 100, outputTokens: 50 };
+    return {
+      text: next,
+      model: 'claude-test',
+      inputTokens: 100,
+      outputTokens: 50,
+      costMicroUsd: 0,
+    };
   }
 }
 

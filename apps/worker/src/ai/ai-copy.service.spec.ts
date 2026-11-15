@@ -1,7 +1,5 @@
-import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '@vitrio/server-prisma';
 import type { AiCopyInput } from '@vitrio/site-schema';
-import type { WorkerEnv } from '../config/env';
 import { AiCopyService, checkCopy, MAX_CALLS } from './ai-copy.service';
 import { AiUnavailableError, type CopyReply, CopyWriter } from './copy-writer';
 import { COPY_EXAMPLES } from './examples';
@@ -82,12 +80,17 @@ const COPY = {
 
 const reply = (value: unknown): CopyReply => ({
   text: typeof value === 'string' ? value : JSON.stringify(value),
+  model: 'claude-test',
   inputTokens: 1_000,
   outputTokens: 500,
+  // 1 000 × 3 + 500 × 15 micro-dollars
+  costMicroUsd: 10_500,
 });
 
 class FakeWriter extends CopyWriter {
-  readonly model = 'claude-test';
+  modelFor(): string {
+    return 'claude-planned';
+  }
   readonly write = vi.fn<CopyWriter['write']>();
 }
 
@@ -101,15 +104,12 @@ function setup(status = 'QUEUED') {
         attempts: 0,
         inputTokens: 0,
         outputTokens: 0,
+        costMicroUsd: 0,
       }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
   };
-  const config = {
-    get: (key: keyof WorkerEnv) =>
-      ({ AI_PRICE_INPUT_USD_PER_MTOK: 3, AI_PRICE_OUTPUT_USD_PER_MTOK: 15 })[key as string],
-  } as unknown as ConfigService<WorkerEnv, true>;
-  const service = new AiCopyService(prisma as unknown as PrismaService, writer, config);
+  const service = new AiCopyService(prisma as unknown as PrismaService, writer);
   const lastUpdate = () => prisma.aiGeneration.updateMany.mock.calls.at(-1)?.[0].data;
   return { service, writer, prisma, lastUpdate };
 }
@@ -125,8 +125,9 @@ describe('AiCopyService', () => {
       attempts: 1,
       inputTokens: 1_000,
       outputTokens: 500,
-      // 1 000 × 3 + 500 × 15 micro-dollars
       costMicroUsd: 10_500,
+      // Le modèle qui a répondu remplace celui prévu au démarrage.
+      model: 'claude-test',
     });
   });
 

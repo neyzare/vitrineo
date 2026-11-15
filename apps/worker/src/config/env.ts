@@ -61,13 +61,22 @@ export const workerEnvSchema = z
     BILLING_GRACE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     /** Rédaction des textes à l'onboarding (API Claude). Vide : textes par défaut, sans IA. */
     ANTHROPIC_API_KEY: optionalString,
-    ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5'),
+    ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
+    /** Modèle propre à une tâche ; vide : ANTHROPIC_MODEL. */
+    AI_MODEL_SITE: optionalString,
+    AI_MODEL_CITY_PAGES: optionalString,
+    AI_MODEL_REPORT: optionalString,
+    AI_MODEL_REVIEW_REPLY: optionalString,
+    /** Modèle essayé une fois quand celui de la tâche est en panne (surcharge, 5xx, délai). */
+    AI_FALLBACK_MODEL: optionalString,
+    /** Profondeur de réflexion du modèle : plus haut, plus lent et plus cher. */
+    AI_EFFORT: z.enum(['low', 'medium', 'high']).default('medium'),
     /**
-     * Tarif du modèle en dollars par million de tokens, pour le coût journalisé de chaque
-     * génération. À tenir à jour avec la grille d'Anthropic quand ANTHROPIC_MODEL change.
+     * Tarif de repli en dollars par million de tokens, pour un modèle absent de la grille
+     * (`apps/worker/src/ai/pricing.ts`). Les modèles de la grille ont leur propre tarif.
      */
-    AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(3),
-    AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(15),
+    AI_PRICE_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(2),
+    AI_PRICE_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(10),
     /** Sentry (erreurs) : désactivé sans DSN. */
     SENTRY_DSN: optionalString.pipe(z.url().optional()),
     SENTRY_ENVIRONMENT: optionalString,

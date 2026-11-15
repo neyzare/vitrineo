@@ -46,6 +46,7 @@ export class ReviewReplyService {
     let draft: string | null = null;
     try {
       const reply = await this.writer.write({
+        task: 'reviewReply',
         system: REVIEW_SYSTEM_PROMPT,
         messages: [
           {
@@ -59,7 +60,8 @@ export class ReviewReplyService {
           },
         ],
         schema: reviewReplySchema,
-        maxTokens: 600,
+        // Réponse courte (600 tokens), plus la réflexion du modèle.
+        maxTokens: 2_500,
       });
       this.logger.log(
         `Brouillon de l'avis ${reviewId} : ${reply.inputTokens} tokens en entrée, ${reply.outputTokens} en sortie.`,

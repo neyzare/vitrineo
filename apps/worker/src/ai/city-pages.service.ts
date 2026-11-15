@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import type { GenerateCityPagesJob } from '@vitrio/server-queues';
 import {
@@ -10,12 +9,17 @@ import {
   citySlug,
 } from '@vitrio/site-schema';
 import { z } from 'zod';
-import type { WorkerEnv } from '../config/env';
 import { CONTACT_PATTERN, MAX_CALLS } from './ai-copy.service';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from './copy-writer';
 import { cityPagesSystemPrompt, cityPagesUserPrompt, correctionPrompt } from './prompts';
 
-type Usage = { attempts: number; inputTokens: number; outputTokens: number };
+type Usage = {
+  attempts: number;
+  inputTokens: number;
+  outputTokens: number;
+  costMicroUsd: number;
+  model?: string;
+};
 
 /**
  * Rédaction des pages par ville d'un site Premium (file `ai`) : appelle le modèle, valide
@@ -26,22 +30,23 @@ type Usage = { attempts: number; inputTokens: number; outputTokens: number };
 @Injectable()
 export class CityPagesService {
   private readonly logger = new Logger(CityPagesService.name);
-  private readonly priceInput: number;
-  private readonly priceOutput: number;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly writer: CopyWriter,
-    config: ConfigService<WorkerEnv, true>,
-  ) {
-    this.priceInput = config.get('AI_PRICE_INPUT_USD_PER_MTOK', { infer: true });
-    this.priceOutput = config.get('AI_PRICE_OUTPUT_USD_PER_MTOK', { infer: true });
-  }
+  ) {}
 
   async generate({ siteId, generationId }: GenerateCityPagesJob): Promise<void> {
     const generation = await this.prisma.cityPagesGeneration.findUnique({
       where: { id_siteId: { id: generationId, siteId } },
-      select: { status: true, input: true, attempts: true, inputTokens: true, outputTokens: true },
+      select: {
+        status: true,
+        input: true,
+        attempts: true,
+        inputTokens: true,
+        outputTokens: true,
+        costMicroUsd: true,
+      },
     });
     // Idempotent : un job rejoué après la fin ne rappelle pas le modèle.
     if (!generation || generation.status === 'SUCCEEDED' || generation.status === 'FAILED') return;
@@ -53,13 +58,14 @@ export class CityPagesService {
     const input = parsed.data;
     await this.prisma.cityPagesGeneration.updateMany({
       where: { id: generationId, siteId, status: { in: ['QUEUED', 'RUNNING'] } },
-      data: { status: 'RUNNING', startedAt: new Date(), model: this.writer.model },
+      data: { status: 'RUNNING', startedAt: new Date(), model: this.writer.modelFor('cityPages') },
     });
 
     const usage: Usage = {
       attempts: generation.attempts,
       inputTokens: generation.inputTokens,
       outputTokens: generation.outputTokens,
+      costMicroUsd: generation.costMicroUsd,
     };
     const system = cityPagesSystemPrompt(input);
     const messages: CopyMessage[] = [{ role: 'user', content: cityPagesUserPrompt(input) }];
@@ -68,11 +74,12 @@ export class CityPagesService {
       let reply;
       try {
         reply = await this.writer.write({
+          task: 'cityPages',
           system,
           messages,
           schema: cityPagesOutputSchema,
-          // Jusqu'à 10 pages d'environ 1 200 caractères.
-          maxTokens: 8_000,
+          // Jusqu'à 10 pages d'environ 1 200 caractères, plus la réflexion du modèle.
+          maxTokens: 14_000,
         });
       } catch (error) {
         if (error instanceof AiUnavailableError) {
@@ -85,6 +92,8 @@ export class CityPagesService {
       usage.attempts += 1;
       usage.inputTokens += reply.inputTokens;
       usage.outputTokens += reply.outputTokens;
+      usage.costMicroUsd += reply.costMicroUsd;
+      usage.model = reply.model;
       if (reply.refused) {
         await this.saveUsage(siteId, generationId, usage);
         await this.markFailed(siteId, generationId, 'Rédaction refusée par le modèle.');
@@ -131,17 +140,12 @@ export class CityPagesService {
     });
   }
 
-  private usageData(usage: Usage) {
-    return { ...usage, costMicroUsd: this.costMicroUsd(usage) };
-  }
-
-  /** Prix en dollars par million de tokens = micro-dollars par token. */
-  private costMicroUsd(usage: Usage): number {
-    return Math.round(usage.inputTokens * this.priceInput + usage.outputTokens * this.priceOutput);
+  private usageData(usage: Usage): Usage {
+    return usage;
   }
 
   private logCost(generationId: string, usage: Usage): void {
-    const cost = (this.costMicroUsd(usage) / 1_000_000).toFixed(4);
+    const cost = (usage.costMicroUsd / 1_000_000).toFixed(4);
     this.logger.log(
       `Pages par ville ${generationId} : ${usage.attempts} appel(s), ${usage.inputTokens} + ${usage.outputTokens} tokens, ${cost} $`,
     );

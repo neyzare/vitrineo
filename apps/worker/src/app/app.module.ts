@@ -201,9 +201,22 @@ import { SitesProcessor } from '../sites/sites.processor';
       inject: [ConfigService],
       useFactory: (config: ConfigService<WorkerEnv, true>) => {
         const apiKey = config.get('ANTHROPIC_API_KEY', { infer: true });
-        return apiKey
-          ? new ClaudeCopyWriter(apiKey, config.get('ANTHROPIC_MODEL', { infer: true }))
-          : new UnconfiguredCopyWriter();
+        if (!apiKey) return new UnconfiguredCopyWriter();
+        return new ClaudeCopyWriter(apiKey, {
+          model: config.get('ANTHROPIC_MODEL', { infer: true }),
+          taskModels: {
+            site: config.get('AI_MODEL_SITE', { infer: true }),
+            cityPages: config.get('AI_MODEL_CITY_PAGES', { infer: true }),
+            report: config.get('AI_MODEL_REPORT', { infer: true }),
+            reviewReply: config.get('AI_MODEL_REVIEW_REPLY', { infer: true }),
+          },
+          fallbackModel: config.get('AI_FALLBACK_MODEL', { infer: true }),
+          effort: config.get('AI_EFFORT', { infer: true }),
+          fallbackPrice: {
+            input: config.get('AI_PRICE_INPUT_USD_PER_MTOK', { infer: true }),
+            output: config.get('AI_PRICE_OUTPUT_USD_PER_MTOK', { infer: true }),
+          },
+        });
       },
     },
     AiCopyService,

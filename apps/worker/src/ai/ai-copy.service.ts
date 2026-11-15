@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Prisma, PrismaService } from '@vitrio/server-prisma';
 import type { GenerateCopyJob } from '@vitrio/server-queues';
 import {
@@ -13,10 +12,9 @@ import {
   requiredCopySections,
 } from '@vitrio/site-schema';
 import { z } from 'zod';
-import type { WorkerEnv } from '../config/env';
 import { inventedClaims, styleIssues } from './copy-quality';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from './copy-writer';
-import { correctionPrompt, systemPrompt, userPrompt } from './prompts';
+import { correctionPrompt, stablePrompt, tradePrompt, userPrompt } from './prompts';
 
 /** Appels au modèle par génération : le premier, puis 2 nouvelles tentatives sur réponse invalide. */
 export const MAX_CALLS = 3;
@@ -24,14 +22,26 @@ export const MAX_CALLS = 3;
 /** Coordonnées dans un texte rédigé : interdites (ajoutées par le site, jamais par l'IA). */
 export const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b|\+33/i;
 
-/** Longueur maximale d'une rédaction complète (textes, sections et composition), en tokens. */
-const MAX_TOKENS = 6_000;
+/**
+ * Longueur maximale d'une rédaction complète, en tokens : environ 5 000 pour les textes, les
+ * sections et la composition, le reste pour la réflexion du modèle (comptée dans la limite).
+ */
+const MAX_TOKENS = 12_000;
 
 /**
  * `acceptable` : la copie est publiable malgré les erreurs (composition incohérente, retirée :
  * celle par défaut du métier s'appliquera ; ou défauts de style). Elle relance le modèle, mais
  * est gardée si le dernier appel n'a pas mieux fait. Sans `acceptable`, l'erreur est bloquante.
  */
+/** Cumulé sur les tentatives du job : appels, tokens (cache compris), coût, dernier modèle. */
+type Usage = {
+  attempts: number;
+  inputTokens: number;
+  outputTokens: number;
+  costMicroUsd: number;
+  model?: string;
+};
+
 type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string; acceptable?: AiCopy };
 
 /**
@@ -42,22 +52,23 @@ type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string; acc
 @Injectable()
 export class AiCopyService {
   private readonly logger = new Logger(AiCopyService.name);
-  private readonly priceInput: number;
-  private readonly priceOutput: number;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly writer: CopyWriter,
-    config: ConfigService<WorkerEnv, true>,
-  ) {
-    this.priceInput = config.get('AI_PRICE_INPUT_USD_PER_MTOK', { infer: true });
-    this.priceOutput = config.get('AI_PRICE_OUTPUT_USD_PER_MTOK', { infer: true });
-  }
+  ) {}
 
   async generate({ siteId, generationId }: GenerateCopyJob): Promise<void> {
     const generation = await this.prisma.aiGeneration.findUnique({
       where: { id_siteId: { id: generationId, siteId } },
-      select: { status: true, input: true, attempts: true, inputTokens: true, outputTokens: true },
+      select: {
+        status: true,
+        input: true,
+        attempts: true,
+        inputTokens: true,
+        outputTokens: true,
+        costMicroUsd: true,
+      },
     });
     // Idempotent : un job rejoué après la fin ne rappelle pas le modèle.
     if (!generation || generation.status === 'SUCCEEDED' || generation.status === 'FAILED') return;
@@ -70,23 +81,32 @@ export class AiCopyService {
     const input = parsedInput.data;
     await this.prisma.aiGeneration.updateMany({
       where: { id: generationId, siteId, status: { in: ['QUEUED', 'RUNNING'] } },
-      data: { status: 'RUNNING', startedAt: new Date(), model: this.writer.model },
+      data: { status: 'RUNNING', startedAt: new Date(), model: this.writer.modelFor('site') },
     });
 
     // Cumulés sur les tentatives du job (un job rejoué après une panne garde les premiers appels).
-    const usage = {
+    const usage: Usage = {
       attempts: generation.attempts,
       inputTokens: generation.inputTokens,
       outputTokens: generation.outputTokens,
+      costMicroUsd: generation.costMicroUsd,
     };
-    const system = systemPrompt(input);
+    // Partie stable (règles, exemples) mise en cache par l'API, puis partie propre au site.
+    const cachedSystem = stablePrompt();
+    const system = tradePrompt(input);
     const messages: CopyMessage[] = [{ role: 'user', content: userPrompt(input) }];
     let lastErrors = '';
 
     for (let call = 0; call < MAX_CALLS; call++) {
       let reply;
       try {
-        reply = await this.writer.write({ system, messages, maxTokens: MAX_TOKENS });
+        reply = await this.writer.write({
+          task: 'site',
+          cachedSystem,
+          system,
+          messages,
+          maxTokens: MAX_TOKENS,
+        });
       } catch (error) {
         if (error instanceof AiUnavailableError) {
           await this.markFailed(siteId, generationId, error.message);
@@ -99,6 +119,9 @@ export class AiCopyService {
       usage.attempts += 1;
       usage.inputTokens += reply.inputTokens;
       usage.outputTokens += reply.outputTokens;
+      usage.costMicroUsd += reply.costMicroUsd;
+      // Modèle qui a réellement répondu (celui de secours après une panne).
+      usage.model = reply.model;
       if (reply.refused) {
         await this.saveUsage(siteId, generationId, usage);
         await this.markFailed(siteId, generationId, 'Rédaction refusée par le modèle.');
@@ -137,7 +160,7 @@ export class AiCopyService {
   private async succeed(
     siteId: string,
     generationId: string,
-    usage: { attempts: number; inputTokens: number; outputTokens: number },
+    usage: Usage,
     copy: AiCopy,
   ): Promise<void> {
     await this.prisma.aiGeneration.updateMany({
@@ -161,36 +184,20 @@ export class AiCopyService {
     });
   }
 
-  private async saveUsage(
-    siteId: string,
-    generationId: string,
-    usage: { attempts: number; inputTokens: number; outputTokens: number },
-  ): Promise<void> {
+  private async saveUsage(siteId: string, generationId: string, usage: Usage): Promise<void> {
     await this.prisma.aiGeneration.updateMany({
       where: { id: generationId, siteId },
       data: this.usageData(usage),
     });
   }
 
-  private usageData(usage: { attempts: number; inputTokens: number; outputTokens: number }) {
-    return {
-      attempts: usage.attempts,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      costMicroUsd: this.costMicroUsd(usage),
-    };
+  /** Cumul des appels ; `model` absent tant qu'aucun appel n'a répondu (la colonne garde le prévu). */
+  private usageData(usage: Usage): Usage {
+    return usage;
   }
 
-  /** Prix en dollars par million de tokens = micro-dollars par token. */
-  private costMicroUsd(usage: { inputTokens: number; outputTokens: number }): number {
-    return Math.round(usage.inputTokens * this.priceInput + usage.outputTokens * this.priceOutput);
-  }
-
-  private logCost(
-    generationId: string,
-    usage: { attempts: number; inputTokens: number; outputTokens: number },
-  ): void {
-    const cost = (this.costMicroUsd(usage) / 1_000_000).toFixed(4);
+  private logCost(generationId: string, usage: Usage): void {
+    const cost = (usage.costMicroUsd / 1_000_000).toFixed(4);
     this.logger.log(
       `Génération ${generationId} : ${usage.attempts} appel(s), ${usage.inputTokens} + ${usage.outputTokens} tokens, ${cost} $`,
     );

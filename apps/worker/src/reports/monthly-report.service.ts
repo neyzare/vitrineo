@@ -125,7 +125,7 @@ export class MonthlyReportService {
 
     const written = await this.write(siteId, data, existingKeys, pendingActions, finalAttempt);
     const report = written?.report ?? ruleReport(ruleContext);
-    const model = written ? this.writer.model : null;
+    const model = written ? this.writer.modelFor('report') : null;
 
     const reportId = await this.prisma.$transaction(async (tx) => {
       // Un rapport à la fois par site (deux lancements simultanés) : verrou, puis relecture.
@@ -227,10 +227,12 @@ export class MonthlyReportService {
     try {
       for (let call = 0; call < MAX_CALLS; call++) {
         const reply = await this.writer.write({
+          task: 'report',
           system: REPORT_SYSTEM_PROMPT,
           messages,
           schema: reportOutputSchema,
-          maxTokens: 2_500,
+          // Réponse d'environ 2 500 tokens, plus la réflexion du modèle.
+          maxTokens: 6_000,
         });
         inputTokens += reply.inputTokens;
         outputTokens += reply.outputTokens;

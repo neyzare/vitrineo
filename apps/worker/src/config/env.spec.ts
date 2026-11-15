@@ -22,7 +22,7 @@ describe('validateWorkerEnv', () => {
         BREVO_SMS_SENDER: '',
         CDN_PROVIDER: '',
       }),
-    ).toMatchObject({ ANTHROPIC_MODEL: 'claude-sonnet-5', CDN_PROVIDER: 'log' });
+    ).toMatchObject({ ANTHROPIC_MODEL: 'claude-sonnet-5-5', CDN_PROVIDER: 'log' });
   });
 
   it('exige les identifiants Cloudflare avec CDN_PROVIDER=cloudflare', () => {
