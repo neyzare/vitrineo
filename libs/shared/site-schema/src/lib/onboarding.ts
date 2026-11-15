@@ -196,6 +196,24 @@ export const legalAnswersSchema = z.object({
 });
 export type LegalAnswers = z.infer<typeof legalAnswersSchema>;
 
+/** Clientèle visée : oriente le vocabulaire des textes. */
+export const AUDIENCES = ['INDIVIDUALS', 'PROFESSIONALS', 'BOTH'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const AUDIENCE_LABELS: Readonly<Record<Audience, string>> = {
+  INDIVIDUALS: 'Des particuliers',
+  PROFESSIONALS: 'Des professionnels',
+  BOTH: 'Les deux',
+};
+
+/** Ton souhaité des textes (les métiers réglementés restent sobres quoi qu'il soit choisi). */
+export const TONES = ['WARM', 'SOBER', 'DYNAMIC'] as const;
+export type Tone = (typeof TONES)[number];
+export const TONE_LABELS: Readonly<Record<Tone, string>> = {
+  WARM: 'Chaleureux',
+  SOBER: 'Sobre',
+  DYNAMIC: 'Dynamique',
+};
+
 export const activityStepSchema = z.object({
   businessName: noLink(text(80)),
   phone: businessSchema.shape.phone,
@@ -208,6 +226,21 @@ export const activityStepSchema = z.object({
   /** « Ce qui vous distingue » : transmis à l'IA comme donnée, jamais comme consigne. */
   highlight: noLink(z.string().trim().max(400)).optional(),
   emergency: z.boolean(),
+  // Facultatifs (étape 26) : des faits déclarés que l'IA peut citer, mot pour mot.
+  /** Année de création de l'activité. */
+  foundedYear: z
+    .number()
+    .int()
+    .min(1900, 'Année invalide.')
+    .refine((year) => year <= new Date().getFullYear(), 'Cette année n’est pas encore passée.')
+    .optional(),
+  /** Labels, certifications et diplômes déclarés (« RGE », « Qualibat »), sous sa responsabilité. */
+  credentials: z
+    .array(noLink(text(60)))
+    .max(5)
+    .optional(),
+  audience: z.enum(AUDIENCES).optional(),
+  tone: z.enum(TONES).optional(),
 });
 export type ActivityStep = z.infer<typeof activityStepSchema>;
 
@@ -325,8 +358,9 @@ export const aiCopyInputSchema = z.object({
 export type AiCopyInput = z.infer<typeof aiCopyInputSchema>;
 
 export function aiCopyInput(answers: { trade: TradeStep; activity: ActivityStep }): AiCopyInput {
-  const { businessName, zone, services, highlight, emergency } = answers.activity;
-  return { trade: answers.trade, activity: { businessName, zone, services, highlight, emergency } };
+  // Tout sauf le téléphone ; les champs absents restent absents (comparaison des générations).
+  const { phone: _phone, ...activity } = answers.activity;
+  return { trade: answers.trade, activity };
 }
 
 /**
@@ -339,7 +373,11 @@ export const aiCopySchema = z.object({
     badge: text(80),
     title: text(90),
     subtitle: text(220),
+    /** Trois points forts courts sous le titre (étape 26). */
+    highlights: z.array(text(40)).max(3).optional(),
   }),
+  /** Titres des sections sans texte rédigé (étape 26). */
+  titles: z.object({ services: text(60), gallery: text(60), reviews: text(60) }).optional(),
   /** Une description par service, dans l'ordre des services saisis. */
   services: z
     .array(z.object({ title: text(60), description: text(200) }))
@@ -348,6 +386,35 @@ export const aiCopySchema = z.object({
   emergency: z.object({ title: text(80), text: text(300) }).optional(),
   area: z.object({ title: text(60), text: text(300) }).optional(),
   contact: z.object({ title: text(60), text: text(300) }),
+  // Sections de l'étape 26, absentes des générations antérieures.
+  about: z.object({ title: text(60), text: text(600) }).optional(),
+  benefits: z
+    .object({
+      title: text(60),
+      items: z
+        .array(z.object({ title: text(40), text: text(160) }))
+        .min(3)
+        .max(4),
+    })
+    .optional(),
+  process: z
+    .object({
+      title: text(60),
+      steps: z
+        .array(z.object({ title: text(50), text: text(200) }))
+        .min(3)
+        .max(5),
+    })
+    .optional(),
+  faq: z
+    .object({
+      title: text(60),
+      items: z
+        .array(z.object({ question: text(120), answer: text(400) }))
+        .min(4)
+        .max(6),
+    })
+    .optional(),
   /**
    * Composition proposée (étape 20) ; absente des générations antérieures. Une composition
    * devenue invalide (schéma qui évolue) est ignorée sans perdre les textes.
@@ -357,7 +424,22 @@ export const aiCopySchema = z.object({
 export type AiCopy = z.infer<typeof aiCopySchema>;
 
 /** Sortie demandée au modèle : les textes et, obligatoirement, la composition. */
-export const aiCopyOutputSchema = aiCopySchema.extend({ composition: compositionSchema });
+export const aiCopyOutputSchema = aiCopySchema.extend({
+  composition: compositionSchema,
+  hero: aiCopySchema.shape.hero.required(),
+  titles: aiCopySchema.shape.titles.unwrap(),
+  about: aiCopySchema.shape.about.unwrap(),
+  benefits: aiCopySchema.shape.benefits.unwrap(),
+  faq: aiCopySchema.shape.faq.unwrap(),
+});
+
+/** Sections que l'IA doit rédiger pour ce métier (le déroulé dépend de la catégorie). */
+export function requiredCopySections(trade: string): ('about' | 'benefits' | 'process' | 'faq')[] {
+  const sections = tradeSections(trade);
+  return (['about', 'benefits', 'process', 'faq'] as const).filter((type) =>
+    sections.includes(type),
+  );
+}
 
 // --- Construction du contenu -------------------------------------------------------
 
@@ -470,7 +552,7 @@ export function buildOnboardingContent(
             subtitle: written.hero.subtitle,
             primaryCta: CTA[definition.contactMode],
             secondaryCta: 'Appeler maintenant',
-            highlights: [],
+            highlights: written.hero.highlights ?? [],
           },
         ];
       case 'services':
@@ -479,7 +561,7 @@ export function buildOnboardingContent(
             id: ONBOARDING_SECTION_IDS.services,
             type,
             enabled: true,
-            title: 'Nos services',
+            title: written.titles?.services ?? 'Nos services',
             items: activity.services.map((title, index) => ({
               title,
               description:
@@ -506,7 +588,7 @@ export function buildOnboardingContent(
             id: ONBOARDING_SECTION_IDS.gallery,
             type,
             enabled: true,
-            title: 'Nos réalisations',
+            title: written.titles?.gallery ?? 'Nos réalisations',
             items: [],
           },
         ];
@@ -517,7 +599,7 @@ export function buildOnboardingContent(
             id: ONBOARDING_SECTION_IDS.reviews,
             type,
             enabled: true,
-            title: 'Ils nous font confiance',
+            title: written.titles?.reviews ?? 'Ils nous font confiance',
             items: [],
           },
         ];
@@ -529,24 +611,26 @@ export function buildOnboardingContent(
       }
       case 'contact':
         return [{ id: ONBOARDING_SECTION_IDS.contact, type, enabled: true, ...written.contact }];
-      case 'about':
+      case 'about': {
         // Sans IA : « ce qui vous distingue », tel que saisi. Rien à dire : pas de section.
-        return activity.highlight
-          ? [
-              {
-                id: ONBOARDING_SECTION_IDS.about,
-                type,
-                enabled: true,
-                title: 'À propos',
-                text: activity.highlight,
-              },
-            ]
-          : [];
+        const about =
+          written.about ??
+          (activity.highlight ? { title: 'À propos', text: activity.highlight } : undefined);
+        return about ? [{ id: ONBOARDING_SECTION_IDS.about, type, enabled: true, ...about }] : [];
+      }
+      // Jamais de texte générique : ces sections n'existent que rédigées (IA ou éditeur).
       case 'benefits':
+        return written.benefits
+          ? [{ id: ONBOARDING_SECTION_IDS.benefits, type, enabled: true, ...written.benefits }]
+          : [];
       case 'process':
+        return written.process
+          ? [{ id: ONBOARDING_SECTION_IDS.process, type, enabled: true, ...written.process }]
+          : [];
       case 'faq':
-        // Jamais de texte générique : ces sections n'existent que rédigées (IA ou éditeur).
-        return [];
+        return written.faq
+          ? [{ id: ONBOARDING_SECTION_IDS.faq, type, enabled: true, ...written.faq }]
+          : [];
       case 'legal':
         return [{ id: ONBOARDING_SECTION_IDS.legal, type, enabled: true }];
     }
