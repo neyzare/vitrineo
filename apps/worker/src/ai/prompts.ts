@@ -22,6 +22,8 @@ const COMPOSITION_GUIDE = [
   '  alternating (texte et photo en alternance, 2 à 4 services mis en avant). gallery : grid,',
   '  featured. reviews : cards, highlight (un avis en grand). area : chips, split. contact :',
   '  split (coordonnées et formulaire), centered (formulaire centré). emergency : banner.',
+  '  about (à propos) : text (texte seul), split (texte et photo). benefits (atouts) : cards,',
+  '  list. process (déroulé d’une intervention) : steps. faq : accordion.',
   '- pages : uniquement si l’activité le justifie (beaucoup de services différents, zone large,',
   '  besoin d’un contact dédié), 3 au plus, sinon une liste vide. Chaque page regroupe des types',
   '  déjà présents dans « sections », jamais l’en-tête. slug : minuscules, chiffres et tirets',
