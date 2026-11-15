@@ -529,6 +529,24 @@ export function buildOnboardingContent(
       }
       case 'contact':
         return [{ id: ONBOARDING_SECTION_IDS.contact, type, enabled: true, ...written.contact }];
+      case 'about':
+        // Sans IA : « ce qui vous distingue », tel que saisi. Rien à dire : pas de section.
+        return activity.highlight
+          ? [
+              {
+                id: ONBOARDING_SECTION_IDS.about,
+                type,
+                enabled: true,
+                title: 'À propos',
+                text: activity.highlight,
+              },
+            ]
+          : [];
+      case 'benefits':
+      case 'process':
+      case 'faq':
+        // Jamais de texte générique : ces sections n'existent que rédigées (IA ou éditeur).
+        return [];
       case 'legal':
         return [{ id: ONBOARDING_SECTION_IDS.legal, type, enabled: true }];
     }
@@ -568,7 +586,8 @@ export function siteComposition(
   if (!proposed || compositionIssues(proposed, allowed).length) return fallback;
   // Style conseillé par l'IA : seulement un style proposé de la formule Essentiel (un style Pro
   // présélectionné imposerait sa formule sans que le client l'ait choisi).
-  const essential = OFFERED_SITE_STYLES.includes(proposed.style) && styleAllowed(proposed.style, null);
+  const essential =
+    OFFERED_SITE_STYLES.includes(proposed.style) && styleAllowed(proposed.style, null);
   return essential ? proposed : { ...proposed, style: fallback.style };
 }
 

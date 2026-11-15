@@ -128,6 +128,11 @@ export const SECTION_VARIANTS = {
   reviews: ['cards', 'highlight'],
   area: ['chips', 'split'],
   contact: ['split', 'centered'],
+  // `text` d'abord : `split` demande une photo, et se replie sur `text` sans elle.
+  about: ['text', 'split'],
+  benefits: ['cards', 'list'],
+  process: ['steps'],
+  faq: ['accordion'],
   legal: ['default'],
 } as const;
 
@@ -220,6 +225,52 @@ export const contactSectionSchema = z.object({
   text: optionalText(300),
 });
 
+/** À propos : qui est le professionnel, en quelques phrases (paragraphes séparés par une ligne vide). */
+export const aboutSectionSchema = z.object({
+  ...sectionBase,
+  type: z.literal('about'),
+  variant: variant('about'),
+  title: text(60),
+  text: text(600),
+  image: mediaSchema.optional(),
+});
+
+/** Atouts : ce que le client y gagne, en quelques points. */
+export const benefitsSectionSchema = z.object({
+  ...sectionBase,
+  type: z.literal('benefits'),
+  variant: variant('benefits'),
+  title: text(60),
+  items: z
+    .array(z.object({ title: text(40), text: text(160) }))
+    .min(1)
+    .max(4),
+});
+
+/** Déroulé : les étapes d'une intervention ou d'un rendez-vous, dans l'ordre. */
+export const processSectionSchema = z.object({
+  ...sectionBase,
+  type: z.literal('process'),
+  variant: variant('process'),
+  title: text(60),
+  steps: z
+    .array(z.object({ title: text(50), text: text(200) }))
+    .min(1)
+    .max(5),
+});
+
+/** Questions fréquentes. */
+export const faqSectionSchema = z.object({
+  ...sectionBase,
+  type: z.literal('faq'),
+  variant: variant('faq'),
+  title: text(60),
+  items: z
+    .array(z.object({ question: text(120), answer: text(400) }))
+    .min(1)
+    .max(8),
+});
+
 /** Mentions légales et RGPD : obligatoires, générées depuis `business.legal`. */
 export const legalSectionSchema = z.object({
   ...sectionBase,
@@ -236,6 +287,10 @@ export const sectionSchema = z.discriminatedUnion('type', [
   reviewsSectionSchema,
   areaSectionSchema,
   contactSectionSchema,
+  aboutSectionSchema,
+  benefitsSectionSchema,
+  processSectionSchema,
+  faqSectionSchema,
   legalSectionSchema,
 ]);
 export type Section = z.infer<typeof sectionSchema>;
@@ -391,6 +446,7 @@ export function effectiveVariant<T extends SectionType>(section: SectionOf<T>): 
   const chosen: string | undefined = current.variant;
   if (!chosen || !variants.includes(chosen)) return fallback;
   if (current.type === 'hero' && chosen === 'photo' && !current.image) return fallback;
+  if (current.type === 'about' && chosen === 'split' && !current.image) return fallback;
   if (current.type === 'gallery' && chosen === 'featured' && current.items.length < 5) {
     return fallback;
   }

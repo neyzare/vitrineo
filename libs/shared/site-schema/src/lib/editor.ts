@@ -22,6 +22,10 @@ export const SECTION_LABELS: Readonly<Record<SectionType, string>> = {
   reviews: 'Avis Google',
   area: 'Zone d’intervention',
   contact: 'Contact et devis',
+  about: 'À propos',
+  benefits: 'Vos atouts',
+  process: 'Comment ça se passe',
+  faq: 'Questions fréquentes',
   legal: 'Mentions légales et RGPD',
 };
 
@@ -41,6 +45,10 @@ export const VARIANT_LABELS: Readonly<Record<string, string>> = {
   'area:split': 'communes en colonnes',
   'contact:split': 'coordonnées et formulaire',
   'contact:centered': 'formulaire centré',
+  'about:text': 'texte seul',
+  'about:split': 'texte et photo côte à côte',
+  'benefits:cards': 'en cartes',
+  'benefits:list': 'en liste',
 };
 
 /** Champs de `business` annoncés à part ; les autres forment les « Coordonnées ». */
@@ -243,6 +251,22 @@ const NEW_SECTIONS: Readonly<Record<ComposableSection, Record<string, unknown>>>
   reviews: { title: 'Ils nous font confiance', items: [] },
   area: { title: 'Zone d’intervention', cities: [] },
   contact: { title: 'Contactez-nous' },
+  about: {
+    title: 'À propos',
+    text: 'Présentez-vous en quelques phrases : votre parcours, votre façon de travailler.',
+  },
+  benefits: {
+    title: 'Pourquoi nous choisir',
+    items: [{ title: 'Votre atout', text: 'Expliquez ce que vos clients y gagnent.' }],
+  },
+  process: {
+    title: 'Comment ça se passe',
+    steps: [{ title: 'Première étape', text: 'Décrivez cette étape en une ou deux phrases.' }],
+  },
+  faq: {
+    title: 'Questions fréquentes',
+    items: [{ question: 'Votre question ?', answer: 'Votre réponse, en quelques phrases.' }],
+  },
 };
 
 /**

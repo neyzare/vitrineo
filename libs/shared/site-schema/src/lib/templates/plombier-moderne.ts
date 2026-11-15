@@ -82,6 +82,40 @@ export function plumberModernContent({
         title: 'Urgences 7j/7',
         text: `Fuite, dégât des eaux, WC bouché : nous intervenons 7 jours sur 7 sur ${city} et alentours.`,
       },
+      {
+        id: 'atouts',
+        type: 'benefits',
+        enabled: true,
+        title: 'Pourquoi nous appeler',
+        items: [
+          {
+            title: 'Un devis avant de commencer',
+            text: 'Le prix est annoncé et accepté avant toute intervention.',
+          },
+          {
+            title: 'Un chantier laissé propre',
+            text: 'Sols protégés, gravats emportés, pièce rendue comme à l’arrivée.',
+          },
+          {
+            title: 'Un seul interlocuteur',
+            text: 'La personne qui vous répond est celle qui vient chez vous.',
+          },
+        ],
+      },
+      {
+        id: 'deroule',
+        type: 'process',
+        enabled: true,
+        title: 'Comment ça se passe',
+        steps: [
+          {
+            title: 'Vous décrivez le problème',
+            text: 'Par téléphone ou avec le formulaire, photos bienvenues.',
+          },
+          { title: 'Nous chiffrons', text: 'Vous recevez un devis clair, sans engagement.' },
+          { title: 'Nous intervenons', text: 'À la date convenue, avec le matériel nécessaire.' },
+        ],
+      },
       { id: 'realisations', type: 'gallery', enabled: true, title: 'Nos réalisations', items: [] },
       {
         id: 'avis',
@@ -97,6 +131,27 @@ export function plumberModernContent({
         title: 'Zone d’intervention',
         text: `Nous intervenons à ${city} et dans les communes voisines.`,
         cities,
+      },
+      {
+        id: 'faq',
+        type: 'faq',
+        enabled: true,
+        title: 'Questions fréquentes',
+        items: [
+          {
+            question: 'Le devis est-il payant ?',
+            answer: 'Non. Le devis est gratuit et vous le recevez avant toute intervention.',
+          },
+          {
+            question: 'Que faire en attendant en cas de fuite ?',
+            answer:
+              'Coupez l’arrivée d’eau au compteur, puis appelez-nous : nous vous guidons au téléphone.',
+          },
+          {
+            question: 'Dans quelles communes vous déplacez-vous ?',
+            answer: `Nous intervenons à ${city} et dans les communes listées plus haut.`,
+          },
+        ],
       },
       {
         id: 'contact',

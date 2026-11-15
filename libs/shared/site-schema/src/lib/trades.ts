@@ -705,16 +705,23 @@ export function tradeDefinition(trade: string): TradeDefinition {
   return isTradeId(trade) ? TRADES[trade] : TRADES.autre;
 }
 
+/** Catégories où un « déroulé » a du sens (intervention, séance) : pas une boutique ni un restaurant. */
+const PROCESS_CATEGORIES: readonly TradeCategory[] = ['batiment', 'services', 'sante', 'sport'];
+
 /** Sections du site d'un métier, dans l'ordre d'affichage. */
 export function tradeSections(trade: string): SectionType[] {
   const definition = tradeDefinition(trade);
   return [
     'hero',
     'services',
+    'benefits',
     ...(definition.emergency ? (['emergency'] as const) : []),
+    'about',
+    ...(PROCESS_CATEGORIES.includes(definition.category) ? (['process'] as const) : []),
     ...(definition.gallery ? (['gallery'] as const) : []),
     'reviews',
     ...(definition.mobile ? (['area'] as const) : []),
+    'faq',
     'contact',
     'legal',
   ];

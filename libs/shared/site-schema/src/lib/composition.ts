@@ -24,6 +24,10 @@ export const COMPOSABLE_SECTIONS = [
   'reviews',
   'area',
   'contact',
+  'about',
+  'benefits',
+  'process',
+  'faq',
 ] as const;
 export type ComposableSection = (typeof COMPOSABLE_SECTIONS)[number];
 
@@ -36,6 +40,10 @@ export const ONBOARDING_SECTION_IDS: Readonly<Record<SectionType, string>> = {
   reviews: 'avis',
   area: 'zone',
   contact: 'contact',
+  about: 'a-propos',
+  benefits: 'atouts',
+  process: 'deroule',
+  faq: 'faq',
   legal: 'mentions-legales',
 };
 
@@ -48,6 +56,10 @@ const sectionChoiceSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reviews'), variant: z.enum(SECTION_VARIANTS.reviews) }),
   z.object({ type: z.literal('area'), variant: z.enum(SECTION_VARIANTS.area) }),
   z.object({ type: z.literal('contact'), variant: z.enum(SECTION_VARIANTS.contact) }),
+  z.object({ type: z.literal('about'), variant: z.enum(SECTION_VARIANTS.about) }),
+  z.object({ type: z.literal('benefits'), variant: z.enum(SECTION_VARIANTS.benefits) }),
+  z.object({ type: z.literal('process'), variant: z.enum(SECTION_VARIANTS.process) }),
+  z.object({ type: z.literal('faq'), variant: z.enum(SECTION_VARIANTS.faq) }),
 ]);
 
 export const compositionSchema = z.object({
@@ -146,6 +158,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'cards',
       area: 'chips',
       contact: 'split',
+      about: 'text',
+      benefits: 'cards',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   beaute: {
@@ -158,6 +174,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'highlight',
       area: 'chips',
       contact: 'centered',
+      about: 'split',
+      benefits: 'list',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   sante: {
@@ -170,6 +190,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'cards',
       area: 'split',
       contact: 'split',
+      about: 'text',
+      benefits: 'list',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   sport: {
@@ -182,6 +206,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'highlight',
       area: 'chips',
       contact: 'centered',
+      about: 'split',
+      benefits: 'cards',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   commerce: {
@@ -194,6 +222,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'cards',
       area: 'chips',
       contact: 'split',
+      about: 'split',
+      benefits: 'cards',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   restauration: {
@@ -206,6 +238,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'highlight',
       area: 'chips',
       contact: 'centered',
+      about: 'split',
+      benefits: 'list',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
   services: {
@@ -218,6 +254,10 @@ const CATEGORY_LAYOUTS: Readonly<Record<TradeCategory, DefaultLayout>> = {
       reviews: 'cards',
       area: 'split',
       contact: 'centered',
+      about: 'text',
+      benefits: 'list',
+      process: 'steps',
+      faq: 'accordion',
     },
   },
 };

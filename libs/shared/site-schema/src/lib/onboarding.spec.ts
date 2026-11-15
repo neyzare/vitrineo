@@ -107,7 +107,14 @@ describe('buildOnboardingContent', () => {
       },
       null,
     );
-    expect(content.sections.map((section) => section.type)).toEqual(tradeSections(trade));
+    // Atouts, déroulé et FAQ n'existent que rédigés (IA ou éditeur) : jamais de texte générique.
+    const unwritten = ['benefits', 'process', 'faq'];
+    expect(content.sections.map((section) => section.type)).toEqual(
+      tradeSections(trade).filter((type) => !unwritten.includes(type)),
+    );
+    expect(content.sections.find((section) => section.type === 'about')).toMatchObject({
+      text: activity.highlight,
+    });
   });
 
   it('reprend la copie de l’IA sans toucher aux coordonnées ni aux titres des services', () => {
