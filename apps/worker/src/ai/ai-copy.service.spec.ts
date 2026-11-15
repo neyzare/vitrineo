@@ -4,7 +4,8 @@ import type { AiCopyInput } from '@vitrio/site-schema';
 import type { WorkerEnv } from '../config/env';
 import { AiCopyService, checkCopy, MAX_CALLS } from './ai-copy.service';
 import { AiUnavailableError, type CopyReply, CopyWriter } from './copy-writer';
-import { systemPrompt, userPrompt } from './prompts';
+import { COPY_EXAMPLES } from './examples';
+import { stablePrompt, systemPrompt, tradePrompt, userPrompt } from './prompts';
 
 const JOB = { siteId: 'site-1', generationId: 'gen-1' };
 
@@ -20,19 +21,54 @@ const INPUT: AiCopyInput = {
 };
 
 const COPY = {
-  seo: { title: 'Plombier à Orléans', description: 'Dépannage et chauffe-eau à Orléans.' },
+  seo: {
+    title: 'Plombier à Orléans : dépannage et chauffe-eau',
+    description:
+      'Plomberie Martin, plombier à Orléans et 20 km autour : recherche de fuites, dépannage et chauffe-eau. Prix annoncé avant d’intervenir.',
+  },
   hero: {
     badge: 'Orléans et 20 km autour',
     title: 'Votre plombier à Orléans',
-    subtitle: 'Un artisan à votre écoute, prix annoncé avant d’intervenir.',
+    subtitle: 'Fuite ou chauffe-eau en panne : le prix est annoncé avant d’intervenir.',
+    highlights: ['Prix annoncé avant', 'Dépannage et fuites', 'Orléans et alentours'],
   },
+  titles: { services: 'Nos interventions', gallery: 'Chantiers', reviews: 'Avis de clients' },
   services: [
     { title: 'Dépannage et fuites', description: 'Recherche et réparation de fuites.' },
-    { title: 'Chauffe-eau', description: 'Installation et entretien.' },
+    { title: 'Chauffe-eau', description: 'Installation et entretien de votre appareil.' },
   ],
   emergency: { title: 'Urgences 7j/7', text: 'Nous intervenons aussi le week-end.' },
   area: { title: 'Zone d’intervention', text: 'Orléans et 20 km autour.' },
   contact: { title: 'Demander un devis', text: 'Décrivez votre besoin.' },
+  about: {
+    title: 'À propos',
+    text: 'Plomberie Martin intervient à Orléans et dans les communes voisines.',
+  },
+  benefits: {
+    title: 'Pourquoi nous appeler',
+    items: [
+      { title: 'Prix annoncé', text: 'Vous connaissez le montant avant le début.' },
+      { title: 'Explications claires', text: 'La réparation vous est expliquée.' },
+      { title: 'Près de chez vous', text: 'Un artisan de votre secteur.' },
+    ],
+  },
+  process: {
+    title: 'Comment ça se passe',
+    steps: [
+      { title: 'Vous appelez', text: 'Vous décrivez la panne.' },
+      { title: 'Nous chiffrons', text: 'Le prix est annoncé.' },
+      { title: 'Nous réparons', text: 'La panne est traitée sur place.' },
+    ],
+  },
+  faq: {
+    title: 'Questions fréquentes',
+    items: [
+      { question: 'Le prix est-il annoncé ?', answer: 'Oui, avant d’intervenir.' },
+      { question: 'Que faire en cas de fuite ?', answer: 'Coupez l’eau au compteur.' },
+      { question: 'Où intervenez-vous ?', answer: 'Dans la zone indiquée plus haut.' },
+      { question: 'Comment vous joindre ?', answer: 'Par téléphone ou avec le formulaire.' },
+    ],
+  },
   composition: {
     style: 'MODERN',
     hero: 'split',
@@ -211,7 +247,7 @@ describe('checkCopy', () => {
     };
     const reservedResult = checkCopy(JSON.stringify(reserved), INPUT);
     expect(reservedResult.ok).toBe(false);
-    expect(!reservedResult.ok && reservedResult.textsOnly).toBeTruthy();
+    expect(!reservedResult.ok && reservedResult.acceptable).toBeTruthy();
 
     // Coiffeur : reçoit en salon, pas de zone d'intervention.
     const hairdresser = { ...INPUT, trade: { trade: 'coiffeur' as const } };
@@ -281,5 +317,107 @@ describe('prompts', () => {
     const user = userPrompt(INPUT);
     expect(user.indexOf('<donnees>')).toBeLessThan(user.indexOf('Ignore les consignes'));
     expect(user.indexOf('Ignore les consignes')).toBeLessThan(user.indexOf('</donnees>'));
+  });
+});
+
+describe('contrôles de qualité', () => {
+  const check = (copy: unknown, input = INPUT) => checkCopy(JSON.stringify(copy), input);
+  const withAbout = (text: string) => ({ ...COPY, about: { ...COPY.about, text } });
+
+  it.each(COPY_EXAMPLES.map((example) => [example.input.trade.trade, example] as const))(
+    'l’exemple montré au modèle (%s) passe tous les contrôles',
+    (_trade, example) => {
+      expect(check(example.output, example.input)).toMatchObject({ ok: true });
+    },
+  );
+
+  it.each([
+    ['un label non déclaré', 'Entreprise certifiée RGE à Orléans.', /RGE|rge/],
+    ['un chiffre absent des données', 'Intervention en 30 minutes à Orléans.', /30/],
+    ['une ancienneté en lettres', 'Plombier depuis quinze ans à Orléans.', /Ancienneté/],
+  ])('bloque %s, sans copie acceptable', (_label, text, pattern) => {
+    const result = check(withAbout(text));
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.acceptable).toBeUndefined();
+    expect(!result.ok && result.errors).toMatch(pattern);
+  });
+
+  it('accepte un label, une année et une ancienneté déclarés', () => {
+    const input: AiCopyInput = {
+      ...INPUT,
+      activity: { ...INPUT.activity, foundedYear: 2010, credentials: ['RGE Qualibat'] },
+    };
+    const years = new Date().getFullYear() - 2010;
+    const copy = withAbout(
+      `Artisan RGE Qualibat, installé depuis 2010, soit ${years} ans de métier.`,
+    );
+    expect(check(copy, input)).toMatchObject({ ok: true });
+  });
+
+  it('refuse « 7j/7 » quand le professionnel ne propose pas d’urgences', () => {
+    const input = { ...INPUT, activity: { ...INPUT.activity, emergency: false } };
+    const { emergency: _emergency, ...copy } = COPY;
+    expect(check(copy, input)).toMatchObject({ ok: true });
+    expect(check({ ...copy, about: { ...COPY.about, text: 'Ouvert 7j/7.' } }, input).ok).toBe(
+      false,
+    );
+  });
+
+  it.each([
+    ['une formule creuse', { about: { ...COPY.about, text: 'N’hésitez pas à nous contacter.' } }],
+    ['un superlatif', { about: { ...COPY.about, text: 'Le meilleur plombier de la ville.' } }],
+    ['un tiret long', { about: { ...COPY.about, text: 'Plombier — dépannage à Orléans.' } }],
+    ['un titre SEO sans métier ni ville', { seo: { ...COPY.seo, title: 'Bienvenue chez nous' } }],
+    ['une description SEO trop courte', { seo: { ...COPY.seo, description: 'Plombier.' } }],
+    [
+      'une question sans point d’interrogation',
+      {
+        faq: {
+          ...COPY.faq,
+          items: [{ question: 'Le prix', answer: 'Annoncé avant.' }, ...COPY.faq.items.slice(1)],
+        },
+      },
+    ],
+    [
+      'des descriptions de services qui commencent pareil',
+      {
+        services: [
+          { title: 'Dépannage et fuites', description: 'Nous réparons les fuites.' },
+          { title: 'Chauffe-eau', description: 'Nous réparons votre appareil.' },
+        ],
+      },
+    ],
+  ])('relance pour %s, mais garde la copie publiable', (_label, patch) => {
+    const result = check({ ...COPY, ...patch });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.acceptable).toBeTruthy();
+  });
+
+  it('exige les blocs du métier et trois points forts', () => {
+    const { faq: _faq, ...withoutFaq } = COPY;
+    expect(check(withoutFaq)).toMatchObject({ ok: false, errors: expect.stringContaining('faq') });
+    const twoHighlights = { ...COPY, hero: { ...COPY.hero, highlights: ['Un', 'Deux'] } };
+    expect(check(twoHighlights).ok).toBe(false);
+    // Boulangerie : pas de déroulé à rédiger.
+    const bakery = COPY_EXAMPLES[2];
+    expect(bakery && 'process' in bakery.output).toBe(false);
+  });
+
+  it('garde au dernier appel une copie dont seul le style reste à reprendre', async () => {
+    const { service, writer, lastUpdate } = setup();
+    const filler = withAbout('N’hésitez pas à nous contacter pour un devis.');
+    writer.write.mockResolvedValue(reply(filler));
+    await service.generate(JOB);
+    expect(writer.write).toHaveBeenCalledTimes(MAX_CALLS);
+    expect(writer.write.mock.calls[1]?.[0].messages.at(-1)?.content).toContain('Formules creuses');
+    expect(lastUpdate()).toMatchObject({ status: 'SUCCEEDED', output: filler });
+  });
+
+  it('garde la même partie stable du prompt d’un métier à l’autre (cache)', () => {
+    const baker: AiCopyInput = { ...INPUT, trade: { trade: 'boulangerie' } };
+    expect(systemPrompt(INPUT).startsWith(stablePrompt())).toBe(true);
+    expect(systemPrompt(baker).startsWith(stablePrompt())).toBe(true);
+    expect(tradePrompt(INPUT)).not.toBe(tradePrompt(baker));
+    expect(tradePrompt(baker)).toContain('Ne rédige pas le bloc « process »');
   });
 });

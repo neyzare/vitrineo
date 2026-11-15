@@ -10,9 +10,11 @@ import {
   compositionSchema,
   composableSections,
   compositionIssues,
+  requiredCopySections,
 } from '@vitrio/site-schema';
 import { z } from 'zod';
 import type { WorkerEnv } from '../config/env';
+import { inventedClaims, styleIssues } from './copy-quality';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from './copy-writer';
 import { correctionPrompt, systemPrompt, userPrompt } from './prompts';
 
@@ -22,11 +24,15 @@ export const MAX_CALLS = 3;
 /** Coordonnées dans un texte rédigé : interdites (ajoutées par le site, jamais par l'IA). */
 export const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b|\+33/i;
 
+/** Longueur maximale d'une rédaction complète (textes, sections et composition), en tokens. */
+const MAX_TOKENS = 6_000;
+
 /**
- * `textsOnly` : les textes sont valides, seule la composition ne l'est pas. Au dernier appel,
- * ils sont gardés sans composition (celle par défaut du métier s'appliquera).
+ * `acceptable` : la copie est publiable malgré les erreurs (composition incohérente, retirée :
+ * celle par défaut du métier s'appliquera ; ou défauts de style). Elle relance le modèle, mais
+ * est gardée si le dernier appel n'a pas mieux fait. Sans `acceptable`, l'erreur est bloquante.
  */
-type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string; textsOnly?: AiCopy };
+type CheckResult = { ok: true; copy: AiCopy } | { ok: false; errors: string; acceptable?: AiCopy };
 
 /**
  * Rédaction des textes d'un site (file `ai`) : appelle le modèle, valide strictement la
@@ -80,7 +86,7 @@ export class AiCopyService {
     for (let call = 0; call < MAX_CALLS; call++) {
       let reply;
       try {
-        reply = await this.writer.write({ system, messages });
+        reply = await this.writer.write({ system, messages, maxTokens: MAX_TOKENS });
       } catch (error) {
         if (error instanceof AiUnavailableError) {
           await this.markFailed(siteId, generationId, error.message);
@@ -106,11 +112,11 @@ export class AiCopyService {
         return;
       }
       lastErrors = result.errors;
-      if (result.textsOnly && call === MAX_CALLS - 1) {
-        // Textes valides, composition toujours incohérente : les textes sont gardés, la
-        // composition par défaut du métier s'appliquera (jamais d'échec pour la composition).
-        this.logger.warn(`Génération ${generationId} : composition ignorée (${result.errors}).`);
-        await this.succeed(siteId, generationId, usage, result.textsOnly);
+      if (result.acceptable && call === MAX_CALLS - 1) {
+        // Rien de bloquant, mais des défauts restent (style, ou composition incohérente,
+        // remplacée par celle du métier) : la copie est gardée, jamais d'échec pour cela.
+        this.logger.warn(`Génération ${generationId} : gardée avec défauts (${result.errors}).`);
+        await this.succeed(siteId, generationId, usage, result.acceptable);
         return;
       }
       messages.push(
@@ -217,6 +223,10 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
       `services : exactement ${expected.length} éléments, dans l’ordre ${JSON.stringify(expected)}.`,
     );
   }
+  const missing = requiredCopySections(input.trade.trade).filter((type) => !copy[type]);
+  if (missing.length) errors.push(`Blocs manquants : ${missing.join(', ')}.`);
+  if (!copy.titles) errors.push('Bloc manquant : titles.');
+  if (copy.hero.highlights?.length !== 3) errors.push('hero.highlights : exactement 3 éléments.');
   // Titres des services exclus : ce sont ceux saisis, repris tels quels par l'API.
   const written = {
     ...copy,
@@ -226,16 +236,21 @@ export function checkCopy(text: string, input: AiCopyInput): CheckResult {
   if (CONTACT_PATTERN.test(JSON.stringify(written))) {
     errors.push('Aucune adresse web, adresse e-mail ni numéro de téléphone dans les textes.');
   }
+  errors.push(...inventedClaims(copy, input));
   if (errors.length) return { ok: false, errors: errors.join('\n') };
 
+  // Rien de bloquant à partir d'ici : composition et style relancent, sans faire échouer.
   const composition = compositionSchema.safeParse(proposed);
-  const issues = composition.success
+  const compositionErrors = composition.success
     ? compositionIssues(
         composition.data,
         composableSections(input.trade.trade, input.activity.emergency),
       )
     : [`composition : ${z.prettifyError(composition.error)}`];
-  return issues.length || !composition.success
-    ? { ok: false, errors: issues.join('\n'), textsOnly: copy }
-    : { ok: true, copy: { ...copy, composition: composition.data } };
+  const valid = composition.success && !compositionErrors.length ? composition.data : undefined;
+  const result: AiCopy = { ...copy, composition: valid };
+  const issues = [...compositionErrors, ...styleIssues(copy, input)];
+  return issues.length
+    ? { ok: false, errors: issues.join('\n'), acceptable: result }
+    : { ok: true, copy: result };
 }

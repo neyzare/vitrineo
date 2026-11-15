@@ -53,9 +53,9 @@ export class ClaudeCopyWriter extends CopyWriter {
   ) {
     super();
     // Aucune nouvelle tentative du SDK : chaque appel est payant, et le job BullMQ a ses
-    // propres tentatives (2). Pire cas d'un job : 3 appels × 45 s × 2, sous le délai d'expiration
-    // de l'API (15 min).
-    this.client = new Anthropic({ apiKey, maxRetries: 0, timeout: 45_000 });
+    // propres tentatives (2). Pire cas d'un job : 3 appels × 90 s × 2 = 9 min, sous le délai
+    // d'expiration de l'API (15 min). 90 s : une rédaction complète fait jusqu'à 6 000 tokens.
+    this.client = new Anthropic({ apiKey, maxRetries: 0, timeout: 90_000 });
   }
 
   async write(request: CopyRequest): Promise<CopyReply> {
