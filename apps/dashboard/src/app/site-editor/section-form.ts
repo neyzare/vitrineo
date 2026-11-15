@@ -22,7 +22,16 @@ import { PhotoField } from './photo-field';
 import { SiteEditorStore } from './site-editor-store';
 
 /** Limites affichées (identiques au schéma partagé, qui reste la seule vérification). */
-const MAX = { services: 12, gallery: 24, reviews: 6, highlights: 3, cities: 40 } as const;
+const MAX = {
+  services: 12,
+  gallery: 24,
+  reviews: 6,
+  highlights: 3,
+  cities: 40,
+  benefits: 4,
+  steps: 5,
+  faq: 8,
+} as const;
 
 /**
  * Textes et photos d'une section. Chaque saisie met à jour le brouillon (enregistré
@@ -107,6 +116,41 @@ export class SectionForm {
   }
   protected area(): SectionOf<'area'> {
     return this.section() as SectionOf<'area'>;
+  }
+
+  protected about(): SectionOf<'about'> {
+    return this.section() as SectionOf<'about'>;
+  }
+  protected benefits(): SectionOf<'benefits'> {
+    return this.section() as SectionOf<'benefits'>;
+  }
+  protected process(): SectionOf<'process'> {
+    return this.section() as SectionOf<'process'>;
+  }
+  protected faq(): SectionOf<'faq'> {
+    return this.section() as SectionOf<'faq'>;
+  }
+
+  /** Listes de textes (atouts, étapes, questions) : même logique, champ `items` ou `steps`. */
+  protected setEntry(key: 'items' | 'steps', index: number, values: Record<string, string>): void {
+    const list = this.entries(key);
+    const entry = list[index];
+    if (entry) this.patchList(key, replaceAt(list, index, { ...entry, ...values }));
+  }
+  protected addEntry(key: 'items' | 'steps', blank: Record<string, string>): void {
+    this.patchList(key, [...this.entries(key), blank]);
+  }
+  protected removeEntry(key: 'items' | 'steps', index: number): void {
+    this.patchList(key, removeAt(this.entries(key), index));
+  }
+  private entries(key: 'items' | 'steps'): Record<string, string>[] {
+    return ((this.section() as unknown as Record<string, unknown>)[key] ?? []) as Record<
+      string,
+      string
+    >[];
+  }
+  private patchList(key: 'items' | 'steps', list: Record<string, string>[]): void {
+    this.patch({ [key]: list } as Partial<Section>);
   }
 
   protected setHighlight(index: number, text: string): void {

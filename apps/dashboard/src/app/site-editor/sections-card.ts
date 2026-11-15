@@ -40,6 +40,14 @@ export function sectionHint(section: Section): string {
       return plural(section.cities.length, 'commune');
     case 'contact':
       return 'Relié à vos prospects';
+    case 'about':
+      return 'Votre présentation';
+    case 'benefits':
+      return plural(section.items.length, 'atout');
+    case 'process':
+      return plural(section.steps.length, 'étape');
+    case 'faq':
+      return plural(section.items.length, 'question');
     case 'legal':
       return 'Générées et tenues à jour';
   }

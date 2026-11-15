@@ -441,6 +441,264 @@
     </p>
   }
 
+  @case ('about') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="about().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    <vt-field label="Texte" [controlId]="id('text')" [error]="error('text')" #text>
+      <textarea
+        vtTextarea
+        rows="7"
+        [id]="id('text')"
+        maxlength="600"
+        [value]="about().text"
+        [attr.aria-describedby]="text.describedBy()"
+        [attr.aria-invalid]="!!error('text')"
+        (input)="patch({ text: value($event) })"
+      ></textarea>
+    </vt-field>
+    <p class="text-[13px] text-muted">Laissez une ligne vide pour changer de paragraphe.</p>
+    <vt-photo-field
+      [media]="about().image"
+      [bank]="stockPhotos()"
+      [enabled]="uploadsEnabled()"
+      (mediaChange)="patch($any({ image: $event }))"
+    />
+  }
+
+  @case ('benefits') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="benefits().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @for (item of benefits().items; track $index; let i = $index) {
+      <fieldset class="flex flex-col gap-3 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Atout {{ i + 1 }}</legend>
+        <vt-field
+          label="Titre"
+          [controlId]="id('items.' + i + '.title')"
+          [error]="error('items.' + i + '.title')"
+          #a
+        >
+          <input
+            vtInput
+            [id]="id('items.' + i + '.title')"
+            maxlength="40"
+            [value]="item.title"
+            [attr.aria-describedby]="a.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.title')"
+            (input)="setEntry('items', i, { title: value($event) })"
+          />
+        </vt-field>
+        <vt-field
+          label="Texte"
+          [controlId]="id('items.' + i + '.text')"
+          [error]="error('items.' + i + '.text')"
+          #b
+        >
+          <textarea
+            vtTextarea
+            rows="3"
+            [id]="id('items.' + i + '.text')"
+            maxlength="160"
+            [value]="item.text"
+            [attr.aria-describedby]="b.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.text')"
+            (input)="setEntry('items', i, { text: value($event) })"
+          ></textarea>
+        </vt-field>
+        @if (benefits().items.length > 1) {
+          <button
+            vtButton
+            variant="ghost"
+            size="sm"
+            class="self-start"
+            [attr.aria-label]="'Retirer l’atout ' + (i + 1)"
+            (click)="removeEntry('items', i)"
+          >
+            <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Retirer
+          </button>
+        }
+      </fieldset>
+    }
+    @if (benefits().items.length < max.benefits) {
+      <button
+        vtButton
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        (click)="addEntry('items', { title: '', text: '' })"
+      >
+        <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter un atout
+      </button>
+    }
+  }
+
+  @case ('process') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="process().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @for (item of process().steps; track $index; let i = $index) {
+      <fieldset class="flex flex-col gap-3 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Étape {{ i + 1 }}</legend>
+        <vt-field
+          label="Titre"
+          [controlId]="id('steps.' + i + '.title')"
+          [error]="error('steps.' + i + '.title')"
+          #a
+        >
+          <input
+            vtInput
+            [id]="id('steps.' + i + '.title')"
+            maxlength="50"
+            [value]="item.title"
+            [attr.aria-describedby]="a.describedBy()"
+            [attr.aria-invalid]="!!error('steps.' + i + '.title')"
+            (input)="setEntry('steps', i, { title: value($event) })"
+          />
+        </vt-field>
+        <vt-field
+          label="Texte"
+          [controlId]="id('steps.' + i + '.text')"
+          [error]="error('steps.' + i + '.text')"
+          #b
+        >
+          <textarea
+            vtTextarea
+            rows="3"
+            [id]="id('steps.' + i + '.text')"
+            maxlength="200"
+            [value]="item.text"
+            [attr.aria-describedby]="b.describedBy()"
+            [attr.aria-invalid]="!!error('steps.' + i + '.text')"
+            (input)="setEntry('steps', i, { text: value($event) })"
+          ></textarea>
+        </vt-field>
+        @if (process().steps.length > 1) {
+          <button
+            vtButton
+            variant="ghost"
+            size="sm"
+            class="self-start"
+            [attr.aria-label]="'Retirer l’étape ' + (i + 1)"
+            (click)="removeEntry('steps', i)"
+          >
+            <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Retirer
+          </button>
+        }
+      </fieldset>
+    }
+    @if (process().steps.length < max.steps) {
+      <button
+        vtButton
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        (click)="addEntry('steps', { title: '', text: '' })"
+      >
+        <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter une étape
+      </button>
+    }
+  }
+
+  @case ('faq') {
+    <vt-field label="Titre de la section" [controlId]="id('title')" [error]="error('title')" #title>
+      <input
+        vtInput
+        [id]="id('title')"
+        maxlength="60"
+        [value]="faq().title"
+        [attr.aria-describedby]="title.describedBy()"
+        [attr.aria-invalid]="!!error('title')"
+        (input)="patch({ title: value($event) })"
+      />
+    </vt-field>
+    @for (item of faq().items; track $index; let i = $index) {
+      <fieldset class="flex flex-col gap-3 rounded-tile border border-line p-3.5">
+        <legend class="px-1 text-[13px] font-semibold text-ink-2">Question {{ i + 1 }}</legend>
+        <vt-field
+          label="Question"
+          [controlId]="id('items.' + i + '.question')"
+          [error]="error('items.' + i + '.question')"
+          #a
+        >
+          <input
+            vtInput
+            [id]="id('items.' + i + '.question')"
+            maxlength="120"
+            [value]="item.question"
+            [attr.aria-describedby]="a.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.question')"
+            (input)="setEntry('items', i, { question: value($event) })"
+          />
+        </vt-field>
+        <vt-field
+          label="Réponse"
+          [controlId]="id('items.' + i + '.answer')"
+          [error]="error('items.' + i + '.answer')"
+          #b
+        >
+          <textarea
+            vtTextarea
+            rows="3"
+            [id]="id('items.' + i + '.answer')"
+            maxlength="400"
+            [value]="item.answer"
+            [attr.aria-describedby]="b.describedBy()"
+            [attr.aria-invalid]="!!error('items.' + i + '.answer')"
+            (input)="setEntry('items', i, { answer: value($event) })"
+          ></textarea>
+        </vt-field>
+        @if (faq().items.length > 1) {
+          <button
+            vtButton
+            variant="ghost"
+            size="sm"
+            class="self-start"
+            [attr.aria-label]="'Retirer la question ' + (i + 1)"
+            (click)="removeEntry('items', i)"
+          >
+            <ng-icon name="lucideTrash2" size="14" aria-hidden="true" />Retirer
+          </button>
+        }
+      </fieldset>
+    }
+    @if (faq().items.length < max.faq) {
+      <button
+        vtButton
+        variant="secondary"
+        size="sm"
+        class="self-start"
+        (click)="addEntry('items', { question: '', answer: '' })"
+      >
+        <ng-icon name="lucidePlus" size="14" aria-hidden="true" />Ajouter une question
+      </button>
+    }
+  }
+
   @case ('legal') {
     <p class="text-[13px] text-muted">
       Les mentions légales et la politique de confidentialité sont générées à partir de vos
