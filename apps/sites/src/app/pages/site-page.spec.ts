@@ -61,7 +61,12 @@ const regions = (element: HTMLElement) =>
 
 describe('Site multipage', () => {
   it('répartit les sections entre l’accueil et les pages', () => {
-    expect(regions(render(HomePage, multiPageSite(true)))).toEqual(['accueil']);
+    expect(regions(render(HomePage, multiPageSite(true)))).toEqual([
+      'accueil',
+      'atouts',
+      'deroule',
+      'faq',
+    ]);
     const contact = render(SitePage, multiPageSite(true), 'contact');
     expect(contact.querySelector('h1')?.textContent).toContain('Contact');
     expect(contact.querySelector('nav[aria-label="Fil d’Ariane"]')).not.toBeNull();
@@ -72,7 +77,10 @@ describe('Site multipage', () => {
     expect(regions(render(HomePage, multiPageSite(false)))).toEqual([
       'accueil',
       'services',
+      'atouts',
+      'deroule',
       'zone',
+      'faq',
       'contact',
     ]);
   });

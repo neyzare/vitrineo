@@ -42,7 +42,7 @@ describe('Pages d’un site', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Votre plombier à Orléans');
     const ids = [...page.querySelectorAll('[role="region"]')].map((element) => element.id);
     // Urgences désactivées, réalisations et avis vides : absents.
-    expect(ids).toEqual(['accueil', 'services', 'zone', 'contact']);
+    expect(ids).toEqual(['accueil', 'services', 'atouts', 'deroule', 'zone', 'faq', 'contact']);
   });
 
   it('propose un formulaire de demande envoyé au domaine du site, sans champ de site', () => {
