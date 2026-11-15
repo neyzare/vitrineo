@@ -16,6 +16,7 @@ import {
   type Business,
   businessSchema,
   mediaSchema,
+  SECTION_VARIANTS,
   type SectionInput,
   SITE_CONTENT_VERSION,
   type SiteContent,
@@ -23,6 +24,7 @@ import {
   type SitePage,
 } from './site-content.schema';
 import {
+  COMPOSABLE_SECTIONS,
   composableSections,
   type Composition,
   compositionIssues,
@@ -431,6 +433,28 @@ export const aiCopyOutputSchema = aiCopySchema.extend({
   about: aiCopySchema.shape.about.unwrap(),
   benefits: aiCopySchema.shape.benefits.unwrap(),
   faq: aiCopySchema.shape.faq.unwrap(),
+});
+
+/**
+ * Schéma transmis à l'API comme format de sortie : les mêmes textes, mais une composition
+ * décrite sans union ni motif. L'API refuse un schéma trop gros (« compiled grammar is too
+ * large ») : l'union des sections par disposition et le motif des adresses de page le
+ * faisaient dépasser. Rien n'est perdu, `checkCopy` revalide tout avec `compositionSchema`.
+ */
+export const aiCopyWireSchema = aiCopyOutputSchema.extend({
+  composition: z.object({
+    style: z.enum(SITE_STYLES),
+    hero: z.enum(SECTION_VARIANTS.hero),
+    sections: z.array(z.object({ type: z.enum(COMPOSABLE_SECTIONS), variant: z.string() })),
+    pages: z.array(
+      z.object({
+        slug: z.string(),
+        title: z.string(),
+        description: z.string(),
+        sections: z.array(z.enum(COMPOSABLE_SECTIONS)),
+      }),
+    ),
+  }),
 });
 
 /** Sections que l'IA doit rédiger pour ce métier (le déroulé dépend de la catégorie). */
