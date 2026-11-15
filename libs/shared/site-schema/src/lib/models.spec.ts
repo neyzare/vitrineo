@@ -19,6 +19,9 @@ describe('modèles de sites', () => {
     expect(siteContentSchema.safeParse(content).success).toBe(true);
     const hero = content.sections.find((section) => section.type === 'hero');
     expect(hero?.variant).toBe(model.composition.hero);
+    // Le site d'exemple montre les sections rédigées (étape 26), comme un site rédigé par l'IA.
+    const types = content.sections.map((section) => section.type);
+    expect(types).toEqual(expect.arrayContaining(['about', 'benefits', 'faq']));
   });
 
   it('adapte la composition au métier (un coiffeur n’a ni urgences ni zone)', () => {

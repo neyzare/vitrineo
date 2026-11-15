@@ -48,6 +48,10 @@ export function modelSampleContent(
       description: sample.services[index] ?? service.description,
     })),
     contact: { ...base.contact, text: sample.contact },
+    about: sample.about,
+    benefits: sample.benefits,
+    process: sample.process,
+    faq: sample.faq,
   };
   const content = buildOnboardingContent(
     {
@@ -168,6 +172,11 @@ interface SampleCopy {
   /** Présentation de l'entreprise (description SEO, reprise en introduction). */
   statement: string;
   contact: string;
+  about: NonNullable<AiCopy['about']>;
+  benefits: NonNullable<AiCopy['benefits']>;
+  /** Seulement pour les métiers qui ont un déroulé (`tradeSections`). */
+  process?: AiCopy['process'];
+  faq: NonNullable<AiCopy['faq']>;
   hours: Business['hours'];
 }
 
@@ -204,6 +213,63 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
       'Artisan plombier installé à Tours depuis 2009, nous intervenons chez les particuliers et les professionnels, avec un devis détaillé avant chaque intervention.',
     contact:
       'Une fuite, un projet ? Décrivez-nous la situation : nous vous rappelons dans l’heure.',
+    about: {
+      title: 'Un artisan de Tours, depuis 2009',
+      text: 'Plomberie Morel est une entreprise artisanale installée à Tours depuis 2009. Nous intervenons chez les particuliers comme chez les professionnels, pour un dépannage ou pour un chantier complet.\n\nNotre façon de travailler tient en trois points : un devis détaillé avant de commencer, des explications claires, et un chantier rendu propre.',
+    },
+    benefits: {
+      title: 'Pourquoi nous appeler',
+      items: [
+        {
+          title: 'Un devis avant de commencer',
+          text: 'Vous connaissez le prix avant toute intervention, sans mauvaise surprise.',
+        },
+        {
+          title: 'Un chantier rendu propre',
+          text: 'Sols protégés et lieux nettoyés avant notre départ.',
+        },
+        {
+          title: 'Un seul interlocuteur',
+          text: 'La même équipe du premier appel à la fin des travaux.',
+        },
+      ],
+    },
+    process: {
+      title: 'Comment se passe une intervention',
+      steps: [
+        {
+          title: 'Vous décrivez la situation',
+          text: 'Par téléphone ou avec le formulaire, photos bienvenues.',
+        },
+        {
+          title: 'Nous chiffrons',
+          text: 'Vous recevez un devis détaillé, à valider avant le début.',
+        },
+        {
+          title: 'Nous intervenons',
+          text: 'Réparation, vérification, puis explication de ce qui a été fait.',
+        },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Le devis est-il payant ?',
+          answer: 'Non. Il est gratuit et remis avant chaque intervention.',
+        },
+        {
+          question: 'Que faire en attendant en cas de fuite ?',
+          answer:
+            'Coupez l’arrivée d’eau au compteur, puis appelez-nous : nous vous guidons au téléphone.',
+        },
+        {
+          question: 'Intervenez-vous chez les professionnels ?',
+          answer: 'Oui, commerces, bureaux et copropriétés font partie de nos clients.',
+        },
+        { question: 'Jusqu’où vous déplacez-vous ?', answer: 'À Tours et dans un rayon de 30 km.' },
+      ],
+    },
     hours: WEEK,
   },
   eclat: {
@@ -221,6 +287,49 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Salon de coiffure indépendant au cœur de Nantes, Camille et son équipe imaginent des coupes et des couleurs faciles à vivre.',
     contact: 'Réservez votre moment : nous vous confirmons votre rendez-vous dans la journée.',
+    about: {
+      title: 'Le salon',
+      text: 'Salon Camille est un salon de coiffure indépendant, au cœur du quartier Graslin à Nantes. Camille et son équipe y imaginent des coupes et des couleurs faciles à vivre.\n\nChaque rendez-vous commence par un échange : vos habitudes, le temps que vous consacrez à vos cheveux, l’effet que vous recherchez.',
+    },
+    benefits: {
+      title: 'Ce qui change tout',
+      items: [
+        {
+          title: 'Un vrai diagnostic',
+          text: 'On regarde vos cheveux et votre quotidien avant de sortir les ciseaux.',
+        },
+        {
+          title: 'Des couleurs travaillées à la main',
+          text: 'Des nuances naturelles, posées mèche après mèche.',
+        },
+        {
+          title: 'Du temps pour vous',
+          text: 'Un rendez-vous sans précipitation, dans un salon lumineux.',
+        },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Comment prendre rendez-vous ?',
+          answer:
+            'Avec le formulaire de cette page ou par téléphone : nous confirmons dans la journée.',
+        },
+        {
+          question: 'Faut-il un rendez-vous avant une première couleur ?',
+          answer: 'Oui, un court échange au salon permet de choisir la nuance et la technique.',
+        },
+        {
+          question: 'Comment entretenir ma couleur ?',
+          answer: 'Nous vous indiquons les soins adaptés à vos cheveux en fin de rendez-vous.',
+        },
+        {
+          question: 'Coiffez-vous pour les mariages ?',
+          answer: 'Oui, avec un essai au salon avant le jour J.',
+        },
+      ],
+    },
     hours: SALON,
   },
   clair: {
@@ -238,6 +347,62 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Ostéopathe diplômée, installée à Rennes, je reçois en cabinet sur rendez-vous et prends le temps de comprendre l’origine de vos douleurs.',
     contact: 'Indiquez vos disponibilités : je vous propose un créneau rapidement.',
+    about: {
+      title: 'Le cabinet',
+      text: 'Le cabinet Durieux est situé dans le centre de Rennes. Il est accessible aux poussettes et aux personnes à mobilité réduite, et reçoit sur rendez-vous.\n\nChaque consultation commence par un temps d’échange, pour comprendre votre demande avant tout geste.',
+    },
+    benefits: {
+      title: 'Votre consultation',
+      items: [
+        {
+          title: 'Un temps d’écoute',
+          text: 'La séance débute par un échange sur votre demande et vos antécédents.',
+        },
+        {
+          title: 'Des techniques douces',
+          text: 'Adaptées à l’âge et à la situation de chaque patient.',
+        },
+        { title: 'Un cabinet accessible', text: 'En centre-ville, de plain-pied.' },
+      ],
+    },
+    process: {
+      title: 'Votre première consultation',
+      steps: [
+        {
+          title: 'Vous prenez rendez-vous',
+          text: 'Par téléphone ou avec le formulaire, en indiquant vos disponibilités.',
+        },
+        {
+          title: 'Nous échangeons',
+          text: 'Motif de la consultation, antécédents, examens éventuels.',
+        },
+        {
+          title: 'La séance',
+          text: 'Des techniques manuelles douces, puis des conseils pour la suite.',
+        },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Comment se déroule une consultation ?',
+          answer: 'Un échange, un examen, puis le traitement manuel et quelques conseils.',
+        },
+        {
+          question: 'Quelle tenue prévoir ?',
+          answer: 'Une tenue souple dans laquelle vous êtes à l’aise.',
+        },
+        {
+          question: 'Recevez-vous les nourrissons ?',
+          answer: 'Oui, avec des techniques adaptées aux tout-petits.',
+        },
+        {
+          question: 'Que faut-il apporter ?',
+          answer: 'Vos examens récents et comptes rendus, si vous en avez.',
+        },
+      ],
+    },
     hours: WEEK,
   },
   editorial: {
@@ -255,6 +420,54 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Depuis dix ans, Mercier Informatique accompagne les foyers et les TPE lyonnaises avec un principe : un devis clair et des solutions qui durent.',
     contact: 'Expliquez-nous votre problème : nous vous répondons sous deux heures ouvrées.',
+    about: {
+      title: 'Mercier Informatique',
+      text: 'Depuis dix ans, Mercier Informatique accompagne les foyers et les petites entreprises de Lyon et de la Métropole.\n\nNotre principe : expliquer sans jargon, annoncer le prix avant d’intervenir, et laisser une installation que vous comprenez.',
+    },
+    benefits: {
+      title: 'Notre façon de travailler',
+      items: [
+        { title: 'Des explications claires', text: 'Vous savez ce qui a été fait et pourquoi.' },
+        {
+          title: 'Un devis avant d’intervenir',
+          text: 'Le prix est annoncé et validé au préalable.',
+        },
+        { title: 'Chez vous ou à distance', text: 'Selon la panne et ce qui vous arrange.' },
+      ],
+    },
+    process: {
+      title: 'Comment ça se passe',
+      steps: [
+        { title: 'Vous décrivez le problème', text: 'Par téléphone ou avec le formulaire.' },
+        {
+          title: 'Nous posons un diagnostic',
+          text: 'À distance quand c’est possible, sinon sur place.',
+        },
+        { title: 'Nous réparons et expliquons', text: 'Avec un compte rendu de l’intervention.' },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Intervenez-vous à domicile ?',
+          answer: 'Oui, à Lyon et dans la Métropole, ou à distance quand la panne le permet.',
+        },
+        {
+          question: 'Mes données sont-elles en sécurité ?',
+          answer:
+            'Oui. Nous n’ouvrons que ce qui est nécessaire au dépannage, en toute confidentialité.',
+        },
+        {
+          question: 'Pouvez-vous me conseiller pour un achat ?',
+          answer: 'Oui, selon votre usage et votre budget.',
+        },
+        {
+          question: 'Travaillez-vous avec les entreprises ?',
+          answer: 'Oui, indépendants et petites entreprises, ponctuellement ou dans la durée.',
+        },
+      ],
+    },
     hours: WEEK,
   },
   noir: {
@@ -273,6 +486,53 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
       'Atelier de menuiserie fondé à Angers, nous dessinons, fabriquons et posons chaque pièce, du premier croquis à la finition.',
     contact:
       'Parlez-nous de votre projet : nous passons prendre les mesures et vous remettons un devis.',
+    about: {
+      title: 'L’atelier',
+      text: 'Atelier Lambert conçoit et fabrique des ouvrages en bois sur mesure, dans son atelier d’Angers.\n\nChaque projet commence chez vous, par une prise de mesures et un échange sur l’usage, les essences et les finitions.',
+    },
+    benefits: {
+      title: 'Le sur-mesure, concrètement',
+      items: [
+        {
+          title: 'Fabriqué à l’atelier',
+          text: 'Chaque pièce est réalisée à Angers, pour votre intérieur.',
+        },
+        {
+          title: 'Des essences choisies avec vous',
+          text: 'Nous vous montrons les bois et les finitions avant de commencer.',
+        },
+        { title: 'Une pose soignée', text: 'Par ceux qui ont fabriqué l’ouvrage.' },
+      ],
+    },
+    process: {
+      title: 'Les étapes de votre projet',
+      steps: [
+        { title: 'La visite', text: 'Prise de mesures et échange sur vos envies.' },
+        { title: 'Le dessin et le devis', text: 'Vous validez le plan, les matériaux et le prix.' },
+        { title: 'La fabrication et la pose', text: 'À l’atelier, puis chez vous.' },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Vous déplacez-vous pour prendre les mesures ?',
+          answer: 'Oui, c’est la première étape de chaque projet.',
+        },
+        {
+          question: 'Quels bois utilisez-vous ?',
+          answer: 'Nous choisissons l’essence avec vous, selon l’usage et le rendu souhaité.',
+        },
+        {
+          question: 'Comment entretenir un ouvrage en bois ?',
+          answer: 'Nous vous remettons des conseils d’entretien adaptés à la finition.',
+        },
+        {
+          question: 'Travaillez-vous avec des architectes ?',
+          answer: 'Oui, sur plan ou en conception partagée.',
+        },
+      ],
+    },
     hours: WEEK,
   },
   bistrot: {
@@ -290,6 +550,43 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Le Petit Comptoir, c’est une cuisine de bistrot généreuse, faite maison chaque jour avec des producteurs de la région.',
     contact: 'Une table, une privatisation ? Écrivez-nous, nous vous répondons rapidement.',
+    about: {
+      title: 'La maison',
+      text: 'Le Petit Comptoir est un restaurant de quartier, à Lyon. On y sert une cuisine faite maison, dans une salle où l’on se parle d’une table à l’autre.\n\nLa carte est courte et suit les saisons.',
+    },
+    benefits: {
+      title: 'L’esprit du comptoir',
+      items: [
+        { title: 'Une cuisine faite maison', text: 'Préparée sur place, chaque jour.' },
+        { title: 'Une carte courte', text: 'Peu de plats, renouvelés au fil des saisons.' },
+        {
+          title: 'Une table conviviale',
+          text: 'Pour un déjeuner entre collègues comme pour un dîner entre amis.',
+        },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Faut-il réserver ?',
+          answer: 'C’est conseillé, surtout le soir et en fin de semaine.',
+        },
+        {
+          question: 'Accueillez-vous les groupes ?',
+          answer: 'Oui, sur réservation : indiquez-nous le nombre de convives.',
+        },
+        {
+          question: 'Proposez-vous des plats végétariens ?',
+          answer:
+            'Signalez-le à la réservation, nous vous dirons ce que propose la carte du moment.',
+        },
+        {
+          question: 'Peut-on privatiser le restaurant ?',
+          answer: 'Contactez-nous avec votre date, nous étudions votre demande.',
+        },
+      ],
+    },
     hours: [
       {
         days: ['TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
@@ -313,6 +610,42 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Maison Auguste perpétue l’art du barbier avec des gestes précis, des produits d’exception et le temps qu’il faut pour chaque client.',
     contact: 'Réservez votre fauteuil : nous vous confirmons votre rendez-vous personnellement.',
+    about: {
+      title: 'La maison',
+      text: 'Maison Auguste est un salon de barbier à Bordeaux. Coupe aux ciseaux, taille de barbe, rasage traditionnel : chaque rendez-vous suit le même rituel, sans précipitation.\n\nOn y vient pour le geste, et pour le moment.',
+    },
+    benefits: {
+      title: 'Le rituel',
+      items: [
+        { title: 'Le temps du geste', text: 'Un rendez-vous à votre rythme, jamais à la chaîne.' },
+        {
+          title: 'Le rasage traditionnel',
+          text: 'Mousse montée au blaireau, serviette chaude, baume.',
+        },
+        {
+          title: 'Des conseils d’entretien',
+          text: 'Pour garder votre barbe nette entre deux visites.',
+        },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Comment réserver ?',
+          answer: 'Avec le formulaire de cette page ou par téléphone.',
+        },
+        {
+          question: 'Combien de temps dure un rendez-vous ?',
+          answer: 'Cela dépend de la prestation : nous vous l’indiquons à la réservation.',
+        },
+        {
+          question: 'Comment entretenir ma barbe chez moi ?',
+          answer: 'Nous vous montrons les gestes et les produits adaptés en fin de séance.',
+        },
+        { question: 'Proposez-vous des cartes cadeaux ?', answer: 'Oui, à demander au salon.' },
+      ],
+    },
     hours: SALON,
   },
   galerie: {
@@ -331,6 +664,50 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
       'Photographe depuis douze ans, je saisis l’instant avec délicatesse, sans poses forcées, pour des images que l’on regarde encore dans vingt ans.',
     contact:
       'Parlez-moi de votre projet et de la date : je vous envoie une proposition personnalisée.',
+    about: {
+      title: 'Derrière l’objectif',
+      text: 'Studio Lumen est un studio de photographie installé à Bordeaux. Mariages, portraits, images d’entreprise : je travaille en lumière naturelle, sans poses imposées.\n\nAvant chaque séance, nous prenons le temps de préparer ensemble les lieux, les moments et l’ambiance.',
+    },
+    benefits: {
+      title: 'Ma façon de photographier',
+      items: [
+        {
+          title: 'Des images naturelles',
+          text: 'Je vous suis discrètement, sans vous faire poser.',
+        },
+        { title: 'Une préparation ensemble', text: 'Lieux, horaires, moments à ne pas manquer.' },
+        {
+          title: 'Une galerie soignée',
+          text: 'Des photos retouchées, livrées dans une galerie en ligne.',
+        },
+      ],
+    },
+    process: {
+      title: 'Le déroulé',
+      steps: [
+        { title: 'Nous faisons connaissance', text: 'Un échange sur votre projet et vos envies.' },
+        { title: 'La séance', text: 'En extérieur, chez vous ou sur le lieu de l’événement.' },
+        { title: 'La livraison', text: 'Vos images retouchées, dans une galerie privée.' },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Comment préparer une séance ?',
+          answer: 'Je vous envoie quelques conseils simples sur les tenues et les lieux.',
+        },
+        {
+          question: 'Comment sont livrées les photos ?',
+          answer: 'Dans une galerie en ligne privée, à télécharger.',
+        },
+        { question: 'Vous déplacez-vous hors de Bordeaux ?', answer: 'Oui, dans toute la région.' },
+        {
+          question: 'Comment réserver une date ?',
+          answer: 'Écrivez-moi avec le formulaire, en précisant la date et le lieu.',
+        },
+      ],
+    },
     hours: WEEK,
   },
   horizon: {
@@ -348,6 +725,50 @@ const SAMPLE_COPY: Readonly<Record<SiteModelId, SampleCopy>> = {
     statement:
       'Move Studio, c’est une équipe de coachs diplômés qui vous accompagne pour transformer durablement votre forme, à votre rythme.',
     contact: 'Réservez votre première séance : nous faisons ensemble le point sur vos objectifs.',
+    about: {
+      title: 'Move Studio',
+      text: 'Move Studio propose du coaching sportif à Marseille, à domicile ou en plein air. Les séances s’adaptent à votre niveau et à votre emploi du temps.\n\nOn commence par un échange sur vos objectifs, puis on construit un programme qui vous ressemble.',
+    },
+    benefits: {
+      title: 'Ce que vous y gagnez',
+      items: [
+        {
+          title: 'Un programme à votre niveau',
+          text: 'Construit après un premier échange, ajusté séance après séance.',
+        },
+        {
+          title: 'Chez vous ou dehors',
+          text: 'Pas de salle obligatoire : le lieu s’adapte à vous.',
+        },
+        { title: 'Un suivi régulier', text: 'Le même coach, qui connaît votre progression.' },
+      ],
+    },
+    process: {
+      title: 'Pour commencer',
+      steps: [
+        { title: 'Un premier échange', text: 'Vos objectifs, votre niveau, vos contraintes.' },
+        { title: 'Une séance découverte', text: 'Pour tester le rythme et les exercices.' },
+        { title: 'Votre programme', text: 'Des séances régulières, adaptées au fil du temps.' },
+      ],
+    },
+    faq: {
+      title: 'Questions fréquentes',
+      items: [
+        {
+          question: 'Faut-il déjà être sportif ?',
+          answer: 'Non, les séances partent de votre niveau.',
+        },
+        {
+          question: 'Quel matériel prévoir ?',
+          answer: 'Une tenue confortable et de l’eau : le reste est fourni.',
+        },
+        {
+          question: 'Où ont lieu les séances ?',
+          answer: 'À votre domicile ou en extérieur, à Marseille.',
+        },
+        { question: 'Peut-on s’entraîner à deux ?', answer: 'Oui, en duo ou en petit groupe.' },
+      ],
+    },
     hours: [
       {
         days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
