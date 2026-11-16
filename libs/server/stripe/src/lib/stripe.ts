@@ -30,6 +30,8 @@ export const STRIPE_METADATA = {
   siteId: 'vitrio_site_id',
   /** Session Checkout de l'inscription : `vitrio_purpose=onboarding`. */
   purpose: 'vitrio_purpose',
+  /** Offre d'un code promo créé par l'administration (JSON de `PromoOffer`). */
+  promoOffer: 'vitrio_promo_offer',
 } as const;
 
 export const FR_VAT_20 = 'fr_vat_20';
@@ -84,6 +86,14 @@ export class StripeCatalog {
     const price = (await this.load()).prices.get(stripeLookupKey(plan, interval));
     if (!price) throw new Error(`Prix Stripe absent : ${stripeLookupKey(plan, interval)}.`);
     return price.id;
+  }
+
+  /** Produit Stripe d'une formule (restriction d'un code promo à cette formule). */
+  async productId(plan: PlanId): Promise<string> {
+    const price = (await this.load()).prices.get(stripeLookupKey(plan, 'MONTH'));
+    const product = stripeId(price?.product);
+    if (!product) throw new Error(`Produit Stripe absent : ${plan}.`);
+    return product;
   }
 
   async taxRateId(): Promise<string> {

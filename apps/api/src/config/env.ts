@@ -129,6 +129,19 @@ export const apiEnvSchema = z
     /** Abonnements Stripe (clé secrète et secret des webhooks, ensemble). */
     STRIPE_SECRET_KEY: optionalString,
     STRIPE_WEBHOOK_SECRET: optionalString,
+    /**
+     * Comptes de l'espace d'administration (`/admin`) : e-mails séparés par des virgules. Vide :
+     * espace fermé à tous.
+     */
+    ADMIN_EMAILS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean),
+      ),
     /** Générations IA par site pendant l'onboarding (chaque appel à Claude est payant). */
     AI_GENERATIONS_PER_SITE: z.coerce.number().int().positive().default(5),
     /** Coupe-circuit : générations IA par jour, tous sites confondus. */

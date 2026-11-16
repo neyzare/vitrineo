@@ -1,3 +1,4 @@
+import { AdminGuard } from '../src/admin/admin.guard';
 import { InternalTokenGuard } from '../src/internal-sites/internal-token.guard';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
@@ -99,7 +100,14 @@ describe('Isolation entre sites (e2e)', () => {
         ];
         // Routes internes (worker) : réseau interne et jeton partagé, jamais une session.
         const internal = guards.includes(InternalTokenGuard);
-        if (fullPath.includes(':siteId') && !guards.includes(SiteAccessGuard) && !internal) {
+        // Administration de Vitrio : tous les sites, réservée aux comptes de ADMIN_EMAILS.
+        const admin = guards.includes(AdminGuard);
+        if (
+          fullPath.includes(':siteId') &&
+          !guards.includes(SiteAccessGuard) &&
+          !internal &&
+          !admin
+        ) {
           unprotected.push(`${controller.name}.${method} (${fullPath})`);
         }
       }

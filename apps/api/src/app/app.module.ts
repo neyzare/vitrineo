@@ -9,6 +9,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { PrismaModule } from '@vitrio/server-prisma';
 import { DEFAULT_JOB_OPTIONS } from '@vitrio/server-queues';
 import type Redis from 'ioredis';
+import { AdminModule } from '../admin/admin.module';
 import { AdviceModule } from '../advice/advice.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { AuthModule } from '../auth/auth.module';
@@ -93,6 +94,7 @@ import { SitesModule } from '../sites/sites.module';
     AdviceModule,
     SettingsModule,
     GdprModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   // Erreurs non gérées envoyées à Sentry (même réponse HTTP que le filtre par défaut).
