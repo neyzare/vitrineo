@@ -120,6 +120,14 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./settings/account-deleted').then((m) => m.AccountDeleted),
   },
   {
+    // Espace d'administration de Vitrio, hors du cadre du tableau de bord client. L'API
+    // refuse tout compte hors de ADMIN_EMAILS (l'écran renvoie alors à l'accueil).
+    path: 'admin',
+    canActivate: [authGuard],
+    title: 'Administration - Vitrio',
+    loadComponent: () => import('./admin/admin-page').then((m) => m.AdminPage),
+  },
+  {
     // Planche du design system : disponible en développement uniquement.
     path: 'styleguide',
     canMatch: [() => isDevMode()],
