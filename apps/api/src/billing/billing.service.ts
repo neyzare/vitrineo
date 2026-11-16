@@ -120,6 +120,8 @@ export class BillingService {
         locale: 'fr',
         line_items: [{ price, quantity: 1 }],
         subscription_data: { metadata, default_tax_rates: [taxRate] },
+        // Codes promo de l'administration (`/admin`), saisis sur la page de paiement.
+        allow_promotion_codes: true,
         // Vitrio facture lui-même (TVA française par taux explicite) : pas de « Managed
         // Payments », que Stripe active par défaut sur les nouveaux comptes et qui refuse les
         // taux de TVA fournis.
