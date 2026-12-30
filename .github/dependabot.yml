@@ -42,3 +42,25 @@ updates:
       actions:
         patterns:
           - '*'
+
+  # Images figées par empreinte : sans ces mises à jour, elles ne recevraient plus de correctif.
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /infra/caddy
+      - /infra/backup
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      images:
+        patterns:
+          - '*'
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore

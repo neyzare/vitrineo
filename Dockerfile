@@ -5,11 +5,12 @@
 # Construites et publiées par GitHub Actions (.github/workflows/deploy.yml), taguées par SHA.
 # Architecture : celle de la machine qui construit, ou --platform linux/arm64 (Hetzner CAX).
 
-ARG NODE_IMAGE=node:24-slim
-ARG CADDY_IMAGE=caddy:2.10-alpine
+# Images de base figées par empreinte ; mises à jour par Dependabot.
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS node-base
+FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS caddy-base
 
 # --- Dépendances et build du monorepo ------------------------------------------------------
-FROM ${NODE_IMAGE} AS deps
+FROM node-base AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true NX_DAEMON=false
 RUN corepack enable
 WORKDIR /repo
@@ -32,7 +33,7 @@ RUN LANDING_SITE_URL=${LANDING_SITE_URL} LANDING_APP_URL=${LANDING_APP_URL} LAND
       pnpm nx run landing:build:production --skip-nx-cache
 
 # --- Base Node de production ---------------------------------------------------------------
-FROM ${NODE_IMAGE} AS node-runtime
+FROM node-base AS node-runtime
 ENV NODE_ENV=production PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN corepack enable && corepack prepare pnpm@11.18.0 --activate
 WORKDIR /app
@@ -65,7 +66,7 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
 CMD ["node", "main.js"]
 
 # --- Rendu des sites clients (Angular SSR, dépendances embarquées dans le bundle serveur) ----
-FROM ${NODE_IMAGE} AS sites
+FROM node-base AS sites
 ARG APP_VERSION=dev
 ENV NODE_ENV=production APP_VERSION=${APP_VERSION} PORT=4000
 WORKDIR /app
@@ -82,7 +83,7 @@ ENV NODE_ENV=production
 CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
 
 # --- Tableau de bord (SPA statique servie par Caddy) ----------------------------------------
-FROM ${CADDY_IMAGE} AS dashboard
+FROM caddy-base AS dashboard
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 COPY infra/static/dashboard.Caddyfile /etc/caddy/Caddyfile
@@ -91,7 +92,7 @@ EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
 
 # --- Landing (pages pré-rendues servies par Caddy) -------------------------------------------
-FROM ${CADDY_IMAGE} AS landing
+FROM caddy-base AS landing
 COPY infra/static/landing.Caddyfile /etc/caddy/Caddyfile
 COPY --from=build-landing /repo/dist/apps/landing/browser/ /srv/
 EXPOSE 80
