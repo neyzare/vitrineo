@@ -1166,8 +1166,16 @@
 }
 [data-style='HORIZON'] :is(vs-hero-section, vs-reviews-section, vs-contact-section).band {
   background:
-    radial-gradient(60% 80% at 85% 10%, color-mix(in srgb, var(--horizon-glow) 70%, transparent), transparent 70%),
-    radial-gradient(50% 70% at 0% 100%, color-mix(in srgb, var(--site-primary) 80%, #38bdf8), transparent 70%),
+    radial-gradient(
+      60% 80% at 85% 10%,
+      color-mix(in srgb, var(--horizon-glow) 70%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50% 70% at 0% 100%,
+      color-mix(in srgb, var(--site-primary) 80%, #38bdf8),
+      transparent 70%
+    ),
     var(--horizon-deep);
 }
 [data-style='HORIZON'] vs-hero-section h1 {
@@ -1183,10 +1191,19 @@
   box-shadow: 0 40px 90px rgb(0 0 0 / 0.35);
 }
 [data-style='HORIZON'] .hero-veil {
-  background: linear-gradient(120deg, color-mix(in srgb, var(--horizon-deep) 94%, transparent), color-mix(in srgb, var(--horizon-glow) 70%, transparent));
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--horizon-deep) 94%, transparent),
+    color-mix(in srgb, var(--horizon-glow) 70%, transparent)
+  );
 }
 [data-style='HORIZON'] :is(.section-title, .sig-step-number, .sig-service-number, .sig-fact dd) {
-  background: linear-gradient(90deg, var(--color-ink), var(--color-primary-dark) 55%, var(--horizon-glow));
+  background: linear-gradient(
+    90deg,
+    var(--color-ink),
+    var(--color-primary-dark) 55%,
+    var(--horizon-glow)
+  );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1313,4 +1330,3 @@
   color: transparent;
   font-weight: 700;
 }
-

@@ -103,10 +103,19 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
                 <span class="flex-1"></span>
                 <span class="h-3 w-9 rounded-[4px]" [style.background]="option.button"></span>
               </span>
-              <span class="flex h-[120px] flex-col gap-2 p-[18px]" [style.background]="option.background">
+              <span
+                class="flex h-[120px] flex-col gap-2 p-[18px]"
+                [style.background]="option.background"
+              >
                 <span class="h-3 w-[70%] rounded-[3px]" [style.background]="option.ink"></span>
-                <span class="h-3 w-1/2 rounded-[3px] opacity-70" [style.background]="option.ink"></span>
-                <span class="mt-2 h-[18px] w-[60px] rounded-[5px]" [style.background]="option.button"></span>
+                <span
+                  class="h-3 w-1/2 rounded-[3px] opacity-70"
+                  [style.background]="option.ink"
+                ></span>
+                <span
+                  class="mt-2 h-[18px] w-[60px] rounded-[5px]"
+                  [style.background]="option.button"
+                ></span>
               </span>
             </span>
             <span class="flex items-center justify-between gap-2 px-1">
@@ -127,8 +136,7 @@ const FONTS: readonly { id: SiteFont; label: string }[] = [
         }
       </div>
       <p class="-mt-3 w-full max-w-[1040px] text-[13px] text-muted">
-        Les styles Pro et Premium demandent la formule correspondante, choisie à la dernière
-        étape.
+        Les styles Pro et Premium demandent la formule correspondante, choisie à la dernière étape.
       </p>
 
       <div class="grid w-full max-w-[1040px] gap-[18px] md:grid-cols-3">
