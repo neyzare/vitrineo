@@ -1,4 +1,5 @@
 import type { AdminInvoice, AdminOverviewResponse, AdminSubscriber } from '@vitrio/shared-types';
+import { totpCode, totpStep } from '../src/admin/totp';
 import {
   createE2eApp,
   createSite,
@@ -10,6 +11,7 @@ import {
 } from './support';
 
 const PASSWORD = 'un-mot-de-passe';
+const TOTP_SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
 describe('Administration (e2e)', () => {
   let e2e: E2eApp;
@@ -19,9 +21,13 @@ describe('Administration (e2e)', () => {
   let siteId: string;
 
   beforeAll(async () => {
-    e2e = await createE2eApp({ ADMIN_EMAILS: ` ${adminEmail.toUpperCase()}, ${unverifiedEmail}` });
+    e2e = await createE2eApp({
+      ADMIN_EMAILS: ` ${adminEmail.toUpperCase()}, ${unverifiedEmail}`,
+      ADMIN_TOTP_SECRET: TOTP_SECRET,
+    });
     await createUser(e2e.prisma, adminEmail, PASSWORD);
     admin = await login(e2e, adminEmail, PASSWORD);
+    await unlock(admin, totpCode(TOTP_SECRET, totpStep())).expect(204);
     const owner = await createUser(e2e.prisma, uniqueEmail('abonne'), PASSWORD);
     siteId = (await createSite(e2e.prisma, owner.id, 'Site abonné admin')).id;
     const subscription = await e2e.prisma.subscription.create({
@@ -40,6 +46,30 @@ describe('Administration (e2e)', () => {
         paidAt: new Date(),
       },
     });
+  });
+
+  const unlock = (cookie: string, code: string) =>
+    e2e.http().post('/api/admin/unlock').set('Origin', ORIGIN).set('Cookie', cookie).send({ code });
+
+  it('exige le second facteur par session, refuse un code faux ou rejoué, limite les essais', async () => {
+    const cookie = await login(e2e, adminEmail, PASSWORD);
+    const locked = await e2e.http().get('/api/admin/overview').set('Cookie', cookie).expect(403);
+    expect(locked.body.code).toBe('ADMIN_OTP_REQUIRED');
+    // Code suivant (décalage d'horloge toléré) : celui du pas courant a servi à `beforeAll`.
+    const code = totpCode(TOTP_SECRET, totpStep() + 1);
+    await unlock(cookie, code).expect(204);
+    await e2e.http().get('/api/admin/overview').set('Cookie', cookie).expect(200);
+
+    const other = await login(e2e, adminEmail, PASSWORD);
+    for (let i = 0; i < 5; i++) await unlock(other, code).expect(403);
+    await unlock(other, '000000').expect(429);
+    await e2e.http().get('/api/admin/overview').set('Cookie', other).expect(403);
+  });
+
+  it('ne révèle pas le déverrouillage aux autres comptes', async () => {
+    const email = uniqueEmail('client');
+    await createUser(e2e.prisma, email, PASSWORD);
+    await unlock(await login(e2e, email, PASSWORD), '000000').expect(404);
   });
 
   afterAll(async () => {

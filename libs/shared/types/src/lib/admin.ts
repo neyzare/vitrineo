@@ -130,3 +130,15 @@ export function promoDiscount(
   if (amountOffCents <= 0) return null;
   return { amountOffCents, repeatMonths: offer.interval === 'MONTH' ? offer.months : null };
 }
+
+/** Second facteur : code à 6 chiffres de l'application d'authentification. */
+export interface UnlockAdminRequest {
+  code: string;
+}
+
+/** Codes d'erreur de l'administration (champ `code` des réponses 4xx). */
+export const ADMIN_ERRORS = {
+  /** Second facteur pas encore saisi pour cette session. */
+  otpRequired: 'ADMIN_OTP_REQUIRED',
+  otpInvalid: 'ADMIN_OTP_INVALID',
+} as const;

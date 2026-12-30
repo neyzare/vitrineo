@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { AdminController } from './admin.controller';
-import { AdminGuard } from './admin.guard';
+import { AdminOtpService } from './admin-otp.service';
+import { AdminController, AdminUnlockController } from './admin.controller';
+import { AdminAccountGuard, AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
 
 @Module({
-  controllers: [AdminController],
-  providers: [AdminService, AdminGuard],
+  controllers: [AdminController, AdminUnlockController],
+  providers: [AdminService, AdminOtpService, AdminAccountGuard, AdminGuard],
 })
 export class AdminModule {}

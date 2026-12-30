@@ -16,6 +16,10 @@ import { firstValueFrom } from 'rxjs';
 export class AdminApi {
   private readonly http = inject(HttpClient);
 
+  unlock(code: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>('/api/admin/unlock', { code }));
+  }
+
   overview(): Promise<AdminOverviewResponse> {
     return firstValueFrom(this.http.get<AdminOverviewResponse>('/api/admin/overview'));
   }

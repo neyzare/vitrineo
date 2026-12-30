@@ -142,6 +142,13 @@ export const apiEnvSchema = z
           .map((email) => email.trim().toLowerCase())
           .filter(Boolean),
       ),
+    /** Second facteur de l'administration (base32, `pnpm admin:totp`). Obligatoire en production. */
+    ADMIN_TOTP_SECRET: optionalString.pipe(
+      z
+        .string()
+        .regex(/^[A-Z2-7]{32,}$/, 'Secret base32 attendu (pnpm admin:totp).')
+        .optional(),
+    ),
     /** Générations IA par site pendant l'onboarding (chaque appel à Claude est payant). */
     AI_GENERATIONS_PER_SITE: z.coerce.number().int().positive().default(5),
     /** Coupe-circuit : générations IA par jour, tous sites confondus. */
@@ -183,6 +190,13 @@ export const apiEnvSchema = z
         code: 'custom',
         path: ['STRIPE_SECRET_KEY'],
         message: 'STRIPE_SECRET_KEY est obligatoire en production (abonnements).',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.ADMIN_EMAILS.length && !env.ADMIN_TOTP_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ADMIN_TOTP_SECRET'],
+        message: 'ADMIN_TOTP_SECRET est obligatoire en production avec ADMIN_EMAILS.',
       });
     }
     // Mise en ligne gratuite : jamais en production ni à côté d'un paiement configuré.

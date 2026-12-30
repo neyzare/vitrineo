@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   ParseUUIDPipe,
@@ -9,6 +11,7 @@ import {
   Post,
   Query,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import type {
   AdminInvoice,
@@ -20,14 +23,20 @@ import {
   CreateInvoiceDto,
   CreatePromoCodeDto,
   InvoicesQueryDto,
+  UnlockAdminDto,
   UpdatePromoCodeDto,
 } from './admin.dto';
-import { AdminGuard } from './admin.guard';
+import { AdminAuditInterceptor } from './admin-audit.interceptor';
+import { AdminOtpService } from './admin-otp.service';
+import { CurrentUser } from '../auth/decorators';
+import type { RequestUser } from '../common/http/request';
+import { AdminAccountGuard, AdminGuard } from './admin.guard';
 import { AdminService } from './admin.service';
 
 /** Espace d'administration (écran `/admin` du dashboard), réservé aux comptes `ADMIN_EMAILS`. */
 @Controller('admin')
 @UseGuards(AdminGuard)
+@UseInterceptors(AdminAuditInterceptor)
 export class AdminController {
   constructor(private readonly admin: AdminService) {}
 
@@ -72,5 +81,18 @@ export class AdminController {
   ): Promise<AdminPromoCode> {
     if (!/^promo_[A-Za-z0-9]+$/.test(id)) throw new NotFoundException();
     return this.admin.setPromoCodeActive(id, body.active);
+  }
+}
+
+/** Second facteur : seule route joignable avant de l'avoir saisi. */
+@Controller('admin/unlock')
+@UseGuards(AdminAccountGuard)
+export class AdminUnlockController {
+  constructor(private readonly otp: AdminOtpService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  unlock(@CurrentUser() user: RequestUser, @Body() body: UnlockAdminDto): Promise<void> {
+    return this.otp.unlock(user, body.code);
   }
 }

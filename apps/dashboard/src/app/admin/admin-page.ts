@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  ADMIN_ERRORS,
   type AdminOverviewResponse,
   type AdminSubscriber,
   formatCsvEuros,
@@ -112,183 +113,213 @@ const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('fr-
         </p>
       }
 
-      @switch (tab()) {
-        @case ('overview') {
-          @if (overview(); as data) {
-            <vt-export-buttons class="self-end" name="vitrio-activite" [data]="overviewExport()" />
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <vt-kpi-card
-                label="Revenu mensuel récurrent (HT)"
-                [value]="euros(data.mrrCents)"
-                [caption]="'Soit ' + euros(data.mrrCents * 12) + ' par an, au prix catalogue'"
-              />
-              <vt-kpi-card
-                label="Abonnés"
-                [value]="integer(data.subscribers)"
-                [caption]="
-                  data.byInterval.MONTH + ' en mensuel, ' + data.byInterval.YEAR + ' en annuel'
-                "
-              />
-              <vt-kpi-card
-                label="Encaissé ce mois (HT)"
-                [value]="euros(monthRevenue())"
-                [bars]="revenueBars()"
-                caption="Factures payées, 12 derniers mois"
-              />
-              <vt-kpi-card
-                label="Nouveaux abonnés, 30 jours"
-                [value]="integer(data.newLast30Days)"
-                [caption]="data.onboarding + ' inscriptions commencées, pas terminées'"
-              />
-              <vt-kpi-card
-                label="Résiliations, 30 jours"
-                [value]="integer(data.canceledLast30Days)"
-                [caption]="data.canceling + ' résiliations programmées en fin de période'"
-                tone="amber"
-              />
-              <vt-kpi-card
-                label="Paiements en retard"
-                [value]="integer(data.pastDue)"
-                caption="Relances de Stripe en cours"
-                tone="amber"
-              />
-            </div>
-
-            <div class="grid gap-4 lg:grid-cols-2">
-              <vt-card title="Abonnés par formule" subtitle="Abonnements qui donnent accès">
-                <ul class="mt-4 flex flex-col gap-3.5">
-                  @for (plan of plans; track plan) {
-                    <li class="flex flex-col gap-1.5">
-                      <div class="flex items-baseline justify-between gap-3 text-sm">
-                        <span class="font-semibold text-ink">{{ details[plan].label }}</span>
-                        <span class="text-muted">
-                          {{ data.byPlan[plan] }} ({{ share(data, plan) }} %)
-                        </span>
-                      </div>
-                      <div class="h-2 rounded-full bg-background" aria-hidden="true">
-                        <div
-                          class="h-2 rounded-full bg-primary"
-                          [style.width.%]="share(data, plan)"
-                        ></div>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </vt-card>
-
-              <vt-card title="Revenus encaissés par mois" subtitle="Factures payées, hors taxes">
-                <ul class="mt-4 flex flex-col gap-2">
-                  @for (row of revenueRows(); track row.month) {
-                    <li class="grid grid-cols-[72px_1fr_84px] items-center gap-3 text-[13px]">
-                      <span class="text-muted">{{ row.label }}</span>
-                      <span class="h-2 rounded-full bg-background" aria-hidden="true">
-                        <span
-                          class="block h-2 rounded-full bg-primary"
-                          [style.width.%]="row.percent"
-                        ></span>
-                      </span>
-                      <span class="text-right font-medium text-ink tabular-nums">{{
-                        euros(row.amountExclTaxCents)
-                      }}</span>
-                    </li>
-                  }
-                </ul>
-              </vt-card>
-            </div>
-          } @else if (!error()) {
-            <p class="text-sm text-muted">Chargement…</p>
-          }
-        }
-        @case ('subscribers') {
-          <div class="flex flex-wrap items-center gap-3">
+      @if (locked()) {
+        <vt-card class="max-w-[420px]">
+          <form
+            class="flex flex-col gap-3"
+            (submit)="$event.preventDefault(); unlock(otp.value); otp.value = ''"
+          >
+            <label for="admin-otp" class="text-sm font-semibold text-ink"
+              >Code de votre application d’authentification</label
+            >
             <input
+              #otp
               vtInput
-              class="max-w-xs print:hidden"
-              type="search"
-              aria-label="Rechercher un abonné"
-              placeholder="Nom, e-mail ou site"
-              [value]="search()"
-              (input)="search.set($any($event.target).value)"
+              id="admin-otp"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              required
             />
-            <select
-              vtSelect
-              class="w-auto print:hidden"
-              aria-label="Formule"
-              [value]="planFilter()"
-              (change)="planFilter.set($any($event.target).value)"
-            >
-              <option value="all">Toutes les formules</option>
-              @for (plan of plans; track plan) {
-                <option [value]="plan">{{ details[plan].label }}</option>
-              }
-            </select>
-            <vt-segmented-control
-              class="print:hidden"
-              aria-label="Statut"
-              [options]="statusFilters"
-              [(value)]="statusFilter"
-            />
-            <p class="ml-auto text-[13px] text-muted" aria-live="polite">
-              {{ filtered().length }} abonnements
-            </p>
-            <vt-export-buttons name="vitrio-abonnes" [data]="subscribersExport()" />
-          </div>
-          @if (subscribers()) {
-            <vt-data-table
-              caption="Abonnés"
-              emptyLabel="Aucun abonnement ne correspond."
-              [columns]="columns"
-              [rows]="filtered()"
-              [trackBy]="trackBySite"
-            >
-              <ng-template vtCell="site" [vtCellRows]="filtered()" let-row>
-                <span class="block font-semibold">{{ row.siteName }}</span>
-                <span class="block text-xs text-faint">{{ row.slug }}</span>
-              </ng-template>
-              <ng-template vtCell="owner" [vtCellRows]="filtered()" let-row>
-                <span class="block">{{ row.ownerName ?? 'Compte supprimé' }}</span>
-                @if (row.ownerEmail) {
-                  <a
-                    class="block text-xs text-primary-dark underline-offset-2 hover:underline"
-                    [href]="'mailto:' + row.ownerEmail"
-                    >{{ row.ownerEmail }}</a
-                  >
-                }
-              </ng-template>
-              <ng-template vtCell="plan" [vtCellRows]="filtered()" let-row>
-                <span class="block font-semibold">{{ details[row.plan].label }}</span>
-                <span class="block text-xs text-faint">{{
-                  row.interval === 'YEAR' ? 'Annuel' : 'Mensuel'
-                }}</span>
-              </ng-template>
-              <ng-template vtCell="status" [vtCellRows]="filtered()" let-row>
-                <vt-badge [tone]="badges[row.status].tone">{{ badges[row.status].label }}</vt-badge>
-                @if (row.cancelAtPeriodEnd && row.status !== 'CANCELED') {
-                  <span class="mt-1 block text-xs text-faint">Résiliation programmée</span>
-                }
-              </ng-template>
-              <ng-template vtCell="actions" [vtCellRows]="filtered()" let-row>
-                <button
-                  vtButton
-                  variant="secondary"
-                  size="sm"
-                  class="print:hidden"
-                  [attr.aria-label]="'Factures de ' + row.siteName"
-                  (click)="showInvoices(row)"
-                >
-                  Factures
-                </button>
-              </ng-template>
-            </vt-data-table>
-          } @else if (!error()) {
-            <p class="text-sm text-muted">Chargement…</p>
+            <button vtButton type="submit">Déverrouiller</button>
+          </form>
+        </vt-card>
+      } @else {
+        @switch (tab()) {
+          @case ('overview') {
+            @if (overview(); as data) {
+              <vt-export-buttons
+                class="self-end"
+                name="vitrio-activite"
+                [data]="overviewExport()"
+              />
+              <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <vt-kpi-card
+                  label="Revenu mensuel récurrent (HT)"
+                  [value]="euros(data.mrrCents)"
+                  [caption]="'Soit ' + euros(data.mrrCents * 12) + ' par an, au prix catalogue'"
+                />
+                <vt-kpi-card
+                  label="Abonnés"
+                  [value]="integer(data.subscribers)"
+                  [caption]="
+                    data.byInterval.MONTH + ' en mensuel, ' + data.byInterval.YEAR + ' en annuel'
+                  "
+                />
+                <vt-kpi-card
+                  label="Encaissé ce mois (HT)"
+                  [value]="euros(monthRevenue())"
+                  [bars]="revenueBars()"
+                  caption="Factures payées, 12 derniers mois"
+                />
+                <vt-kpi-card
+                  label="Nouveaux abonnés, 30 jours"
+                  [value]="integer(data.newLast30Days)"
+                  [caption]="data.onboarding + ' inscriptions commencées, pas terminées'"
+                />
+                <vt-kpi-card
+                  label="Résiliations, 30 jours"
+                  [value]="integer(data.canceledLast30Days)"
+                  [caption]="data.canceling + ' résiliations programmées en fin de période'"
+                  tone="amber"
+                />
+                <vt-kpi-card
+                  label="Paiements en retard"
+                  [value]="integer(data.pastDue)"
+                  caption="Relances de Stripe en cours"
+                  tone="amber"
+                />
+              </div>
+
+              <div class="grid gap-4 lg:grid-cols-2">
+                <vt-card title="Abonnés par formule" subtitle="Abonnements qui donnent accès">
+                  <ul class="mt-4 flex flex-col gap-3.5">
+                    @for (plan of plans; track plan) {
+                      <li class="flex flex-col gap-1.5">
+                        <div class="flex items-baseline justify-between gap-3 text-sm">
+                          <span class="font-semibold text-ink">{{ details[plan].label }}</span>
+                          <span class="text-muted">
+                            {{ data.byPlan[plan] }} ({{ share(data, plan) }} %)
+                          </span>
+                        </div>
+                        <div class="h-2 rounded-full bg-background" aria-hidden="true">
+                          <div
+                            class="h-2 rounded-full bg-primary"
+                            [style.width.%]="share(data, plan)"
+                          ></div>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                </vt-card>
+
+                <vt-card title="Revenus encaissés par mois" subtitle="Factures payées, hors taxes">
+                  <ul class="mt-4 flex flex-col gap-2">
+                    @for (row of revenueRows(); track row.month) {
+                      <li class="grid grid-cols-[72px_1fr_84px] items-center gap-3 text-[13px]">
+                        <span class="text-muted">{{ row.label }}</span>
+                        <span class="h-2 rounded-full bg-background" aria-hidden="true">
+                          <span
+                            class="block h-2 rounded-full bg-primary"
+                            [style.width.%]="row.percent"
+                          ></span>
+                        </span>
+                        <span class="text-right font-medium text-ink tabular-nums">{{
+                          euros(row.amountExclTaxCents)
+                        }}</span>
+                      </li>
+                    }
+                  </ul>
+                </vt-card>
+              </div>
+            } @else if (!error()) {
+              <p class="text-sm text-muted">Chargement…</p>
+            }
           }
-        }
-        @case ('invoices') {
-          <vt-admin-invoices [(site)]="invoiceSite" />
-        }
-        @case ('promos') {
-          <vt-promo-codes />
+          @case ('subscribers') {
+            <div class="flex flex-wrap items-center gap-3">
+              <input
+                vtInput
+                class="max-w-xs print:hidden"
+                type="search"
+                aria-label="Rechercher un abonné"
+                placeholder="Nom, e-mail ou site"
+                [value]="search()"
+                (input)="search.set($any($event.target).value)"
+              />
+              <select
+                vtSelect
+                class="w-auto print:hidden"
+                aria-label="Formule"
+                [value]="planFilter()"
+                (change)="planFilter.set($any($event.target).value)"
+              >
+                <option value="all">Toutes les formules</option>
+                @for (plan of plans; track plan) {
+                  <option [value]="plan">{{ details[plan].label }}</option>
+                }
+              </select>
+              <vt-segmented-control
+                class="print:hidden"
+                aria-label="Statut"
+                [options]="statusFilters"
+                [(value)]="statusFilter"
+              />
+              <p class="ml-auto text-[13px] text-muted" aria-live="polite">
+                {{ filtered().length }} abonnements
+              </p>
+              <vt-export-buttons name="vitrio-abonnes" [data]="subscribersExport()" />
+            </div>
+            @if (subscribers()) {
+              <vt-data-table
+                caption="Abonnés"
+                emptyLabel="Aucun abonnement ne correspond."
+                [columns]="columns"
+                [rows]="filtered()"
+                [trackBy]="trackBySite"
+              >
+                <ng-template vtCell="site" [vtCellRows]="filtered()" let-row>
+                  <span class="block font-semibold">{{ row.siteName }}</span>
+                  <span class="block text-xs text-faint">{{ row.slug }}</span>
+                </ng-template>
+                <ng-template vtCell="owner" [vtCellRows]="filtered()" let-row>
+                  <span class="block">{{ row.ownerName ?? 'Compte supprimé' }}</span>
+                  @if (row.ownerEmail) {
+                    <a
+                      class="block text-xs text-primary-dark underline-offset-2 hover:underline"
+                      [href]="'mailto:' + row.ownerEmail"
+                      >{{ row.ownerEmail }}</a
+                    >
+                  }
+                </ng-template>
+                <ng-template vtCell="plan" [vtCellRows]="filtered()" let-row>
+                  <span class="block font-semibold">{{ details[row.plan].label }}</span>
+                  <span class="block text-xs text-faint">{{
+                    row.interval === 'YEAR' ? 'Annuel' : 'Mensuel'
+                  }}</span>
+                </ng-template>
+                <ng-template vtCell="status" [vtCellRows]="filtered()" let-row>
+                  <vt-badge [tone]="badges[row.status].tone">{{
+                    badges[row.status].label
+                  }}</vt-badge>
+                  @if (row.cancelAtPeriodEnd && row.status !== 'CANCELED') {
+                    <span class="mt-1 block text-xs text-faint">Résiliation programmée</span>
+                  }
+                </ng-template>
+                <ng-template vtCell="actions" [vtCellRows]="filtered()" let-row>
+                  <button
+                    vtButton
+                    variant="secondary"
+                    size="sm"
+                    class="print:hidden"
+                    [attr.aria-label]="'Factures de ' + row.siteName"
+                    (click)="showInvoices(row)"
+                  >
+                    Factures
+                  </button>
+                </ng-template>
+              </vt-data-table>
+            } @else if (!error()) {
+              <p class="text-sm text-muted">Chargement…</p>
+            }
+          }
+          @case ('invoices') {
+            <vt-admin-invoices [(site)]="invoiceSite" />
+          }
+          @case ('promos') {
+            <vt-promo-codes />
+          }
         }
       }
     </main>
@@ -326,6 +357,8 @@ export class AdminPage {
   protected readonly overview = signal<AdminOverviewResponse | null>(null);
   protected readonly subscribers = signal<AdminSubscriber[] | null>(null);
   protected readonly error = signal<string | null>(null);
+  /** Second facteur attendu : rien d'autre n'est affiché. */
+  protected readonly locked = signal(false);
 
   protected readonly monthRevenue = computed(
     () => this.overview()?.revenueByMonth.at(-1)?.amountExclTaxCents ?? 0,
@@ -453,6 +486,17 @@ export class AdminPage {
     return data.subscribers ? Math.round((data.byPlan[plan] / data.subscribers) * 100) : 0;
   }
 
+  protected async unlock(code: string): Promise<void> {
+    this.error.set(null);
+    try {
+      await this.api.unlock(code);
+      this.locked.set(false);
+      await this.load();
+    } catch (error) {
+      this.error.set(apiErrorMessage(error, 'Code refusé. Réessayez.'));
+    }
+  }
+
   private async load(): Promise<void> {
     try {
       const [overview, subscribers] = await Promise.all([
@@ -465,6 +509,11 @@ export class AdminPage {
       // 404 : ce compte n'est pas administrateur, l'espace n'existe pas pour lui.
       if ((error as { status?: number }).status === 404) {
         void this.router.navigateByUrl('/');
+        return;
+      }
+      const code = (error as { error?: { code?: string } | null }).error?.code;
+      if (code === ADMIN_ERRORS.otpRequired) {
+        this.locked.set(true);
         return;
       }
       this.error.set(apiErrorMessage(error, 'Les chiffres n’ont pas pu être chargés.'));

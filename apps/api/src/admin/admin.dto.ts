@@ -8,6 +8,7 @@ import {
   type PlanId,
   PROMO_CODE_PATTERN,
   PROMO_MAX_MONTHS,
+  type UnlockAdminRequest,
   type UpdatePromoCodeRequest,
 } from '@vitrio/shared-types';
 import { Transform } from 'class-transformer';
@@ -85,4 +86,12 @@ export class InvoicesQueryDto {
   @IsOptional()
   @IsUUID()
   siteId?: string;
+}
+
+export class UnlockAdminDto implements UnlockAdminRequest {
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.replace(/\s/g, '') : value,
+  )
+  @Matches(/^\d{6}$/, { message: 'Le code comporte 6 chiffres.' })
+  code!: string;
 }
