@@ -10,3 +10,12 @@ allowBuilds:
   prisma: true
   unrs-resolver: true
   '@nestjs/core': false
+# Correctifs de sécurité de dépendances indirectes, dont le parent épingle une version vulnérable
+# (audit de décembre 2026). À retirer quand le parent est à jour : `pnpm audit --prod`.
+overrides:
+  multer: ^2.5.0 # @nestjs/platform-express
+  es-toolkit: ^1.53.1 # @nestjs/config
+  brace-expansion@5: ^5.0.11 # minimatch
+  websocket-driver: ^0.8.3 # webpack-dev-server
+  mysql2: ^3.24.7 # prisma (CLI)
+  effect: ^3.22.1 # prisma (CLI)

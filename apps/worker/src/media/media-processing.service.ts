@@ -25,6 +25,12 @@ export const MAX_IMAGE_SIDE = 1600;
 const MAX_INPUT_PIXELS = 40_000_000;
 /** Formats réellement acceptés, lus dans le fichier (le type annoncé par le navigateur ne suffit pas). */
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp']);
+// Seuls ces décodeurs sont actifs : un SVG (ou autre) déguisé en photo est refusé avant d'être
+// lu par sa bibliothèque (faille librsvg GHSA-wq5f-xc86-pv6w). Réglage global au processus.
+sharp.block({ operation: ['VipsForeignLoad'] });
+sharp.unblock({
+  operation: ['VipsForeignLoadJpeg', 'VipsForeignLoadPng', 'VipsForeignLoadWebp'],
+});
 
 /**
  * Traitement d'une photo envoyée : lecture de l'original (privé), vérification du format réel,
