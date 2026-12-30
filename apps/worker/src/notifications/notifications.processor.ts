@@ -72,6 +72,8 @@ export class NotificationsProcessor extends WorkerHost implements OnApplicationB
         return this.passwordReset.handle((job.data as PasswordResetJob).email);
       case NOTIFICATION_JOBS.emailVerification:
         return this.emailVerification.handle(job.data as EmailVerificationJob);
+      case NOTIFICATION_JOBS.accountExists:
+        return this.emailVerification.accountExists(job.data as EmailVerificationJob);
       case NOTIFICATION_JOBS.leadReceived:
         return this.leads.leadReceived(job.data as LeadReceivedJob);
       case NOTIFICATION_JOBS.recoverLeadNotifications:

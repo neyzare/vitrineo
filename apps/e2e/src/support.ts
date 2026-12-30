@@ -13,7 +13,7 @@ export function newAccount(): Account {
   return { email: `e2e-${id}@example.com`, company: `E2E Plomberie ${id}` };
 }
 
-/** Écran « Créer mon compte » : arrive sur la première étape de l'inscription. */
+/** Écran « Créer mon compte », confirmation par e-mail, connexion : arrive sur la première étape de l'inscription. */
 export async function signUp(page: Page, account: Account): Promise<void> {
   await page.goto('/creer-mon-site');
   await page.getByLabel('Prénom').fill('Jean');
@@ -21,6 +21,12 @@ export async function signUp(page: Page, account: Account): Promise<void> {
   await page.getByLabel('Adresse e-mail').fill(account.email);
   await page.getByLabel('Mot de passe').fill(PASSWORD);
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByRole('heading', { name: 'Vérifiez vos e-mails' })).toBeVisible();
+  await verifyEmail(page.request, account.email);
+  await page.getByRole('link', { name: 'J’ai confirmé, me connecter' }).click();
+  await page.getByLabel('Adresse e-mail').fill(account.email);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page).toHaveURL(/\/inscription\/metier$/);
 }
 

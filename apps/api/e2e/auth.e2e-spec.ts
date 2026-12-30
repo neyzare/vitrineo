@@ -24,29 +24,42 @@ describe('Authentification (e2e)', () => {
     await e2e.app.close();
   });
 
-  it('inscrit un utilisateur avec un cookie de session httpOnly et SameSite=Lax', async () => {
-    const email = uniqueEmail('signup');
-    const response = await e2e
-      .http()
-      .post('/api/auth/signup')
-      .set('Origin', ORIGIN)
-      .send({
-        email: `  ${email.toUpperCase()} `,
-        password: 'un-mot-de-passe',
-        firstName: 'Léa',
-        lastName: 'Fontaine',
-      })
-      .expect(204);
+  const signup = (body: object) =>
+    e2e.http().post('/api/auth/signup').set('Origin', ORIGIN).send(body);
 
-    const setCookie = String(response.headers['set-cookie']);
+  it('inscrit sans session, puis connecte après confirmation avec un cookie httpOnly et SameSite=Lax', async () => {
+    const email = uniqueEmail('signup');
+    const password = 'un-mot-de-passe';
+    const response = await signup({
+      email: `  ${email.toUpperCase()} `,
+      password,
+      firstName: 'Léa',
+      lastName: 'Fontaine',
+    }).expect(204);
+    // Seul un cookie effacé est renvoyé.
+    expect(sessionCookie(response.headers['set-cookie'])).toMatch(/=;?$/);
+
+    const attempt = () =>
+      e2e.http().post('/api/auth/login').set('Origin', ORIGIN).send({ email, password });
+    const refused = await attempt().expect(401);
+    const wrong = await e2e
+      .http()
+      .post('/api/auth/login')
+      .set('Origin', ORIGIN)
+      .send({ email, password: 'pas-le-bon' })
+      .expect(401);
+    expect(refused.body).toEqual(wrong.body);
+
+    await e2e.prisma.user.update({ where: { email }, data: { emailVerifiedAt: new Date() } });
+    const logged = await attempt().expect(204);
+    const setCookie = String(logged.headers['set-cookie']);
     expect(setCookie).toContain(`${SESSION_COOKIE}=`);
     expect(setCookie).toMatch(/HttpOnly/i);
     expect(setCookie).toMatch(/SameSite=Lax/i);
-
     const me = await e2e
       .http()
       .get('/api/auth/me')
-      .set('Cookie', sessionCookie(response.headers['set-cookie']))
+      .set('Cookie', sessionCookie(logged.headers['set-cookie']))
       .expect(200);
     const body = me.body as MeResponse;
     expect(body.user.email).toBe(email);
@@ -54,24 +67,28 @@ describe('Authentification (e2e)', () => {
     expect(body.sites).toEqual([]);
   });
 
-  it('refuse une inscription en double, un mot de passe trop court et les champs inconnus', async () => {
+  it('ne révèle pas qu’une adresse a déjà un compte, ne le modifie pas et prévient son titulaire', async () => {
     const email = uniqueEmail('dup');
-    await createUser(e2e.prisma, email, 'un-mot-de-passe');
-    const base = { email, password: 'un-mot-de-passe', firstName: 'A', lastName: 'B' };
+    const user = await createUser(e2e.prisma, email, 'le-mot-de-passe-du-titulaire');
+    const base = { password: 'un-autre-mot-de-passe', firstName: 'A', lastName: 'B' };
 
-    await e2e.http().post('/api/auth/signup').set('Origin', ORIGIN).send(base).expect(409);
-    await e2e
-      .http()
-      .post('/api/auth/signup')
-      .set('Origin', ORIGIN)
-      .send({ ...base, email: uniqueEmail('short'), password: 'court' })
-      .expect(400);
-    await e2e
-      .http()
-      .post('/api/auth/signup')
-      .set('Origin', ORIGIN)
-      .send({ ...base, email: uniqueEmail('extra'), role: 'OWNER' })
-      .expect(400);
+    const taken = await signup({ ...base, email }).expect(204);
+    const free = await signup({ ...base, email: uniqueEmail('libre') }).expect(204);
+    expect(taken.headers['set-cookie']).toEqual(free.headers['set-cookie']);
+    expect(taken.body).toEqual(free.body);
+
+    await login(e2e, email, 'le-mot-de-passe-du-titulaire');
+    const queue = e2e.app.get<Queue>(getQueueToken(QUEUES.notifications));
+    const jobs = await queue.getJobs(['waiting', 'delayed', 'prioritized']);
+    expect(jobs.filter((job) => job.data?.userId === user.id).map((job) => job.name)).toEqual([
+      NOTIFICATION_JOBS.accountExists,
+    ]);
+  });
+
+  it('refuse un mot de passe trop court et les champs inconnus à l’inscription', async () => {
+    const base = { password: 'un-mot-de-passe', firstName: 'A', lastName: 'B' };
+    await signup({ ...base, email: uniqueEmail('short'), password: 'court' }).expect(400);
+    await signup({ ...base, email: uniqueEmail('extra'), role: 'OWNER' }).expect(400);
   });
 
   it('exige une session sur les routes protégées et interdit la mise en cache', async () => {

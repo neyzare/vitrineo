@@ -63,6 +63,7 @@ export class AuthController {
     return { googleEnabled: this.google.enabled };
   }
 
+  /** Toujours 204 sans session, que l'adresse soit déjà inscrite ou non. */
   @Public()
   @Post('signup')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -71,7 +72,9 @@ export class AuthController {
     @Req() req: AppRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<void> {
-    this.issue(res, await this.auth.signup(dto, req.get('user-agent'), this.currentToken(req)));
+    await this.auth.logout(this.currentToken(req));
+    clearSessionCookie(res, this.production);
+    await this.auth.signup(dto);
   }
 
   @Public()

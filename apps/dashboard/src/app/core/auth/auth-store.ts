@@ -48,7 +48,8 @@ export class AuthStore {
 
   async signup(body: SignupRequest): Promise<void> {
     await firstValueFrom(this.api.signup(body));
-    await this.reload();
+    // Pas de session avant la confirmation de l'adresse ; l'API a fermé la précédente.
+    this.clear();
   }
 
   async logout(): Promise<void> {

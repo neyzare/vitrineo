@@ -59,7 +59,7 @@ export class VerifyEmail implements OnInit {
   async ngOnInit(): Promise<void> {
     const token = this.jeton();
     if (!token) {
-      this.fail('Ce lien est incomplet. Demandez un nouvel e-mail depuis votre espace.');
+      this.fail('Ce lien est incomplet. Connectez-vous pour en recevoir un nouveau.');
       return;
     }
     try {

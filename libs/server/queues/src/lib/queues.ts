@@ -24,6 +24,8 @@ export const NOTIFICATION_JOBS = {
   passwordReset: 'password-reset',
   /** Vérification de l'adresse e-mail d'un compte (lien de confirmation). */
   emailVerification: 'email-verification',
+  /** Inscription avec une adresse qui a déjà un compte : son titulaire est prévenu. */
+  accountExists: 'account-exists',
   leadReceived: 'lead-received',
   leadFollowUp: 'lead-follow-up',
   /** Toutes les 5 minutes : demandes restées sans notification (file indisponible), reprises. */
@@ -516,6 +518,11 @@ export interface EmailVerificationJob {
 /** Au plus un e-mail de vérification par compte et par tranche de 2 minutes (renvois). */
 export function emailVerificationDeduplication(userId: string): { id: string; ttl: number } {
   return { id: `verify-${userId}`, ttl: 2 * 60_000 };
+}
+
+/** Au plus un avis « vous avez déjà un compte » par compte et par heure. */
+export function accountExistsDeduplication(userId: string): { id: string; ttl: number } {
+  return { id: `account-exists-${userId}`, ttl: 60 * 60_000 };
 }
 
 export function passwordResetDeduplication(emailHash: string): { id: string; ttl: number } {

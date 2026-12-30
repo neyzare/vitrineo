@@ -1,7 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
-  ConflictException,
   HttpException,
   HttpStatus,
   Inject,
@@ -12,6 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '@weboria/server-prisma';
 import {
+  accountExistsDeduplication,
   emailVerificationDeduplication,
   type EmailVerificationJob,
   NOTIFICATION_JOBS,
@@ -61,36 +61,45 @@ export class AuthService {
   }
 
   /**
-   * Crée le compte et ouvre une session. La session éventuellement présente dans le
-   * navigateur est révoquée (pas de fixation de session).
+   * Crée le compte, sans ouvrir de session : la suite passe par l'e-mail, pour que la réponse
+   * soit la même que l'adresse soit déjà inscrite ou non. Compte existant : jamais modifié, son
+   * titulaire est prévenu (ou reçoit un nouveau lien s'il n'avait pas confirmé son adresse).
    */
-  async signup(dto: SignupDto, userAgent?: string, previousToken?: string): Promise<IssuedSession> {
+  async signup(dto: SignupDto): Promise<void> {
     const passwordHash = await this.passwords.hash(dto.password);
-    let created: { userId: string; session: IssuedSession };
+    let user: { id: string; emailVerifiedAt: Date | null } | null;
     try {
-      created = await this.prisma.$transaction(async (tx) => {
-        const user = await tx.user.create({
-          data: {
-            email: dto.email,
-            passwordHash,
-            firstName: dto.firstName,
-            lastName: dto.lastName,
-          },
-          select: { id: true },
-        });
-        if (previousToken) await this.sessions.revokeToken(previousToken, tx);
-        return { userId: user.id, session: await this.sessions.create(user.id, userAgent, tx) };
+      user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          passwordHash,
+          firstName: dto.firstName,
+          lastName: dto.lastName,
+        },
+        select: { id: true, emailVerifiedAt: true },
       });
     } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new ConflictException('Un compte existe déjà avec cette adresse e-mail.');
-      }
-      throw error;
+      if (!isUniqueViolation(error)) throw error;
+      user = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+        select: { id: true, emailVerifiedAt: true },
+      });
     }
-    // Lien de confirmation : tant que l'adresse n'est pas confirmée, aucune donnée de prospect
-    // n'y est envoyée (le compte a pu être créé avec l'adresse d'un tiers).
-    await this.sendEmailVerification(created.userId);
-    return created.session;
+    if (!user) return;
+    if (user.emailVerifiedAt) await this.notifyAccountExists(user.id);
+    else await this.sendEmailVerification(user.id);
+  }
+
+  private async notifyAccountExists(userId: string): Promise<void> {
+    try {
+      await this.notifications.add(
+        NOTIFICATION_JOBS.accountExists,
+        { userId },
+        { deduplication: accountExistsDeduplication(userId) },
+      );
+    } catch (error) {
+      this.logger.error('Mise en file de l’avis « compte existant » impossible', error as Error);
+    }
   }
 
   /** Envoie (ou renvoie) le lien de confirmation de l'adresse ; sans effet si déjà confirmée. */
@@ -115,7 +124,7 @@ export class AuthService {
     });
     if (!used.count) {
       throw new BadRequestException(
-        'Ce lien est invalide ou a expiré. Demandez un nouvel e-mail depuis votre espace.',
+        'Ce lien est invalide ou a expiré. Connectez-vous pour en recevoir un nouveau.',
       );
     }
     const { userId } = await this.prisma.verificationToken.findUniqueOrThrow({
@@ -162,11 +171,16 @@ export class AuthService {
 
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
-      select: { id: true, passwordHash: true },
+      select: { id: true, passwordHash: true, emailVerifiedAt: true },
     });
     const valid = await this.passwords.verifyOrWaste(user?.passwordHash, dto.password);
-    if (!user || !valid) {
-      throw new UnauthorizedException('E-mail ou mot de passe incorrect.');
+    // Adresse pas encore confirmée : même refus qu'un mauvais mot de passe. Un message propre
+    // révélerait, après une inscription, si l'adresse était déjà prise.
+    if (user && valid && !user.emailVerifiedAt) await this.sendEmailVerification(user.id);
+    if (!user || !valid || !user.emailVerifiedAt) {
+      throw new UnauthorizedException(
+        'E-mail ou mot de passe incorrect. Si vous venez de créer votre compte, confirmez d’abord votre adresse avec le lien reçu par e-mail.',
+      );
     }
 
     await this.redis.del(networkKey, emailKey);

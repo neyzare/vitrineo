@@ -2,7 +2,7 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { NOTIFICATION_JOBS, QUEUES, sha256 } from '@weboria/server-queues';
 import type { MeResponse } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
-import { createE2eApp, type E2eApp, ORIGIN, uniqueEmail } from './support';
+import { createE2eApp, type E2eApp, login, ORIGIN, uniqueEmail } from './support';
 
 describe('Confirmation de l’adresse e-mail (e2e)', () => {
   let e2e: E2eApp;
@@ -18,13 +18,13 @@ describe('Confirmation de l’adresse e-mail (e2e)', () => {
   it('demande la confirmation à l’inscription, puis confirme l’adresse avec le lien', async () => {
     const queue = e2e.app.get<Queue>(getQueueToken(QUEUES.notifications));
     const email = uniqueEmail('confirmation');
-    const signup = await e2e
+    const password = 'un-mot-de-passe-solide';
+    await e2e
       .http()
       .post('/api/auth/signup')
       .set('Origin', ORIGIN)
-      .send({ email, password: 'un-mot-de-passe-solide', firstName: 'Julie', lastName: 'Martin' })
+      .send({ email, password, firstName: 'Julie', lastName: 'Martin' })
       .expect(204);
-    const cookie = signup.headers['set-cookie'] as unknown as string[];
     const user = await e2e.prisma.user.findUniqueOrThrow({ where: { email } });
     expect(user.emailVerifiedAt).toBeNull();
 
@@ -34,9 +34,6 @@ describe('Confirmation de l’adresse e-mail (e2e)', () => {
         (job) => job.name === NOTIFICATION_JOBS.emailVerification && job.data?.userId === user.id,
       ),
     ).toBe(true);
-    const me = (await e2e.http().get('/api/auth/me').set('Cookie', cookie).expect(200))
-      .body as MeResponse;
-    expect(me.user.emailVerified).toBe(false);
 
     // Jeton normalement tiré par le worker (seul son hash est stocké).
     const token = 'jeton-de-confirmation-de-test-assez-long';
@@ -51,6 +48,7 @@ describe('Confirmation de l’adresse e-mail (e2e)', () => {
     const verify = (value: string) =>
       e2e.http().post('/api/auth/email/verify').set('Origin', ORIGIN).send({ token: value });
     await verify(token).expect(204);
+    const cookie = await login(e2e, email, password);
     const after = (await e2e.http().get('/api/auth/me').set('Cookie', cookie).expect(200))
       .body as MeResponse;
     expect(after.user.emailVerified).toBe(true);

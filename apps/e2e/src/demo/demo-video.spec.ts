@@ -95,6 +95,12 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await type(page, page.getByLabel('Adresse e-mail'), email);
   await type(page, page.getByLabel('Mot de passe'), PASSWORD, true);
   await click(page, page.getByRole('button', { name: 'Créer mon compte' }));
+  await expect(page.getByRole('heading', { name: 'Vérifiez vos e-mails' })).toBeVisible();
+  await verifyEmail(page.request, email);
+  await click(page, page.getByRole('link', { name: 'J’ai confirmé, me connecter' }));
+  await type(page, page.getByLabel('Adresse e-mail'), email);
+  await type(page, page.getByLabel('Mot de passe', { exact: true }), PASSWORD, true);
+  await click(page, page.getByRole('button', { name: 'Se connecter' }));
 
   // 1. Métier
   await expect(page).toHaveURL(/\/inscription\/metier$/);
@@ -191,7 +197,6 @@ test('vidéo de démonstration : de l’inscription au premier prospect', async 
   await pause(page, 1200);
 
   // Adresse confirmée hors champ (lien reçu dans Mailpit) : pas de bandeau dans le tableau de bord.
-  await verifyEmail(page.request, email);
 
   // Le prospect dans le tableau de bord
   await page.goto('/');

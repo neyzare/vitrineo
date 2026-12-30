@@ -194,12 +194,14 @@ pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.pris
   Redis) ; 10 tentatives de connexion par e-mail sur 15 minutes ; une demande de
   réinitialisation par e-mail et par 5 minutes. Sessions de 90 jours au maximum.
 
-Compromis acceptés en attendant la vérification de l'adresse e-mail à l'inscription :
+- **Inscription** : toujours 204 et aucune session, que l'adresse soit inscrite ou non. Nouveau
+  compte : lien de confirmation. Compte existant : e-mail « vous avez déjà un compte ». La
+  connexion refuse une adresse non confirmée avec le message d'un mauvais mot de passe, et
+  renvoie le lien.
 
-- L'inscription répond « un compte existe déjà » (409) : elle révèle qu'une adresse est
-  inscrite, contrairement à la connexion et au mot de passe oublié. Le corriger suppose de
-  toujours répondre « vérifiez vos e-mails » et d'envoyer le message adapté.
-- Un compte créé par mot de passe n'a pas d'e-mail vérifié : s'il se connecte ensuite avec
+Compromis acceptés :
+
+- Un compte créé par mot de passe dont l'adresse n'est pas confirmée : s'il se connecte ensuite avec
   Google, son mot de passe est désactivé (protection contre les comptes créés à l'avance
   avec l'adresse d'autrui). Il peut le recréer par « mot de passe oublié ».
 - RGPD : une demande de réinitialisation en échec reste 24 h dans Redis avec l'adresse
@@ -207,8 +209,7 @@ Compromis acceptés en attendant la vérification de l'adresse e-mail à l'inscr
 
 ## Prévu aux étapes suivantes
 
-- Vérification de l'adresse e-mail à l'inscription (`VerificationToken` de type
-  `EMAIL_VERIFY`), appareils pour les notifications push.
+- Appareils pour les notifications push.
 - Extension Prisma restreinte au `siteId` du contexte ; vérifier que `LeadEvent.authorId`
   est membre du site (étape 05).
 - **12 (domaines)** : statut TLS, identifiant chez le fournisseur, libération des domaines
