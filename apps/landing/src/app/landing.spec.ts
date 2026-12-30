@@ -127,6 +127,9 @@ describe('Page d’accueil', () => {
     expect(prices).toEqual(
       Object.values(PLAN_MONTHLY_PRICE_CENTS).map((cents) => String(cents / 100)),
     );
+    expect(page.querySelector('#tarifs a[href^="mailto:"]')?.getAttribute('href')).toBe(
+      'mailto:contact@vitrio.fr',
+    );
     const signups = [...page.querySelectorAll('a')].filter(
       (link) => link.getAttribute('href') === 'https://app.weboria.fr/creer-mon-site',
     );

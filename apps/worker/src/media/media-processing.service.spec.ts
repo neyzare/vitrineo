@@ -101,6 +101,11 @@ describe('MediaProcessingService', () => {
     expect([...objects.keys()].some((key) => key.startsWith('sites/'))).toBe(false);
   });
 
+  it('n’ouvre jamais un SVG : son décodeur est désactivé', async () => {
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
+    await expect(sharp(svg).metadata()).rejects.toThrow(/unsupported image format/);
+  });
+
   it('ne retraite pas une photo déjà prête (job rejoué)', async () => {
     const s3 = fakeS3(new Map());
     const service = new MediaProcessingService(fakePrisma('READY') as never, {
