@@ -211,6 +211,36 @@ describe('Paramètres : notifications, profil et accès (e2e)', () => {
     await e2e.http().get(`/api/sites/${martin.siteId}`).set('Cookie', inviteeCookie).expect(404);
   });
 
+  it('limite les invitations par jour, même annulées aussitôt', async () => {
+    const martin = await owner(e2e, 'invitations-quota');
+    const invite = () =>
+      send('post', `/api/sites/${martin.siteId}/invitations`, martin.cookie).send({
+        email: uniqueEmail('quota'),
+        role: 'EDITOR',
+      });
+    for (let i = 0; i < 20; i++) {
+      const { body } = await invite().expect(201);
+      await send(
+        'delete',
+        `/api/sites/${martin.siteId}/invitations/${body.id}`,
+        martin.cookie,
+      ).expect(204);
+    }
+    await invite().expect(429);
+  });
+
+  it('code de transfert d’un domaine : mot de passe redemandé, essais limités', async () => {
+    const martin = await owner(e2e, 'transfert');
+    const url = `/api/sites/${martin.siteId}/domains/${crypto.randomUUID()}/transfer-code`;
+    await send('post', url, martin.cookie).send({}).expect(403);
+    // Bon mot de passe : la demande passe, le domaine n'existe pas.
+    await send('post', url, martin.cookie).send({ password: PASSWORD }).expect(404);
+    for (let i = 0; i < 5; i++) {
+      await send('post', url, martin.cookie).send({ password: 'faux' }).expect(403);
+    }
+    await send('post', url, martin.cookie).send({ password: PASSWORD }).expect(429);
+  });
+
   it('refuse un membre existant, isole les invitations et ignore les liens expirés', async () => {
     const martin = await owner(e2e, 'acces-a');
     const other = await owner(e2e, 'acces-b');

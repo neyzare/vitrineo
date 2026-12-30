@@ -84,6 +84,12 @@ export interface PurchaseDomainRequest {
   hostname: string;
 }
 
+/** Demande du code de transfert : le code suffit à emporter le domaine. */
+export interface DomainTransferCodeRequest {
+  /** Mot de passe du compte (nouvelle authentification) ; absent pour un compte Google seul. */
+  password?: string;
+}
+
 /** Code de transfert (AuthInfo) d'un domaine acheté : il appartient à l'artisan. */
 export interface DomainTransferCodeResponse {
   hostname: string;

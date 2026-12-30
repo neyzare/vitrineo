@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
 import { PasswordHasher } from './password-hasher.service';
+import { ReauthService } from './reauth.service';
 import { SessionGuard } from './session.guard';
 import { SessionService } from './session.service';
 
@@ -16,9 +17,11 @@ import { SessionService } from './session.service';
     AuthService,
     GoogleAuthService,
     PasswordHasher,
+    ReauthService,
     SessionService,
     // Toute route exige une session, sauf @Public().
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
+  exports: [ReauthService],
 })
 export class AuthModule {}

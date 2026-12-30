@@ -3,6 +3,9 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -24,10 +27,14 @@ import {
   type SiteMembersResponse,
 } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
+import type Redis from 'ioredis';
+import { REDIS } from '../common/redis.module';
 import type { RequestUser } from '../common/http/request';
 import type { InviteMemberDto } from './settings.dto';
 
 const DAY_MS = 86_400_000;
+/** Invitations par compte et par jour : inviter puis annuler en boucle n'envoie pas d'e-mails en masse. */
+export const INVITATIONS_PER_DAY = 20;
 
 const INVITATION_SELECT = {
   id: true,
@@ -47,6 +54,7 @@ export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue(QUEUES.notifications) private readonly notifications: Queue<SiteInvitationJob>,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
   async list(siteId: string, userId: string, now = new Date()): Promise<SiteMembersResponse> {
@@ -101,6 +109,7 @@ export class MembersService {
         `Votre espace compte déjà ${MAX_SITE_MEMBERS} accès (invitations en attente comprises).`,
       );
     }
+    await this.countInvitation(inviterId, now);
 
     const data = {
       role: dto.role,
@@ -124,6 +133,20 @@ export class MembersService {
       { jobId: `site-invitation-${invitation.id}-${Math.floor(now.getTime() / 60_000)}` },
     );
     return toInvitationItem(invitation);
+  }
+
+  private async countInvitation(inviterId: string, now: Date): Promise<void> {
+    const key = `invitations:${inviterId}:${now.toISOString().slice(0, 10)}`;
+    const [[, count]] = (await this.redis.multi().incr(key).expire(key, 86_400, 'NX').exec()) as [
+      [Error | null, number],
+      [Error | null, number],
+    ];
+    if (count > INVITATIONS_PER_DAY) {
+      throw new HttpException(
+        `${INVITATIONS_PER_DAY} invitations par jour au plus. Réessayez demain.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   async revoke(siteId: string, invitationId: string): Promise<void> {

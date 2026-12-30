@@ -1,5 +1,10 @@
-import type { ConnectDomainRequest, PurchaseDomainRequest } from '@weboria/shared-types';
-import { IsString, MaxLength } from 'class-validator';
+import {
+  type ConnectDomainRequest,
+  type DomainTransferCodeRequest,
+  PASSWORD_MAX_LENGTH,
+  type PurchaseDomainRequest,
+} from '@weboria/shared-types';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class SearchDomainsQueryDto {
   @IsString()
@@ -11,6 +16,13 @@ export class HostnameDto implements ConnectDomainRequest, PurchaseDomainRequest 
   @IsString()
   @MaxLength(260)
   hostname!: string;
+}
+
+export class TransferCodeDto implements DomainTransferCodeRequest {
+  @IsOptional()
+  @IsString()
+  @MaxLength(PASSWORD_MAX_LENGTH)
+  password?: string;
 }
 
 export class DomainCheckQueryDto {

@@ -27,6 +27,7 @@ import { frenchDate } from '../billing/billing-page';
 import { apiErrorMessage } from '../core/http-errors';
 import { SiteContext } from '../core/site/site-context';
 import { DomainSuggestions } from './domain-suggestions';
+import { AuthStore } from '../core/auth/auth-store';
 import { DomainsApi } from './domains-api';
 
 const STATUS_BADGES: Readonly<Record<DomainStatus, { label: string; tone: Tone }>> = {
@@ -217,12 +218,38 @@ const REFRESH_MS = 20_000;
                       size="sm"
                       id="transfert"
                       [disabled]="busy() === domain.id"
-                      (click)="transferCode(domain)"
+                      (click)="askTransferCode(domain)"
                     >
                       Obtenir le code de transfert
                     </button>
                   }
                 </div>
+              }
+              @if (transferFor() === domain.id) {
+                <!-- Nouvelle authentification : ce code suffit à emporter le domaine. -->
+                <form
+                  class="flex flex-col gap-2.5 sm:flex-row sm:items-end"
+                  (submit)="$event.preventDefault(); transferCode(domain, transferPassword.value)"
+                >
+                  <vt-field
+                    class="w-full sm:max-w-[320px]"
+                    label="Votre mot de passe"
+                    controlId="transfer-password"
+                  >
+                    <input
+                      #transferPassword
+                      vtInput
+                      id="transfer-password"
+                      type="password"
+                      autocomplete="current-password"
+                      required
+                    />
+                  </vt-field>
+                  <button vtButton type="submit" [disabled]="busy() === domain.id">
+                    Afficher le code
+                  </button>
+                  <button vtButton variant="ghost" (click)="transferFor.set(null)">Annuler</button>
+                </form>
               }
               @if (transfer(); as transfer) {
                 @if (transfer.hostname === domain.hostname) {
@@ -367,6 +394,7 @@ const REFRESH_MS = 20_000;
 export class DomainsPage {
   private readonly api = inject(DomainsApi);
   private readonly site = inject(SiteContext);
+  private readonly auth = inject(AuthStore);
   private readonly injector = inject(Injector);
   private readonly fragment = inject(ActivatedRoute).snapshot.fragment;
 
@@ -377,6 +405,8 @@ export class DomainsPage {
   /** Action en cours : identifiant du domaine, `purchase` ou `connect`. */
   protected readonly busy = signal<string | null>(null);
   protected readonly copied = signal<string | null>(null);
+  /** Domaine dont on demande le code : le mot de passe est à saisir. */
+  protected readonly transferFor = signal<string | null>(null);
   protected readonly transfer = signal<DomainTransferCodeResponse | null>(null);
 
   protected query = '';
@@ -556,13 +586,26 @@ export class DomainsPage {
     });
   }
 
-  protected async transferCode(domain: SiteDomain): Promise<void> {
+  /** Compte avec mot de passe : il est redemandé ; compte Google seul : connexion récente. */
+  protected askTransferCode(domain: SiteDomain): void {
+    if (this.auth.user()?.hasPassword === false) {
+      void this.transferCode(domain);
+      return;
+    }
+    this.transferFor.set(domain.id);
+    afterNextRender(() => document.getElementById('transfer-password')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected async transferCode(domain: SiteDomain, password?: string): Promise<void> {
     const siteId = this.site.siteId();
     if (!siteId) return;
     await this.run(
       domain.id,
       async () => {
-        this.transfer.set(await this.api.transferCode(siteId, domain.id));
+        this.transfer.set(await this.api.transferCode(siteId, domain.id, password));
+        this.transferFor.set(null);
       },
       false,
     );

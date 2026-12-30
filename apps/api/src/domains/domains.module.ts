@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { QUEUES } from '@weboria/server-queues';
+import { AuthModule } from '../auth/auth.module';
 import { InternalSitesModule } from '../internal-sites/internal-sites.module';
 import { InternalQueryTokenGuard } from '../internal-sites/internal-token.guard';
 import { SiteCacheModule } from '../site-cache/site-cache.module';
@@ -10,6 +11,7 @@ import { DomainsService } from './domains.service';
 
 @Module({
   imports: [
+    AuthModule,
     SitesModule,
     SiteCacheModule,
     InternalSitesModule,

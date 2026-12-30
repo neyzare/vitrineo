@@ -20,17 +20,26 @@ import type {
   SiteDomainsResponse,
 } from '@weboria/shared-types';
 import { CurrentUser, Public } from '../auth/decorators';
+import { ReauthService } from '../auth/reauth.service';
 import type { RequestSite, RequestUser } from '../common/http/request';
 import { InternalQueryTokenGuard } from '../internal-sites/internal-token.guard';
 import { CurrentSite, SiteAccessGuard, SiteRoles } from '../sites/site-access.guard';
-import { DomainCheckQueryDto, HostnameDto, SearchDomainsQueryDto } from './domains.dto';
+import {
+  DomainCheckQueryDto,
+  HostnameDto,
+  SearchDomainsQueryDto,
+  TransferCodeDto,
+} from './domains.dto';
 import { DomainsService } from './domains.service';
 
 /** Domaines d'un site (écran Nom de domaine, étape Domaine). Modifications : propriétaire. */
 @Controller('sites/:siteId/domains')
 @UseGuards(SiteAccessGuard)
 export class DomainsController {
-  constructor(private readonly domains: DomainsService) {}
+  constructor(
+    private readonly domains: DomainsService,
+    private readonly reauth: ReauthService,
+  ) {}
 
   @Get()
   list(@CurrentSite() site: RequestSite): Promise<SiteDomainsResponse> {
@@ -70,10 +79,17 @@ export class DomainsController {
 
   @Post(':domainId/transfer-code')
   @SiteRoles('OWNER')
-  transferCode(
+  async transferCode(
     @CurrentSite() site: RequestSite,
+    @CurrentUser() user: RequestUser,
     @Param('domainId', new ParseUUIDPipe()) domainId: string,
+    @Body() body: TransferCodeDto,
   ): Promise<DomainTransferCodeResponse> {
+    await this.reauth.assert({
+      userId: user.id,
+      sessionId: user.sessionId,
+      password: body.password,
+    });
     return this.domains.transferCode(site.id, domainId);
   }
 

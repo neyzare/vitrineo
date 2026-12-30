@@ -45,11 +45,15 @@ export class DomainsApi {
     return firstValueFrom(this.http.delete<void>(`/api/sites/${siteId}/domains/${domainId}`));
   }
 
-  transferCode(siteId: string, domainId: string): Promise<DomainTransferCodeResponse> {
+  transferCode(
+    siteId: string,
+    domainId: string,
+    password?: string,
+  ): Promise<DomainTransferCodeResponse> {
     return firstValueFrom(
       this.http.post<DomainTransferCodeResponse>(
         `/api/sites/${siteId}/domains/${domainId}/transfer-code`,
-        {},
+        { password },
       ),
     );
   }

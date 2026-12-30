@@ -3,7 +3,6 @@ import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -23,7 +22,7 @@ import { STORAGE_KEYS } from '@weboria/server-storage';
 import { type DataExportItem, SETTINGS_ERRORS } from '@weboria/shared-types';
 import type { Queue } from 'bullmq';
 import type { Readable } from 'node:stream';
-import { PasswordHasher } from '../auth/password-hasher.service';
+import { type Reauth, ReauthService } from '../auth/reauth.service';
 import { toExportItem } from '../settings/settings.service';
 import { SiteCacheService } from '../site-cache/site-cache.service';
 import { STORAGE, type Storage } from '../storage/storage.module';
@@ -42,9 +41,6 @@ export interface ExportDownload {
  * son compte. L'API enregistre la demande et enfile ; le worker fait le travail (file
  * `privacy`). `siteId` vient toujours du SiteAccessGuard.
  */
-/** Connexion Google récente exigée pour supprimer un compte sans mot de passe. */
-const REAUTH_WINDOW_MS = 15 * 60_000;
-
 @Injectable()
 export class GdprService {
   private readonly logger = new Logger(GdprService.name);
@@ -54,7 +50,7 @@ export class GdprService {
     private readonly cache: SiteCacheService,
     @Inject(STORAGE) private readonly storage: Storage | null,
     @InjectQueue(QUEUES.privacy) private readonly queue: Queue<ExportDataJob | DeleteSiteJob>,
-    private readonly passwords: PasswordHasher,
+    private readonly reauth: ReauthService,
   ) {}
 
   async requestExport(siteId: string, userId: string, now = new Date()): Promise<DataExportItem> {
@@ -124,40 +120,10 @@ export class GdprService {
    * et efface fichiers et données. Si la mise en file échoue, la tâche de nuit reprend la
    * suppression (`deletionRequestedAt`).
    */
-  /**
-   * Nouvelle authentification avant une suppression irréversible : une session volée ne
-   * suffit pas. Mot de passe pour un compte qui en a un ; sinon (compte Google seul),
-   * connexion de moins de 15 minutes.
-   */
-  private async assertRecentAuthentication(
-    reauth: { userId: string; sessionId: string; password?: string },
-    now: Date,
-  ): Promise<void> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: reauth.userId },
-      select: { passwordHash: true },
-    });
-    if (user.passwordHash) {
-      const valid = await this.passwords.verifyOrWaste(user.passwordHash, reauth.password ?? '');
-      if (!valid) throw new ForbiddenException('Mot de passe incorrect.');
-      return;
-    }
-    const session = await this.prisma.session.findUnique({
-      where: { id: reauth.sessionId },
-      select: { createdAt: true },
-    });
-    if (!session || now.getTime() - session.createdAt.getTime() > REAUTH_WINDOW_MS) {
-      throw new ForbiddenException({
-        message: 'Par sécurité, reconnectez-vous avec Google, puis confirmez la suppression.',
-        code: SETTINGS_ERRORS.reauthRequired,
-      });
-    }
-  }
-
   async requestDeletion(
     siteId: string,
     confirmation: string,
-    reauth: { userId: string; sessionId: string; password?: string },
+    reauth: Reauth,
     now = new Date(),
   ): Promise<void> {
     const site = await this.prisma.site.findUniqueOrThrow({
@@ -167,7 +133,7 @@ export class GdprService {
     if (normalizeName(confirmation) !== normalizeName(site.name)) {
       throw new BadRequestException('Recopiez exactement le nom de votre site pour confirmer.');
     }
-    await this.assertRecentAuthentication(reauth, now);
+    await this.reauth.assert(reauth, now);
     // L'archive ne serait plus téléchargeable une fois le site fermé : on attend qu'elle soit prête.
     const pendingExport = await this.prisma.dataExport.count({
       where: {
