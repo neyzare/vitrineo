@@ -118,7 +118,7 @@ export const E2E_S3 = {
   S3_ENDPOINT: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
   S3_REGION: 'us-east-1',
   S3_BUCKET: 'weboria-e2e',
-  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'weboria',
+  S3_ACCESS_KEY_ID: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
   S3_SECRET_ACCESS_KEY: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
   S3_FORCE_PATH_STYLE: 'true',
   S3_PUBLIC_URL: 'https://media.example.test/weboria-e2e',

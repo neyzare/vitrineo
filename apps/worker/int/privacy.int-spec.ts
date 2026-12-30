@@ -27,7 +27,7 @@ const STORAGE: StorageConfig = {
   endpoint: process.env['E2E_S3_ENDPOINT'] ?? 'http://localhost:9100',
   region: 'us-east-1',
   bucket: 'weboria-worker-int',
-  accessKeyId: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'weboria',
+  accessKeyId: process.env['E2E_S3_ACCESS_KEY_ID'] ?? 'vitrio',
   secretAccessKey: process.env['E2E_S3_SECRET_ACCESS_KEY'] ?? 'vitrio-local-secret',
   forcePathStyle: true,
   publicUrl: 'https://media.example.test/weboria-worker-int',
