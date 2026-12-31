@@ -20,7 +20,7 @@ import type { ApiEnv } from '../config/env';
 import { AuthService, type IssuedSession } from './auth.service';
 import { CurrentUser, Public } from './decorators';
 import { ForgotPasswordDto, LoginDto, ResetPasswordDto, SignupDto } from './dto/auth.dto';
-import { GoogleAuthService, type OAuthFlow } from './google-auth.service';
+import { dashboardUrl, GoogleAuthService, type OAuthFlow } from './google-auth.service';
 import {
   clearOauthCookie,
   clearSessionCookie,
@@ -113,12 +113,18 @@ export class AuthController {
     clearSessionCookie(res, this.production);
   }
 
-  /** Démarre « Continuer avec Google ». 404 si Google n'est pas configuré. */
+  /**
+   * Démarre « Continuer avec Google » ; `redirect` : page du dashboard à rejoindre ensuite.
+   * 404 si Google n'est pas configuré.
+   */
   @Public()
   @Get('google')
-  async googleStart(@Res() res: Response): Promise<void> {
+  async googleStart(@Query('redirect') redirect: unknown, @Res() res: Response): Promise<void> {
     const { url, flow } = await this.google.start();
-    setOauthCookie(res, this.production, Buffer.from(JSON.stringify(flow)).toString('base64url'));
+    // Page refusée (externe, trop longue) : elle n'entre pas dans le cookie.
+    const accepted = dashboardUrl(this.appUrl, redirect) !== this.appUrl;
+    const value = JSON.stringify(accepted ? { ...flow, redirect } : flow);
+    setOauthCookie(res, this.production, Buffer.from(value).toString('base64url'));
     res.redirect(url);
   }
 
@@ -140,10 +146,12 @@ export class AuthController {
         this.currentToken(req),
       );
       this.issue(res, session);
-      res.redirect(this.appUrl);
+      res.redirect(dashboardUrl(this.appUrl, flow?.redirect));
     } catch (error) {
       this.logger.warn(`Connexion Google refusée : ${(error as Error).message}`);
-      res.redirect(`${this.appUrl}/connexion?erreur=google`);
+      const retry = new URLSearchParams({ erreur: 'google' });
+      if (flow?.redirect) retry.set('redirect', flow.redirect);
+      res.redirect(`${this.appUrl}/connexion?${retry}`);
     }
   }
 

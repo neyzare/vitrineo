@@ -8,6 +8,9 @@ describe('journaux', () => {
       '/api/internal/domains/check?domain=a.fr&token=[masqué]',
     );
     expect(sanitizeUrl('/invitation?jeton=abc')).toBe('/invitation?jeton=[masqué]');
+    expect(sanitizeUrl('/api/auth/google?redirect=%2Finvitation%3Ftoken%3Dabc')).toBe(
+      '/api/auth/google?redirect=[masqué]',
+    );
     expect(sanitizeUrl('/api/health')).toBe('/api/health');
     expect(sanitizeUrl('https://apercu.vitrio.fr/apercu/eyJzaXRl.abc/services')).toBe(
       'https://apercu.vitrio.fr/apercu/[masqué]/services',

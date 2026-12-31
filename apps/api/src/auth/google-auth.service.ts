@@ -12,6 +12,22 @@ export interface OAuthFlow {
   state: string;
   nonce: string;
   codeVerifier: string;
+  /** Page du dashboard à rejoindre ensuite, revérifiée au retour (`dashboardUrl`). */
+  redirect?: string;
+}
+
+/** Au-delà, la page demandée est ignorée : le cookie OAuth est limité à 4 Ko. */
+const MAX_REDIRECT_LENGTH = 1024;
+
+/**
+ * URL du dashboard pour la page demandée. Tout ce qui sort de son origine (`//pirate.example`,
+ * URL absolue) ramène à l'accueil : pas de redirection ouverte.
+ */
+export function dashboardUrl(appUrl: string, redirect?: unknown): string {
+  if (typeof redirect !== 'string' || !redirect.startsWith('/')) return appUrl;
+  if (redirect.length > MAX_REDIRECT_LENGTH || !URL.canParse(redirect, appUrl)) return appUrl;
+  const url = new URL(redirect, appUrl);
+  return url.origin === new URL(appUrl).origin ? url.href : appUrl;
 }
 
 /**

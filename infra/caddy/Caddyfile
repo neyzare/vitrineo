@@ -36,7 +36,10 @@
 				request>headers>X-Forwarded-For delete
 				request>headers>Cookie delete
 				request>headers>Authorization delete
-				request>uri query token replace [masqué]
+				request>uri query {
+					replace token [masqué]
+					replace redirect [masqué]
+				}
 			}
 		}
 	}

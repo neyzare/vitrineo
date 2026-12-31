@@ -2,7 +2,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '@vitrio/server-prisma';
 import { OAuth2Client } from 'google-auth-library';
-import { GoogleAuthService, type OAuthFlow } from './google-auth.service';
+import { dashboardUrl, GoogleAuthService, type OAuthFlow } from './google-auth.service';
 import type { SessionService } from './session.service';
 
 const FLOW: OAuthFlow = { state: 'etat', nonce: 'nonce', codeVerifier: 'verificateur' };
@@ -146,5 +146,27 @@ describe('GoogleAuthService', () => {
 
     await expect(finish(service)).rejects.toBeInstanceOf(UnauthorizedException);
     expect(sessions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('dashboardUrl', () => {
+  const APP = 'https://app.vitrio.test';
+
+  it('garde un chemin interne avec ses paramètres', () => {
+    expect(dashboardUrl(APP, '/invitation?token=abc')).toBe(`${APP}/invitation?token=abc`);
+  });
+
+  it.each([
+    undefined,
+    ['/a', '/b'],
+    'prospects',
+    'https://pirate.example',
+    '//pirate.example',
+    '/\\pirate.example',
+    '/\t/pirate.example',
+    'javascript:alert(1)',
+    `/${'a'.repeat(2000)}`,
+  ])('ramène à l’accueil pour %j', (redirect) => {
+    expect(dashboardUrl(APP, redirect)).toBe(APP);
   });
 });

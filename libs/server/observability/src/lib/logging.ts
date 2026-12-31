@@ -2,9 +2,9 @@ import type { LoggerOptions } from 'pino';
 
 /**
  * Paramètres d'URL jamais journalisés : jeton interne de `ask` (Caddy), jeton d'invitation ou
- * de réinitialisation, jeton d'aperçu.
+ * de réinitialisation, jeton d'aperçu, page de retour (elle peut contenir un jeton d'invitation).
  */
-const SECRET_PARAMS = ['token', 'jeton', 'key', 'code', 'state', 'signature'];
+const SECRET_PARAMS = ['token', 'jeton', 'key', 'code', 'state', 'signature', 'redirect'];
 
 /** Jeton d'aperçu dans le chemin (`/apercu/<jeton>/…`, PREVIEW_PATH_PREFIX). */
 const PREVIEW_PATH = /\/apercu\/[^/?#]+/;

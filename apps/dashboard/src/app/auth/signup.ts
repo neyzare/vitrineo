@@ -7,6 +7,7 @@ import { AuthStore } from '../core/auth/auth-store';
 import { safeRedirect } from '../core/auth/redirect';
 import { apiErrorMessage } from '../core/http-errors';
 import { AuthLayout } from './auth-layout';
+import { GoogleButton } from './google-button';
 
 /**
  * Création du compte ; la création du site se fait ensuite dans l'onboarding. Avec
@@ -14,13 +15,15 @@ import { AuthLayout } from './auth-layout';
  */
 @Component({
   selector: 'vt-signup',
-  imports: [ReactiveFormsModule, RouterLink, AuthLayout, Button, Field, TextInput],
+  imports: [ReactiveFormsModule, RouterLink, AuthLayout, GoogleButton, Button, Field, TextInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <vt-auth-layout
       heading="Créez votre compte"
       subheading="Quelques secondes, puis nous préparons votre site avec vous."
     >
+      <vt-google-button [redirect]="redirect()" />
+
       <form class="flex flex-col gap-[18px]" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="grid gap-[18px] sm:grid-cols-2">
           <vt-field label="Prénom" controlId="signup-first-name">
