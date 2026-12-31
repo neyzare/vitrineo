@@ -10,7 +10,7 @@ export interface CopyMessage {
 }
 
 /** Ce que l'IA rédige : chaque tâche peut avoir son modèle (`AI_MODEL_*`). */
-export const AI_TASKS = ['site', 'cityPages', 'report', 'reviewReply'] as const;
+export const AI_TASKS = ['site', 'siteReview', 'cityPages', 'report', 'reviewReply'] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
 export const AI_EFFORTS = ['low', 'medium', 'high'] as const;
@@ -50,7 +50,7 @@ export class AiUnavailableError extends Error {}
 
 /** Rédaction par un modèle de langage ; remplaçable dans les tests. */
 export abstract class CopyWriter {
-  /** Modèle prévu pour cette tâche (`null` : aucun, IA non configurée). */
+  /** Modèle prévu pour cette tâche (`null` : aucun, IA non configurée ou relecture désactivée). */
   abstract modelFor(task: AiTask): string | null;
   abstract write(request: CopyRequest): Promise<CopyReply>;
 }
@@ -102,12 +102,17 @@ export class ClaudeCopyWriter extends CopyWriter {
     this.client = new Anthropic({ apiKey, maxRetries: 0, timeout: 120_000 });
   }
 
-  modelFor(task: AiTask): string {
+  modelFor(task: 'siteReview'): string | null;
+  modelFor(task: Exclude<AiTask, 'siteReview'>): string;
+  modelFor(task: AiTask): string | null;
+  modelFor(task: AiTask): string | null {
+    // Relecture : un appel payant de plus par site, seulement si son modèle est choisi.
+    if (task === 'siteReview') return this.settings.taskModels.siteReview ?? null;
     return this.settings.taskModels[task] ?? this.settings.model;
   }
 
   async write(request: CopyRequest): Promise<CopyReply> {
-    const model = this.modelFor(request.task);
+    const model = this.modelFor(request.task) ?? this.settings.model;
     const fallback = this.settings.fallbackModel;
     try {
       return await this.call(model, request);

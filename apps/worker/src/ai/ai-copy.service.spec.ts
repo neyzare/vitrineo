@@ -1,7 +1,8 @@
 import type { PrismaService } from '@vitrio/server-prisma';
 import type { AiCopyInput } from '@vitrio/site-schema';
-import { AiCopyService, checkCopy, MAX_CALLS } from './ai-copy.service';
-import { AiUnavailableError, type CopyReply, CopyWriter } from './copy-writer';
+import { AiCopyService, checkCopy, CONTACT_PATTERN, MAX_CALLS } from './ai-copy.service';
+import { type AiTask, AiUnavailableError, type CopyReply, CopyWriter } from './copy-writer';
+import { CATEGORY_INSPIRATIONS, INSPIRATION_MAX_LENGTH } from './category-inspirations';
 import { COPY_EXAMPLES } from './examples';
 import { stablePrompt, systemPrompt, tradePrompt, userPrompt } from './prompts';
 
@@ -88,8 +89,10 @@ const reply = (value: unknown): CopyReply => ({
 });
 
 class FakeWriter extends CopyWriter {
-  modelFor(): string {
-    return 'claude-planned';
+  /** Relecture désactivée par défaut, comme en configuration. */
+  reviewModel: string | null = null;
+  modelFor(task: AiTask): string | null {
+    return task === 'siteReview' ? this.reviewModel : 'claude-planned';
   }
   readonly write = vi.fn<CopyWriter['write']>();
 }
@@ -204,6 +207,68 @@ describe('AiCopyService', () => {
     const { service, writer } = setup('SUCCEEDED');
     await service.generate(JOB);
     expect(writer.write).not.toHaveBeenCalled();
+  });
+});
+
+describe('relecture', () => {
+  const BETTER = { ...COPY, hero: { ...COPY.hero, title: 'Plombier à Orléans, prix annoncé' } };
+  const withReview = () => {
+    const context = setup();
+    context.writer.reviewModel = 'claude-review';
+    return context;
+  };
+
+  it('transmet les remarques au rédacteur et garde la reprise, coût compris', async () => {
+    const { service, writer, lastUpdate } = withReview();
+    writer.write
+      .mockResolvedValueOnce(reply(COPY))
+      .mockResolvedValueOnce(reply({ issues: ['hero.title : trop générique.'] }))
+      .mockResolvedValueOnce(reply(BETTER));
+    await service.generate(JOB);
+    expect(writer.write.mock.calls.map(([request]) => request.task)).toEqual([
+      'site',
+      'siteReview',
+      'site',
+    ]);
+    expect(writer.write.mock.calls[2]?.[0].messages.at(-1)?.content).toContain('trop générique');
+    expect(lastUpdate()).toMatchObject({ status: 'SUCCEEDED', output: BETTER, attempts: 3 });
+  });
+
+  it('s’arrête quand le relecteur n’a rien à redire', async () => {
+    const { service, writer, lastUpdate } = withReview();
+    writer.write.mockResolvedValueOnce(reply(COPY)).mockResolvedValueOnce(reply({ issues: [] }));
+    await service.generate(JOB);
+    expect(writer.write).toHaveBeenCalledTimes(2);
+    expect(lastUpdate()).toMatchObject({ status: 'SUCCEEDED', output: COPY });
+  });
+
+  it('garde la première copie si la relecture tombe en panne', async () => {
+    const { service, writer, lastUpdate } = withReview();
+    writer.write.mockResolvedValueOnce(reply(COPY)).mockRejectedValueOnce(new Error('overloaded'));
+    await service.generate(JOB);
+    expect(lastUpdate()).toMatchObject({ status: 'SUCCEEDED', output: COPY });
+  });
+
+  it.each([
+    ['est en panne', () => Promise.reject(new Error('overloaded'))],
+    ['est refusée', () => Promise.resolve({ ...reply('{}'), refused: true })],
+    ['est invalide', () => Promise.resolve(reply('{}'))],
+  ])('garde la première copie si la reprise %s', async (_case, rewrite) => {
+    const { service, writer, lastUpdate } = withReview();
+    writer.write
+      .mockResolvedValueOnce(reply(COPY))
+      .mockResolvedValueOnce(reply({ issues: ['about : à préciser.'] }))
+      .mockImplementationOnce(rewrite);
+    await service.generate(JOB);
+    expect(writer.write).toHaveBeenCalledTimes(MAX_CALLS);
+    expect(lastUpdate()).toMatchObject({ status: 'SUCCEEDED', output: COPY });
+  });
+
+  it('ne relit pas après une première réponse invalide : le budget va aux corrections', async () => {
+    const { service, writer } = withReview();
+    writer.write.mockResolvedValueOnce(reply('{}')).mockResolvedValueOnce(reply(COPY));
+    await service.generate(JOB);
+    expect(writer.write.mock.calls.every(([request]) => request.task === 'site')).toBe(true);
   });
 });
 
@@ -421,4 +486,21 @@ describe('contrôles de qualité', () => {
     expect(tradePrompt(INPUT)).not.toBe(tradePrompt(baker));
     expect(tradePrompt(baker)).toContain('Ne rédige pas le bloc « process »');
   });
+
+  it('ajoute au prompt la note d’inspiration de la catégorie du métier, et seulement elle', () => {
+    const notes = { batiment: 'Commence par les atouts.', sante: 'Reste très sobre.' };
+    expect(tradePrompt(INPUT, notes)).toContain('Commence par les atouts.');
+    expect(tradePrompt(INPUT, notes)).not.toContain('Reste très sobre.');
+    // Sans note : aucune ligne ajoutée.
+    expect(tradePrompt(INPUT, { batiment: '  ' })).not.toContain('bons sites de cette catégorie');
+  });
+
+  it.each(Object.entries(CATEGORY_INSPIRATIONS))(
+    'note d’inspiration %s : courte, sans adresse de site ni coordonnée',
+    (_category, note) => {
+      expect(note.length).toBeLessThanOrEqual(INSPIRATION_MAX_LENGTH);
+      expect(note).not.toMatch(CONTACT_PATTERN);
+      expect(note).not.toMatch(/\.(fr|com|net|org|io)\b/i);
+    },
+  );
 });

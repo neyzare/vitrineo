@@ -58,6 +58,10 @@ photos d'ambiance (manifeste et `STOCK_IMAGES`, voir plus bas). Professions rég
    Dans les deux cas le modèle est relancé avec les erreurs, **2 fois au plus** (`MAX_CALLS` =
    3 appels). Au dernier appel, une copie sans erreur bloquante est gardée (sans composition si
    c'est elle qui est incohérente).
+   **Relecture** (facultative, `AI_MODEL_SITE_REVIEW`) : si la première réponse est publiable, un
+   second appel la relit (faits non déclarés, en-tête, spécificité, composition) et ses remarques
+   donnent lieu à une seule reprise. Toujours 3 appels au plus en tout. Relecture ou reprise en
+   échec : la première copie est gardée.
 3. Tokens (cache compris), coût et modèle qui a répondu sont cumulés dans l'`AiGeneration` à
    chaque appel et journalisés. Le coût suit la grille par modèle de `pricing.ts` (lecture et
    écriture de cache comprises) ; `AI_PRICE_*_USD_PER_MTOK` n'est que le repli d'un modèle
@@ -71,7 +75,8 @@ Saisies libres (« ce qui vous distingue », métier « autre ») : transmises d
 et interdit d'inventer labels, prix, années d'expérience ou avis (publicité trompeuse).
 
 **Modèles** : `ANTHROPIC_MODEL` par défaut, ou un modèle par tâche (`AI_MODEL_SITE`,
-`AI_MODEL_CITY_PAGES`, `AI_MODEL_REPORT`, `AI_MODEL_REVIEW_REPLY`). `AI_FALLBACK_MODEL` est
+`AI_MODEL_CITY_PAGES`, `AI_MODEL_REPORT`, `AI_MODEL_REVIEW_REPLY`). Exception :
+`AI_MODEL_SITE_REVIEW` vide désactive la relecture. `AI_FALLBACK_MODEL` est
 essayé une fois quand le modèle de la tâche est en panne (surcharge 529, erreur 5xx, délai
 dépassé, réseau), avant de rendre la main aux tentatives BullMQ. `AI_EFFORT` règle la
 profondeur de réflexion ; elle compte dans la limite de tokens de chaque appel (120 s au plus).

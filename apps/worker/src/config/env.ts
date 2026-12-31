@@ -64,6 +64,8 @@ export const workerEnvSchema = z
     ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5-5'),
     /** Modèle propre à une tâche ; vide : ANTHROPIC_MODEL. */
     AI_MODEL_SITE: optionalString,
+    /** Relecture du site rédigé ; vide : pas de relecture. */
+    AI_MODEL_SITE_REVIEW: optionalString,
     AI_MODEL_CITY_PAGES: optionalString,
     AI_MODEL_REPORT: optionalString,
     AI_MODEL_REVIEW_REPLY: optionalString,

@@ -206,6 +206,7 @@ import { SitesProcessor } from '../sites/sites.processor';
           model: config.get('ANTHROPIC_MODEL', { infer: true }),
           taskModels: {
             site: config.get('AI_MODEL_SITE', { infer: true }),
+            siteReview: config.get('AI_MODEL_SITE_REVIEW', { infer: true }),
             cityPages: config.get('AI_MODEL_CITY_PAGES', { infer: true }),
             report: config.get('AI_MODEL_REPORT', { infer: true }),
             reviewReply: config.get('AI_MODEL_REVIEW_REPLY', { infer: true }),

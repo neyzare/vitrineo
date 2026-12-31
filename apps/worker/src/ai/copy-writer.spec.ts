@@ -46,6 +46,8 @@ describe('ClaudeCopyWriter', () => {
     const { writer } = setup();
     expect(writer.modelFor('reviewReply')).toBe('claude-haiku-5-5');
     expect(writer.modelFor('site')).toBe('claude-sonnet-5-5');
+    // Relecture : désactivée sans modèle choisi, jamais celui par défaut.
+    expect(writer.modelFor('siteReview')).toBeNull();
   });
 
   it('marque la partie stable du prompt pour le cache, avant celle du site', async () => {

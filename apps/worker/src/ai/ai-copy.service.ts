@@ -14,9 +14,19 @@ import {
 import { z } from 'zod';
 import { inventedClaims, styleIssues } from './copy-quality';
 import { AiUnavailableError, type CopyMessage, CopyWriter } from './copy-writer';
-import { correctionPrompt, stablePrompt, tradePrompt, userPrompt } from './prompts';
+import {
+  correctionPrompt,
+  reviewStablePrompt,
+  reviewUserPrompt,
+  stablePrompt,
+  tradePrompt,
+  userPrompt,
+} from './prompts';
 
-/** Appels au modèle par génération : le premier, puis 2 nouvelles tentatives sur réponse invalide. */
+/**
+ * Appels au modèle par génération, relecture comprise : soit rédaction, relecture, reprise ;
+ * soit, si la première réponse est invalide, rédaction puis 2 nouvelles tentatives.
+ */
 export const MAX_CALLS = 3;
 
 /** Coordonnées dans un texte rédigé : interdites (ajoutées par le site, jamais par l'IA). */
@@ -27,6 +37,11 @@ export const CONTACT_PATTERN = /https?:\/\/|www\.|@|\b0[1-9](?:[ .-]?\d{2}){4}\b
  * sections et la composition, le reste pour la réflexion du modèle (comptée dans la limite).
  */
 const MAX_TOKENS = 12_000;
+
+/** Remarques du relecteur : au plus 6 transmises au rédacteur. */
+const MAX_REVIEW_ISSUES = 6;
+const REVIEW_MAX_TOKENS = 6_000;
+const reviewSchema = z.object({ issues: z.array(z.string()) });
 
 /**
  * `acceptable` : la copie est publiable malgré les erreurs (composition incohérente, retirée :
@@ -96,8 +111,10 @@ export class AiCopyService {
     const system = tradePrompt(input);
     const messages: CopyMessage[] = [{ role: 'user', content: userPrompt(input) }];
     let lastErrors = '';
+    /** Dernière copie publiable : gardée si la suite (reprise) échoue. */
+    let best: AiCopy | undefined;
 
-    for (let call = 0; call < MAX_CALLS; call++) {
+    for (let left = MAX_CALLS - 1; left >= 0; left--) {
       let reply;
       try {
         reply = await this.writer.write({
@@ -108,6 +125,11 @@ export class AiCopyService {
           maxTokens: MAX_TOKENS,
         });
       } catch (error) {
+        if (best) {
+          this.logger.warn(`Génération ${generationId} : reprise impossible, copie gardée.`);
+          await this.succeed(siteId, generationId, usage, best);
+          return;
+        }
         if (error instanceof AiUnavailableError) {
           await this.markFailed(siteId, generationId, error.message);
           return;
@@ -123,6 +145,7 @@ export class AiCopyService {
       // Modèle qui a réellement répondu (celui de secours après une panne).
       usage.model = reply.model;
       if (reply.refused) {
+        if (best) break;
         await this.saveUsage(siteId, generationId, usage);
         await this.markFailed(siteId, generationId, 'Rédaction refusée par le modèle.');
         this.logCost(generationId, usage);
@@ -130,27 +153,64 @@ export class AiCopyService {
       }
 
       const result = checkCopy(reply.text, input);
-      if (result.ok) {
-        await this.succeed(siteId, generationId, usage, result.copy);
-        return;
+      const copy = result.ok ? result.copy : result.acceptable;
+      const issues = result.ok ? [] : [result.errors];
+      if (copy) {
+        // Une reprise dont la composition est incohérente garde celle de la version précédente.
+        best = { ...copy, composition: copy.composition ?? best?.composition };
+        // Relecture de la première réponse seulement : il reste alors un appel pour la reprise.
+        if (left === MAX_CALLS - 1 && this.writer.modelFor('siteReview')) {
+          left -= 1;
+          issues.push(...(await this.review(input, copy, usage)));
+        }
+        if (!issues.length) {
+          await this.succeed(siteId, generationId, usage, best);
+          return;
+        }
       }
-      lastErrors = result.errors;
-      if (result.acceptable && call === MAX_CALLS - 1) {
-        // Rien de bloquant, mais des défauts restent (style, ou composition incohérente,
-        // remplacée par celle du métier) : la copie est gardée, jamais d'échec pour cela.
-        this.logger.warn(`Génération ${generationId} : gardée avec défauts (${result.errors}).`);
-        await this.succeed(siteId, generationId, usage, result.acceptable);
-        return;
-      }
+      lastErrors = issues.join('\n');
       messages.push(
         { role: 'assistant', content: reply.text },
-        { role: 'user', content: correctionPrompt(result.errors) },
+        { role: 'user', content: correctionPrompt(lastErrors) },
       );
     }
 
+    if (best) {
+      // Rien de bloquant, mais des défauts restent (style, ou composition incohérente,
+      // remplacée par celle du métier) : la copie est gardée, jamais d'échec pour cela.
+      this.logger.warn(`Génération ${generationId} : gardée avec défauts (${lastErrors}).`);
+      await this.succeed(siteId, generationId, usage, best);
+      return;
+    }
     await this.saveUsage(siteId, generationId, usage);
     await this.markFailed(siteId, generationId, `Réponse invalide : ${lastErrors}`.slice(0, 1_000));
     this.logCost(generationId, usage);
+  }
+
+  /**
+   * Relecture par un second appel au modèle : ses remarques, ou aucune. Facultative : une panne,
+   * un refus ou une réponse illisible n'empêche jamais de garder la copie.
+   */
+  private async review(input: AiCopyInput, copy: AiCopy, usage: Usage): Promise<string[]> {
+    try {
+      const reply = await this.writer.write({
+        task: 'siteReview',
+        cachedSystem: reviewStablePrompt(),
+        system: tradePrompt(input),
+        messages: [{ role: 'user', content: reviewUserPrompt(input, copy) }],
+        schema: reviewSchema,
+        maxTokens: REVIEW_MAX_TOKENS,
+      });
+      usage.attempts += 1;
+      usage.inputTokens += reply.inputTokens;
+      usage.outputTokens += reply.outputTokens;
+      usage.costMicroUsd += reply.costMicroUsd;
+      if (reply.refused) return [];
+      return reviewSchema.parse(JSON.parse(reply.text)).issues.slice(0, MAX_REVIEW_ISSUES);
+    } catch (error) {
+      this.logger.warn(`Relecture ignorée : ${error instanceof Error ? error.message : error}`);
+      return [];
+    }
   }
 
   /**
